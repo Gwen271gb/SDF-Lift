@@ -1,0 +1,19 @@
+:root {
+  --bg-app: #000000;
+  --surface-top: #151518;
+  --surface-bottom: #101013;
+  --surface-elevated: #1b1b20;
+  --surface-hero-top: #131317;
+  --surface-hero-bottom: #0c0c0f;
+  --border-subtle: rgba(255, 255, 255, 0.065);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --radius-bento: 20px;
+  --radius-pill: 9999px;
+
+  /* Category accents (graphiques & pastilles workouts uniquement) */
+  --accent-cyan: #38bdf8;
+  --accent-emerald: #34d399;
+  --accent-amber: #fb923c;
+  --accent-rose: #fb7185;
+  --accent-violet: #a78bfa;
+}

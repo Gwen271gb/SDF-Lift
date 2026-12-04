@@ -1,0 +1,353 @@
+/**
+ * Integration E2E: real FastAPI backend (temp SQLite DB) + built frontend preview.
+ * register -> log a workout -> reaches the server -> a second browser context
+ * logs in and sees the same data.   Usage: npm run build && node scripts/e2e-sync.mjs
+ */
+import { spawn, spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import http from 'node:http'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright-core'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const FRONTEND_DIR = path.resolve(__dirname, '..')
+const BACKEND_DIR = path.resolve(FRONTEND_DIR, '..', 'backend')
+const WEB_PORT = 4175
+const API_PORT = Number(process.env.E2E_API_PORT) || 8015
+const BASE_URL = `http://127.0.0.1:${WEB_PORT}`
+const API_URL = `http://127.0.0.1:${API_PORT}`
+const STATE_KEY = 'sdf_lift_app_state_v2'
+
+const BROWSER_CANDIDATES = [
+  process.env.BROWSER_PATH,
+  process.env.CHROME_PATH,
+  process.env.LOCALAPPDATA &&
+    path.join(process.env.LOCALAPPDATA, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
+  process.env.PROGRAMFILES &&
+    path.join(process.env.PROGRAMFILES, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
+  process.env.PROGRAMFILES &&
+    path.join(process.env.PROGRAMFILES, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+  process.env.LOCALAPPDATA &&
+    path.join(process.env.LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+  process.env['PROGRAMFILES(X86)'] &&
+    path.join(process.env['PROGRAMFILES(X86)'], 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+  process.env.PROGRAMFILES &&
+    path.join(process.env.PROGRAMFILES, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+].filter(Boolean)
+
+const browserPath = BROWSER_CANDIDATES.find((c) => fs.existsSync(c))
+if (!browserPath) throw new Error('No Chromium-based browser found')
+
+const results = []
+function record(name, ok, detail = '') {
+  results.push(ok)
+  console.log(`[${ok ? 'PASS' : 'FAIL'}] ${name}${detail ? ` — ${detail}` : ''}`)
+}
+
+function waitForHttp(url, timeoutMs = 20000) {
+  const start = Date.now()
+  return new Promise((resolve, reject) => {
+    const attempt = () => {
+      const req = http.get(url, (res) => {
+        res.resume()
+        if (res.statusCode && res.statusCode < 500) resolve()
+        else retry()
+      })
+      req.on('error', retry)
+      req.setTimeout(1500, () => req.destroy())
+    }
+    const retry = () =>
+      Date.now() - start > timeoutMs ? reject(new Error(`Timeout ${url}`)) : setTimeout(attempt, 300)
+    attempt()
+  })
+}
+
+function killTree(child) {
+  if (!child || child.killed || !child.pid) return
+  spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+async function pollUntil(fn, timeoutMs = 15000, stepMs = 400) {
+  const start = Date.now()
+  while (Date.now() - start < timeoutMs) {
+    const v = await fn()
+    if (v) return v
+    await sleep(stepMs)
+  }
+  return null
+}
+
+const SEED = {
+  templates: [
+    {
+      id: 'tpl-seed',
+      name: 'Seed Push',
+      colorId: 'indigo',
+      favorite: true,
+      exerciseIds: ['bench-press'],
+      targetSetsPerExercise: { 'bench-press': 2 },
+    },
+  ],
+  logs: [
+    {
+      id: 'log-seed',
+      title: 'Seed Log',
+      colorId: 'indigo',
+      startedAt: '2026-12-01T10:00:00',
+      durationMinutes: 40,
+      kcal: 200,
+      entries: [
+        { exerciseId: 'bench-press', sets: [{ id: 's1', reps: 5, weightKg: 100, setType: 'working' }] },
+      ],
+    },
+  ],
+  pinnedGraphs: [],
+  bodyweightKg: 80,
+  bodyweightLog: [],
+  customExercises: [],
+  programFolders: [],
+  manual1RMs: {},
+  exerciseNotes: {},
+  activeSession: null,
+  dataMode: 'real',
+}
+
+async function main() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdf-sync-'))
+  const env = {
+    ...process.env,
+    JWT_SECRET: 'e2e-test-secret-at-least-32-characters-long',
+    INVITE_CODE: 'test',
+    RATE_LIMIT_ENABLED: 'false',
+    DATABASE_URL: `sqlite:///${path.join(tmp, 'e2e.db').replace(/\\/g, '/')}`,
+  }
+  const py = path.join(BACKEND_DIR, '.venv', 'Scripts', 'python.exe')
+  const mig = spawnSync(py, ['-m', 'alembic', 'upgrade', 'head'], { cwd: BACKEND_DIR, env, encoding: 'utf8' })
+  if (mig.status !== 0) throw new Error(`alembic failed: ${mig.stderr}`)
+
+  const api = spawn(py, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(API_PORT)], {
+    cwd: BACKEND_DIR,
+    env,
+    stdio: 'ignore',
+  })
+  const viteBin = path.join(FRONTEND_DIR, 'node_modules', 'vite', 'bin', 'vite.js')
+  const web = spawn(
+    process.execPath,
+    [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(WEB_PORT), '--strictPort'],
+    { cwd: FRONTEND_DIR, env: { ...process.env, API_PROXY_TARGET: API_URL }, stdio: 'ignore' },
+  )
+  let browser
+  try {
+    await waitForHttp(`${API_URL}/api/health`)
+    await waitForHttp(BASE_URL)
+    browser = await chromium.launch({
+      executablePath: browserPath,
+      headless: true,
+      args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
+    })
+    const ctxOpts = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+    const errorsOf = (page, bag) => {
+      page.on('console', (m) => m.type() === 'error' && bag.push(m.text()))
+      page.on('pageerror', (e) => bag.push(String(e)))
+    }
+
+    // ---------- Device A: real local data -> register -> log a workout ----------
+    const errA = []
+    const ctxA = await browser.newContext(ctxOpts)
+    await ctxA.addInitScript(
+      ([key, seed]) => {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(seed))
+      },
+      [STATE_KEY, SEED],
+    )
+    const pageA = await ctxA.newPage()
+    errorsOf(pageA, errA)
+    await pageA.goto(BASE_URL, { waitUntil: 'networkidle' })
+    await pageA.getByRole('button', { name: 'Profil' }).click()
+    await pageA.getByRole('button', { name: 'Se connecter', exact: true }).click()
+    await pageA.getByRole('button', { name: 'Créer un compte', exact: true }).click()
+    await pageA.locator('input[autocomplete="username"]').fill('e2euser')
+    await pageA.locator('input[autocomplete="new-password"]').fill('password123')
+    await pageA.getByPlaceholder("Code d'invitation").fill('test')
+    await pageA.getByRole('button', { name: 'Créer mon compte' }).click()
+    const synced = await pollUntil(async () =>
+      /Synchronisé/.test((await pageA.getByTestId('sync-status').textContent().catch(() => '')) || ''),
+    )
+    record('Register + first sync shows "Synchronisé"', Boolean(synced))
+
+    // Log a new workout from the seeded template
+    await pageA.getByRole('button', { name: 'Lancer une séance' }).click()
+    await pageA.getByRole('button', { name: /Seed Push/i }).first().click()
+    await sleep(500)
+    await pageA.getByRole('button', { name: /Valider la série/i }).first().click()
+    await pageA.getByRole('button', { name: 'Terminer la séance' }).click()
+    await sleep(400)
+    const saveBtn = pageA.getByRole('button', { name: 'Enregistrer', exact: true })
+    if (await saveBtn.isVisible()) await saveBtn.click()
+    const localLogs = await pageA.evaluate(
+      (k) => JSON.parse(localStorage.getItem(k)).logs.length,
+      STATE_KEY,
+    )
+    record('Workout saved locally on device A', localLogs === 2, `logs=${localLogs}`)
+
+    // Reaches the server (debounced ~3 s)
+    const tokenRes = await fetch(`${API_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'e2euser', password: 'password123' }),
+    })
+    const { access_token } = await tokenRes.json()
+    const serverDocs = await pollUntil(async () => {
+      const r = await fetch(`${API_URL}/api/sync?since=0`, {
+        headers: { Authorization: `Bearer ${access_token}` },
+      })
+      const j = await r.json()
+      return j.docs.filter((d) => d.kind === 'workout_log' && !d.deleted).length === 2 ? j.docs : null
+    }, 20000)
+    record(
+      'Both workouts + template + settings reach the server',
+      Boolean(serverDocs) &&
+        serverDocs.some((d) => d.kind === 'template' && d.id === 'tpl-seed') &&
+        serverDocs.some((d) => d.kind === 'settings'),
+      serverDocs ? serverDocs.map((d) => `${d.kind}`).join(',') : 'no docs',
+    )
+
+    // ---------- Device B: fresh install, "I already have an account" ----------
+    const errB = []
+    const ctxB = await browser.newContext(ctxOpts)
+    const pageB = await ctxB.newPage()
+    errorsOf(pageB, errB)
+    await pageB.goto(BASE_URL, { waitUntil: 'networkidle' })
+    await pageB.getByRole('button', { name: "J'ai déjà un compte" }).click()
+    await pageB.locator('input[autocomplete="username"]').fill('e2euser')
+    await pageB.locator('input[autocomplete="current-password"]').fill('password123')
+    await pageB.getByRole('button', { name: 'Se connecter', exact: true }).last().click()
+    const bLogs = await pollUntil(async () => {
+      const n = await pageB.evaluate(
+        (k) => JSON.parse(localStorage.getItem(k) || '{"logs":[]}').logs.length,
+        STATE_KEY,
+      )
+      return n === 2 ? n : null
+    }, 20000)
+    record('Device B logs in and receives both workouts', bLogs === 2)
+    const bState = await pageB.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY)
+    record(
+      'Device B enters the app in real mode with the synced template',
+      bState.dataMode === 'real' && bState.templates.some((t) => t.id === 'tpl-seed'),
+    )
+
+    // ---------- Friends: user B (API only) shares a workout, user A sees it ----------
+    const jpost = async (url, body, token, method = 'POST') => {
+      const r = await fetch(`${API_URL}${url}`, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(body),
+      })
+      return { status: r.status, json: await r.json().catch(() => null) }
+    }
+    const reg = await jpost('/api/auth/register', {
+      username: 'friendb',
+      password: 'password123',
+      invite_code: 'test',
+    })
+    const tokB = reg.json.access_token
+    await jpost('/api/me', { display_name: 'Bobby' }, tokB, 'PATCH')
+    await jpost(
+      '/api/sync',
+      {
+        docs: [
+          {
+            kind: 'workout_log',
+            id: 'b-log-1',
+            updated_at: Date.now(),
+            deleted: false,
+            data: {
+              id: 'b-log-1',
+              title: 'Bobby Pull Day',
+              colorId: 'rose',
+              startedAt: '2026-12-02T18:00:00',
+              durationMinutes: 55,
+              kcal: 300,
+              entries: [
+                {
+                  exerciseId: 'bench-press',
+                  sets: [{ id: 'b1', reps: 8, weightKg: 82.5, setType: 'working' }],
+                },
+              ],
+            },
+          },
+        ],
+      },
+      tokB,
+    )
+    await pageA.getByRole('button', { name: 'Profil' }).click()
+    await pageA.getByRole('button', { name: 'Amis', exact: true }).click()
+    const sawFeed = await pollUntil(
+      async () => (await pageA.getByText('Bobby Pull Day').count()) > 0,
+      8000,
+    )
+    record('Friends feed on A shows B\'s shared workout', Boolean(sawFeed))
+    record(
+      'Friends list shows B with display name',
+      (await pageA.getByTestId('friend-row').filter({ hasText: 'Bobby' }).count()) === 1,
+    )
+    await pageA.getByTestId('feed-card').first().click()
+    record(
+      'Feed card shows best set (82,5 kg × 8)',
+      (await pageA.getByText(/82,5 kg × 8/).count()) > 0,
+    )
+    await pageA.getByRole('button', { name: 'Retour' }).click()
+
+    // ---------- Password change through the UI, token rotation + re-login ----------
+    const oldTokenOnA = await pageA.evaluate(() => JSON.parse(localStorage.getItem('sdf_lift_auth_v1') || '{}').token)
+    await pageA.getByRole('button', { name: 'Changer le mot de passe' }).click()
+    await pageA.getByLabel('Mot de passe actuel').fill('password123')
+    await pageA.getByLabel('Nouveau mot de passe', { exact: true }).fill('newpassword456')
+    await pageA.getByLabel('Confirmer le mot de passe').fill('newpassword456')
+    await pageA.getByRole('button', { name: 'Valider le changement' }).click()
+    const newTokenOnA = await pollUntil(async () => {
+      const tok = await pageA.evaluate(() => JSON.parse(localStorage.getItem('sdf_lift_auth_v1') || '{}').token)
+      return tok && tok !== oldTokenOnA ? tok : null
+    }, 8000)
+    const oldTokenCheck = await fetch(`${API_URL}/api/me`, {
+      headers: { Authorization: `Bearer ${oldTokenOnA}` },
+    })
+    const newTokenCheck = newTokenOnA
+      ? await fetch(`${API_URL}/api/me`, { headers: { Authorization: `Bearer ${newTokenOnA}` } })
+      : null
+    record(
+      'Password change rotates token (old revoked, new stored & valid)',
+      Boolean(newTokenOnA) && oldTokenCheck.status === 401 && newTokenCheck?.status === 200,
+    )
+    const newLogin = await jpost('/api/auth/login', { username: 'e2euser', password: 'newpassword456' })
+    const oldLogin = await jpost('/api/auth/login', { username: 'e2euser', password: 'password123' })
+    record('Password change works (new password logs in, old one rejected)', newLogin.status === 200 && oldLogin.status === 401)
+
+    record(
+      'No console errors / page errors on either device',
+      errA.length === 0 && errB.length === 0,
+      [...errA, ...errB].join(' | ').slice(0, 300),
+    )
+  } finally {
+    if (browser) await browser.close().catch(() => {})
+    killTree(web)
+    killTree(api)
+    await sleep(300)
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+  const passed = results.filter(Boolean).length
+  console.log(`\n=== E2E SYNC : ${passed}/${results.length} PASS ===`)
+  process.exit(passed === results.length ? 0 : 1)
+}
+
+main().catch((e) => {
+  console.error(e)
+  process.exit(1)
+})

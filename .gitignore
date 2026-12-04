@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+
+# Builds
+frontend/dist/
+frontend/dev-dist/
+*.tsbuildinfo
+
+# Local audit / debug output (screenshots, scratch scripts)
+frontend/.audit/
+
+# Secrets & env (keep only *.example files in git)
+.env
+.env.*
+!.env.example
+
+# Python (backend - phase 3)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# SQLite databases & backups
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3
+backups/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+npm-debug.log*
+
+# Local agent settings & references
+.claude/settings.local.json
+.neuron/
+docs/references/
+
+# Data
+data/
+backend/data/

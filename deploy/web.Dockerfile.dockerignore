@@ -1,0 +1,7 @@
+**/node_modules
+**/dist
+frontend/.audit
+.git
+data
+.env
+backend/.venv

@@ -1,0 +1,83 @@
+import time
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import select
+from sqlalchemy.orm import sessionmaker
+
+from app import cli
+from app.models import Doc, User
+from app.security import verify_password
+
+
+def iso(days_ago):
+    return (datetime.now(timezone.utc) - timedelta(days=days_ago)).isoformat()
+
+
+def workout(wid, days_ago, title="Push"):
+    return {
+        "kind": "workout_log", "id": wid, "updated_at": int(time.time() * 1000), "deleted": False,
+        "data": {"id": wid, "title": title, "colorId": "blue", "startedAt": iso(days_ago), "durationMinutes": 50,
+                 "entries": [{"exerciseId": "bench", "sets": [
+                     {"id": "s1", "reps": 5, "weightKg": 100, "setType": "working"},
+                     {"id": "s2", "reps": 10, "weightKg": 40, "isWarmup": True}]}]},
+    }
+
+
+def test_profile_update_and_password(client, auth):
+    h = auth("alice")
+    me = client.get("/api/me", headers=h).json()
+    assert me["display_name"] is None and me["share_with_friends"] is True
+    r = client.patch("/api/me", headers=h, json={"display_name": " Al ", "share_with_friends": False})
+    assert r.status_code == 200 and r.json()["display_name"] == "Al" and r.json()["share_with_friends"] is False
+    assert client.patch("/api/me", headers=h, json={"display_name": ""}).json()["display_name"] is None
+    assert client.post("/api/me/password", headers=h, json={"current_password": "nope", "new_password": "newpassword1"}).status_code == 400
+    pw_res = client.post("/api/me/password", headers=h, json={"current_password": "password123", "new_password": "newpassword1"})
+    assert pw_res.status_code == 200
+    body = pw_res.json()
+    assert body["token_type"] == "bearer" and body["expires_in"] > 0 and body["access_token"]
+    # Old token is revoked; fresh token returned by password change works
+    assert client.get("/api/me", headers=h).status_code == 401
+    new_h = {"Authorization": f"Bearer {body['access_token']}"}
+    assert client.get("/api/me", headers=new_h).status_code == 200
+    assert client.post("/api/auth/login", json={"username": "alice", "password": "newpassword1"}).status_code == 200
+    assert client.post("/api/auth/login", json={"username": "alice", "password": "password123"}).status_code == 401
+
+
+def test_friends_and_feed(client, auth):
+    a, b, c = auth("alice"), auth("bob"), auth("carol")
+    client.post("/api/sync", headers=b, json={"docs": [
+        workout("w1", 1), workout("w2", 3, "Legs"), workout("old", 40),
+        {"kind": "workout_log", "id": "bad", "updated_at": 1, "deleted": False, "data": {"startedAt": "nope"}},
+        {**workout("del", 0), "deleted": True},
+    ]})
+    client.post("/api/sync", headers=c, json={"docs": [workout("c1", 2, "Pull")]})
+    client.patch("/api/me", headers=c, json={"share_with_friends": False})
+    fr = client.get("/api/friends", headers=a).json()
+    assert [f["username"] for f in fr] == ["bob"]
+    assert fr[0]["workouts_last_30d"] == 2 and fr[0]["last_workout_at"]
+    feed = client.get("/api/friends/feed", headers=a).json()
+    assert [i["id"] for i in feed] == ["w1", "w2", "old"]
+    assert feed[0]["username"] == "bob" and feed[0]["colorId"] == "blue"
+    assert feed[0]["exercises"][0]["sets"] == [
+        {"weightKg": 100.0, "reps": 5, "type": "working"}, {"weightKg": 40.0, "reps": 10, "type": "warmup"}]
+    assert len(client.get("/api/friends/feed?limit=1", headers=a).json()) == 1
+    older = client.get("/api/friends/feed", headers=a, params={"before": feed[0]["startedAt"]}).json()
+    assert [i["id"] for i in older] == ["w2", "old"]
+    assert client.get("/api/friends/feed?before=zzz", headers=a).status_code == 422
+    assert [i["id"] for i in client.get("/api/friends/feed", headers=b).json()] == []  # never own / not sharing
+    assert client.get("/api/friends").status_code == 401
+
+
+def test_cli(client, auth, tmp_path, monkeypatch, capsys):
+    alice_h = auth("alice"); auth("bob")
+    monkeypatch.setenv("DATABASE_URL", client.app.state.settings.database_url)
+    assert cli.main(["list-users"]) == 0
+    assert "alice" in capsys.readouterr().out
+    assert cli.main(["reset-password", "alice"]) == 0
+    temp = capsys.readouterr().out.strip().split(": ")[1]
+    assert client.get("/api/me", headers=alice_h).status_code == 401
+    assert client.post("/api/auth/login", json={"username": "alice", "password": temp}).status_code == 200
+    assert cli.main(["reset-password", "ghost"]) == 1
+    assert cli.main(["delete-user", "bob"]) == 2
+    assert cli.main(["delete-user", "bob", "--yes"]) == 0
+    assert client.post("/api/auth/login", json={"username": "bob", "password": "password123"}).status_code == 401

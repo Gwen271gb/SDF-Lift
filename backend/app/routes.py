@@ -1,0 +1,237 @@
+from __future__ import annotations
+
+import hmac
+import time
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from .config import Settings
+from .db import get_db
+from .deps import current_user, get_settings, rate_limit_auth
+from .friends import days_ago, parse_iso, summarize_workout
+from .models import Doc, User
+from .schemas import (
+    DocOut,
+    DocRef,
+    FeedItem,
+    FriendOut,
+    LoginIn,
+    MeUpdate,
+    PasswordChange,
+    RegisterIn,
+    Rejected,
+    SyncPullOut,
+    SyncPush,
+    SyncPushOut,
+    TokenOut,
+    UserOut,
+)
+from .security import create_token, hash_password, verify_password
+
+router = APIRouter(prefix="/api")
+
+DB = Annotated[Session, Depends(get_db)]
+Cfg = Annotated[Settings, Depends(get_settings)]
+CurrentUser = Annotated[User, Depends(current_user)]
+
+# Pre-computed hash so login timing does not reveal whether a username exists.
+_DUMMY_HASH = hash_password("dummy-password")
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def _token(user: User, cfg: Settings) -> TokenOut:
+    return TokenOut(
+        access_token=create_token(user.id, cfg.jwt_secret, cfg.token_ttl_seconds, user.token_version),
+        expires_in=cfg.token_ttl_seconds,
+    )
+
+
+def _user_out(user: User) -> UserOut:
+    return UserOut(
+        id=user.id,
+        username=user.username,
+        display_name=user.display_name,
+        share_with_friends=user.share_with_friends,
+    )
+
+
+@router.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@router.post(
+    "/auth/register",
+    response_model=TokenOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_auth)],
+)
+def register(body: RegisterIn, db: DB, cfg: Cfg) -> TokenOut:
+    if not hmac.compare_digest(body.invite_code.encode(), cfg.invite_code.encode()):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Invalid invite code")
+    username = body.username.lower()
+    if db.scalar(select(User).where(User.username == username)) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Username already taken")
+    user = User(username=username, password_hash=hash_password(body.password), created_at=_now_ms())
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Username already taken")
+    return _token(user, cfg)
+
+
+@router.post("/auth/login", response_model=TokenOut, dependencies=[Depends(rate_limit_auth)])
+def login(body: LoginIn, db: DB, cfg: Cfg) -> TokenOut:
+    user = db.scalar(select(User).where(User.username == body.username.lower()))
+    ok = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
+    if user is None or not ok:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid username or password")
+    return _token(user, cfg)
+
+
+@router.get("/me", response_model=UserOut)
+def me(user: CurrentUser) -> UserOut:
+    return _user_out(user)
+
+
+@router.patch("/me", response_model=UserOut)
+def update_me(body: MeUpdate, user: CurrentUser, db: DB) -> UserOut:
+    fields = body.model_fields_set
+    if "display_name" in fields:
+        name = (body.display_name or "").strip()
+        user.display_name = name or None
+    if "share_with_friends" in fields and body.share_with_friends is not None:
+        user.share_with_friends = body.share_with_friends
+    db.commit()
+    return _user_out(user)
+
+
+@router.post("/me/password", response_model=TokenOut, dependencies=[Depends(rate_limit_auth)])
+def change_password(body: PasswordChange, user: CurrentUser, db: DB, cfg: Cfg) -> TokenOut:
+    if not verify_password(body.current_password, user.password_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
+    user.password_hash = hash_password(body.new_password)
+    user.token_version = (user.token_version or 0) + 1
+    db.commit()
+    return _token(user, cfg)
+
+
+def _sharing_workouts(db: Session, me: User) -> list[tuple[User, dict]]:
+    rows = db.execute(
+        select(User, Doc)
+        .join(Doc, Doc.user_id == User.id)
+        .where(User.share_with_friends.is_(True), User.id != me.id, Doc.kind == "workout_log", Doc.deleted.is_(False))
+    ).all()
+    out = []
+    for u, d in rows:
+        item = summarize_workout(d.id, d.data)
+        if item is not None:
+            out.append((u, item))
+    return out
+
+
+@router.get("/friends", response_model=list[FriendOut])
+def friends(user: CurrentUser, db: DB) -> list[FriendOut]:
+    others = db.scalars(
+        select(User).where(User.share_with_friends.is_(True), User.id != user.id).order_by(User.username)
+    ).all()
+    stats: dict[int, list] = {u.id: [] for u in others}
+    for u, item in _sharing_workouts(db, user):
+        stats[u.id].append(item)
+    cutoff = days_ago(30)
+    result = []
+    for u in others:
+        items = stats[u.id]
+        last = max(items, key=lambda i: i["_dt"], default=None)
+        result.append(
+            FriendOut(
+                username=u.username,
+                display_name=u.display_name,
+                workouts_last_30d=sum(1 for i in items if i["_dt"] >= cutoff),
+                last_workout_at=last["startedAt"] if last else None,
+            )
+        )
+    return result
+
+
+@router.get("/friends/feed", response_model=list[FeedItem])
+def friends_feed(
+    user: CurrentUser,
+    db: DB,
+    limit: Annotated[int, Query(ge=1, le=100)] = 30,
+    before: str | None = None,
+) -> list[FeedItem]:
+    before_dt = None
+    if before is not None:
+        before_dt = parse_iso(before)
+        if before_dt is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "before must be an ISO timestamp")
+    items = [
+        (u, i) for u, i in _sharing_workouts(db, user) if before_dt is None or i["_dt"] < before_dt
+    ]
+    items.sort(key=lambda p: p[1]["_dt"], reverse=True)
+    return [
+        FeedItem(username=u.username, display_name=u.display_name, **{k: v for k, v in i.items() if k != "_dt"})
+        for u, i in items[:limit]
+    ]
+
+@router.get("/sync", response_model=SyncPullOut)
+def sync_pull(user: CurrentUser, db: DB, since: Annotated[int, Query(ge=0)] = 0) -> SyncPullOut:
+    # Cursor is the SERVER time of the last write (synced_at), not the client's updated_at,
+    # so docs pushed late from an offline device are never missed. ">=" is intentional
+    # (same-millisecond writes); re-receiving a doc is harmless because apply is idempotent.
+    server_time = _now_ms()
+    rows = db.scalars(
+        select(Doc).where(Doc.user_id == user.id, Doc.synced_at >= since).order_by(Doc.synced_at, Doc.id)
+    ).all()
+    return SyncPullOut(
+        docs=[
+            DocOut(kind=r.kind, id=r.id, updated_at=r.updated_at, deleted=r.deleted, data=r.data)  # type: ignore[arg-type]
+            for r in rows
+        ],
+        server_time=server_time,
+    )
+
+
+@router.post("/sync", response_model=SyncPushOut)
+def sync_push(body: SyncPush, user: CurrentUser, db: DB) -> SyncPushOut:
+    server_time = _now_ms()
+    accepted: list[DocRef] = []
+    rejected: list[Rejected] = []
+    for d in body.docs:
+        key = (user.id, d.kind.value, d.id)
+        row = db.get(Doc, key)
+        data = None if d.deleted else d.data
+        if row is None:
+            db.add(
+                Doc(
+                    user_id=user.id,
+                    kind=d.kind.value,
+                    id=d.id,
+                    updated_at=d.updated_at,
+                    synced_at=server_time,
+                    deleted=d.deleted,
+                    data=data,
+                )
+            )
+        elif d.updated_at >= row.updated_at:  # last-write-wins (ties accepted: idempotent retries)
+            row.updated_at = d.updated_at
+            row.synced_at = server_time
+            row.deleted = d.deleted
+            row.data = data
+        else:
+            rejected.append(Rejected(kind=d.kind, id=d.id, reason="stale"))
+            continue
+        accepted.append(DocRef(kind=d.kind, id=d.id))
+        db.flush()
+    db.commit()
+    return SyncPushOut(accepted=accepted, rejected=rejected, server_time=server_time)

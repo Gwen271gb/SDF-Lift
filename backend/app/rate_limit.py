@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+import ipaddress
+import math
+import threading
+import time
+from collections import deque
+from collections.abc import Callable
+
+from fastapi import Request
+
+_MAX_TRACKED_KEYS = 10_000
+
+
+def _is_trusted_proxy(host: str) -> bool:
+    if not host:
+        return False
+    if host == "testclient":
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+        return ip.is_loopback or ip.is_private
+    except ValueError:
+        return False
+
+
+def extract_client_ip(request: Request) -> str:
+    """Return client IP, honoring CF-Connecting-IP / X-Forwarded-For only as first hop from a local proxy."""
+    peer = request.client.host if request.client else ""
+    if _is_trusted_proxy(peer):
+        cf_ip = request.headers.get("cf-connecting-ip", "").strip()
+        if cf_ip:
+            first = cf_ip.split(",")[0].strip()
+            if first:
+                return first
+        xff = request.headers.get("x-forwarded-for", "").strip()
+        if xff:
+            first = xff.split(",")[0].strip()
+            if first:
+                return first
+    return peer or "unknown"
+
+
+class SlidingWindowRateLimiter:
+    """Thread-safe in-memory sliding-window rate limiter (per-minute and per-hour limits)."""
+
+    def __init__(
+        self,
+        per_minute: int = 5,
+        per_hour: int = 30,
+        enabled: bool = True,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.per_minute = per_minute
+        self.per_hour = per_hour
+        self.enabled = enabled
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._hits: dict[str, deque[float]] = {}
+
+    def _prune_stale_keys(self, now: float) -> None:
+        hour_cutoff = now - 3600.0
+        stale = [k for k, dq in self._hits.items() if not dq or dq[-1] <= hour_cutoff]
+        for k in stale:
+            del self._hits[k]
+
+    def check(self, key: str) -> int | None:
+        """Record an attempt for key or return Retry-After seconds if rate-limited."""
+        if not self.enabled:
+            return None
+        with self._lock:
+            now = self._clock()
+            if len(self._hits) > _MAX_TRACKED_KEYS:
+                self._prune_stale_keys(now)
+
+            hour_cutoff = now - 3600.0
+            min_cutoff = now - 60.0
+            dq = self._hits.get(key)
+            if dq is not None:
+                while dq and dq[0] <= hour_cutoff:
+                    dq.popleft()
+                if not dq:
+                    del self._hits[key]
+                    dq = None
+
+            retry_after = 0
+            if dq is not None:
+                min_count = 0
+                oldest_min: float | None = None
+                for ts in dq:
+                    if ts > min_cutoff:
+                        if oldest_min is None:
+                            oldest_min = ts
+                        min_count += 1
+                if min_count >= self.per_minute and oldest_min is not None:
+                    retry_after = max(retry_after, max(1, math.ceil(60.0 - (now - oldest_min))))
+                if len(dq) >= self.per_hour:
+                    retry_after = max(retry_after, max(1, math.ceil(3600.0 - (now - dq[0]))))
+
+            if retry_after > 0:
+                return retry_after
+
+            if dq is None:
+                dq = deque()
+                self._hits[key] = dq
+            dq.append(now)
+            return None
