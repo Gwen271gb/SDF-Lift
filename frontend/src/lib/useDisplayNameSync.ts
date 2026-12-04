@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { getApiBaseUrl } from '@/lib/api'
 import { apiGetMe, apiPatchMe } from '@/lib/api.account'
 
 /**
@@ -18,7 +19,7 @@ export function useDisplayNameSync(
   nameRef.current = localName
   const adoptRef = useRef(adopt)
   adoptRef.current = adopt
-  const active = enabled && username !== null
+  const active = enabled && username !== null && getApiBaseUrl() !== null
 
   useEffect(() => {
     if (!active || !username) {

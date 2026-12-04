@@ -1,4 +1,4 @@
-import { ApiError, loadAuth, type TokenOut } from '@/lib/api'
+import { ApiError, getApiBaseUrl, loadAuth, type TokenOut } from '@/lib/api'
 import type { SetType, WorkoutColorToken } from '@/types/workout'
 
 /** Account + friends endpoints. They read the stored token; they throw if logged out. */
@@ -34,10 +34,12 @@ async function call<T>(
 ): Promise<T> {
   const auth = loadAuth()
   if (!auth) throw new Error('not-authenticated')
+  const baseUrl = getApiBaseUrl()
+  if (!baseUrl) throw new ApiError(0, 'no-server')
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), 20_000)
   try {
-    const res = await fetch(`/api${path}`, {
+    const res = await fetch(`${baseUrl}${path}`, {
       method: init.method ?? 'GET',
       headers: {
         Authorization: `Bearer ${auth.token}`,

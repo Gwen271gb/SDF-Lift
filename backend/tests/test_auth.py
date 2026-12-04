@@ -190,3 +190,35 @@ def test_rate_limiter_hourly_window():
 
     now[0] += 3600.0
     assert limiter.check("1.2.3.4") is None
+
+
+def test_cors_allows_capacitor_android_origin(tmp_path):
+    app = create_app(
+        Settings(
+            jwt_secret=TEST_JWT_SECRET,
+            invite_code=INVITE,
+            database_url=f"sqlite:///{tmp_path / 'cors.db'}",
+            cors_origins=["https://localhost"],
+            rate_limit_enabled=False,
+        )
+    )
+    with TestClient(app) as c:
+        preflight = c.options(
+            "/api/auth/login",
+            headers={
+                "Origin": "https://localhost",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Authorization, Content-Type",
+            },
+        )
+        assert preflight.status_code == 200
+        assert preflight.headers.get("access-control-allow-origin") == "https://localhost"
+
+        health = c.get("/api/health", headers={"Origin": "https://localhost"})
+        assert health.status_code == 200
+        assert health.headers.get("access-control-allow-origin") == "https://localhost"
+
+        blocked = c.get("/api/health", headers={"Origin": "https://evil.example"})
+        assert blocked.status_code == 200
+        assert "access-control-allow-origin" not in blocked.headers
+    app.state.engine.dispose()

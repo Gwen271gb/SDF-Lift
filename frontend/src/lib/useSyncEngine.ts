@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError, apiPull, apiPush, type AuthState } from '@/lib/api'
+import { ApiError, apiPull, apiPush, getApiBaseUrl, type AuthState } from '@/lib/api'
 import {
   chunkDocs,
   clearSyncMeta,
@@ -44,6 +44,10 @@ export function useSyncEngine(opts: Options) {
   const run = useCallback(async (): Promise<boolean> => {
     const { auth: a, enabled: on, getSnapshot, applyRemote, onUnauthorized } = optsRef.current
     if (!a || !on) return false
+    if (!getApiBaseUrl()) {
+      setStatus('off')
+      return false
+    }
     if (runningRef.current) {
       pendingRef.current = true
       return false
@@ -121,7 +125,7 @@ export function useSyncEngine(opts: Options) {
     }
   }, [])
 
-  const active = enabled && auth !== null
+  const active = enabled && auth !== null && getApiBaseUrl() !== null
   const username = auth?.username ?? null
 
   // Triggers: start, back online, back to foreground, every 60 s while visible.

@@ -1,9 +1,15 @@
-import { useState } from 'react'
-import { Loader2, UserRound, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ChevronDown, Globe, Loader2, UserRound, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Drawer } from 'vaul'
 import { AppDrawerPortal } from '@/components/layout/AppDrawerPortal'
-import { ApiError } from '@/lib/api'
+import {
+  ApiError,
+  isNativeApp,
+  loadServerUrl,
+  saveServerUrl,
+  validateServerUrl,
+} from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
@@ -22,15 +28,46 @@ const inputClass =
 export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: AuthDrawerProps) {
   const { login, register } = useAppData()
   const { t } = useI18n()
+  const native = isNativeApp()
   const [tab, setTab] = useState<'login' | 'register'>('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [inviteCode, setInviteCode] = useState('')
+  const [serverUrl, setServerUrl] = useState(() => loadServerUrl() ?? '')
+  const [showAdvancedServer, setShowAdvancedServer] = useState(() => loadServerUrl() !== null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  useEffect(() => {
+    if (!open) return
+    const saved = loadServerUrl() ?? ''
+    setServerUrl(saved)
+    if (saved) setShowAdvancedServer(true)
+    setError(null)
+  }, [open])
+
+  const trimmedServer = serverUrl.trim()
+  const serverValidation = trimmedServer ? validateServerUrl(trimmedServer) : null
+  const serverInvalidMessage =
+    serverValidation && !serverValidation.ok
+      ? serverValidation.reason === 'https-required'
+        ? t(
+            'Utilise https:// (http:// autorisé uniquement en local / réseau privé)',
+            'Use https:// (http:// allowed only for localhost / private IPs)',
+          )
+        : t(
+            'Adresse invalide (ex. https://lift.example.com)',
+            'Invalid URL (e.g. https://lift.example.com)',
+          )
+      : null
+
+  const serverOk = native
+    ? Boolean(serverValidation?.ok)
+    : !trimmedServer || Boolean(serverValidation?.ok)
+
   const isRegister = tab === 'register'
   const canSubmit =
+    serverOk &&
     username.trim().length >= 3 &&
     password.length >= (isRegister ? 8 : 1) &&
     (!isRegister || inviteCode.trim().length > 0) &&
@@ -38,6 +75,9 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
 
   const describeError = (err: unknown): string => {
     if (err instanceof ApiError) {
+      if (err.status === 0 && err.message === 'no-server') {
+        return t("Configure d'abord l'adresse du serveur.", 'Configure the server URL first.')
+      }
       if (err.status === 401) return t('Identifiants incorrects', 'Wrong username or password')
       if (err.status === 403) return t("Code d'invitation invalide", 'Invalid invite code')
       if (err.status === 409) return t("Ce nom d'utilisateur est déjà pris", 'Username already taken')
@@ -59,6 +99,8 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
     setBusy(true)
     setError(null)
     try {
+      const normalized = saveServerUrl(trimmedServer)
+      if (normalized) setServerUrl(normalized)
       if (isRegister) await register(username, password, inviteCode)
       else await login(username, password)
       setPassword('')
@@ -72,6 +114,47 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
       setBusy(false)
     }
   }
+
+  const serverField = (
+    <div className="space-y-1.5">
+      <label className="block px-1 text-[12px] font-medium text-zinc-400">
+        {t('Serveur', 'Server')}
+      </label>
+      <input
+        type="url"
+        inputMode="url"
+        value={serverUrl}
+        onChange={(e) => {
+          setServerUrl(e.target.value)
+          setError(null)
+        }}
+        placeholder="https://lift.example.com"
+        aria-label={t('Serveur', 'Server')}
+        autoComplete="url"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        className={inputClass}
+      />
+      {serverInvalidMessage ? (
+        <p role="alert" className="px-1 text-[12px] text-red-400">
+          {serverInvalidMessage}
+        </p>
+      ) : (
+        <p className="px-1 text-[11px] text-zinc-500">
+          {native
+            ? t(
+                'Adresse HTTPS de ton serveur SDF Lift (optionnel pour utiliser l’app hors-ligne).',
+                'HTTPS address of your SDF Lift server (optional to use the app offline).',
+              )
+            : t(
+                'Laisse vide pour utiliser le serveur par défaut de cette page.',
+                'Leave empty to use this page’s default server.',
+              )}
+        </p>
+      )}
+    </div>
+  )
 
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
@@ -125,6 +208,8 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
               ))}
             </div>
 
+            {native && serverField}
+
             <input
               type="text"
               value={username}
@@ -160,6 +245,29 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
                 spellCheck={false}
                 className={inputClass}
               />
+            )}
+
+            {!native && (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedServer((v) => !v)}
+                  aria-expanded={showAdvancedServer}
+                  className="flex w-full items-center justify-between px-1 py-1 text-[12px] font-medium text-zinc-400 hover:text-zinc-200"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Globe className="h-3.5 w-3.5" />
+                    {t('Avancé : serveur personnalisé', 'Advanced: custom server')}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 transition-transform',
+                      showAdvancedServer && 'rotate-180',
+                    )}
+                  />
+                </button>
+                {showAdvancedServer && serverField}
+              </div>
             )}
 
             {replacesDemo && (

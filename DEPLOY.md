@@ -59,6 +59,21 @@ Dans l'app, écran d'inscription : choisis un nom d'utilisateur, un mot de passe
 
 Pour arrêter le tunnel : `docker compose --profile tunnel stop cloudflared`.
 
+## 5 bis. Synchronisation depuis l'APK Android (Capacitor)
+L'application Android (Capacitor) tourne dans une WebView dont l'origine est `https://localhost`. Pour que l'APK puisse se connecter et synchroniser avec ton serveur :
+1. Ajoute `https://localhost` dans `CORS_ORIGINS` dans `.env` :
+   ```env
+   CORS_ORIGINS=https://localhost
+   ```
+   (ou sépare plusieurs origines par des virgules, ex. `CORS_ORIGINS=http://localhost:5173,https://localhost`).
+2. Redémarre l'API pour appliquer la variable :
+   ```bash
+   docker compose up -d api
+   ```
+3. Dans l'APK, ouvre **Profil → Se connecter** et renseigne l'URL HTTPS de ton serveur (ex. `https://lift.tondomaine.fr`).
+
+> Recommandé : expose ton serveur en **HTTPS** (ex. via le Cloudflare Tunnel ci-dessus) pour la synchro depuis l'APK.
+
 ## 6. Sauvegardes automatiques
 Toute la base est un seul fichier (`./data/sdf_lift.db`). Sauvegarde manuelle :
 ```bash
