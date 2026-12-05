@@ -81,11 +81,12 @@ public class SdfHapticsPlugin extends Plugin {
     }
 
     /**
-     * Plays the effect tagged as MEDIA. Without a usage, Samsung (Galaxy S)
-     * treats short one-shot vibrations as system "touch feedback" and drops
-     * them when touch feedback is off in the phone settings; only multi-pulse
-     * waveforms got through. MEDIA (and ALARM) vibrations are always played
-     * (diagnostic: A1-A4, B1, D*, E1, F1, F2, F4 silent; B2, E2, E3, F3 felt).
+     * Plays the effect tagged as MEDIA. Without a usage, Android (AOSP
+     * VibratorManagerService) turns short simple vibrations that look like
+     * haptic feedback into USAGE_TOUCH, which is muted when "Touch feedback"
+     * is off in the phone settings; multi-pulse waveforms escaped that rule.
+     * MEDIA (and ALARM) vibrations are always played. Diagnostic on a Pixel 9
+     * Pro: A1-A4, B1, D*, E1, F1, F2, F4 silent; B2, E2, E3, F3 felt.
      */
     private void vibrateAsMedia(VibrationEffect effect) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
