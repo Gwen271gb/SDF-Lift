@@ -41,7 +41,7 @@ export const HAPTIC_CATEGORIES: readonly HapticCategory[] = [
 
 /** Slider bounds and defaults (strength in %, duration in ms). */
 export const HAPTIC_STRENGTH = { min: 10, max: 100, step: 5, default: 70 } as const
-export const HAPTIC_DURATION = { min: 5, max: 60, step: 1, default: 20 } as const
+export const HAPTIC_DURATION = { min: 5, max: 60, step: 1, default: 30 } as const
 
 export interface HapticSettings {
   hapticsEnabled?: boolean
@@ -167,7 +167,7 @@ let lastPreviewAt = 0
  * Plays a sample with the given values, ignoring the switches (settings
  * preview). Throttled so dragging a slider gives regular ticks.
  */
-export function previewHaptic(strengthPct: number, baseMs: number, kind: HapticKind = 'confirm'): void {
+export function previewHaptic(strengthPct: number, baseMs: number, kind: HapticKind = 'tap'): void {
   const now = Date.now()
   if (now - lastPreviewAt < 90) return
   lastPreviewAt = now

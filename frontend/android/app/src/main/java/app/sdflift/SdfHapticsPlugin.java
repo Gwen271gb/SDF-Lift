@@ -1,6 +1,7 @@
 package app.sdflift;
 
 import android.content.Context;
+import android.media.AudioAttributes;
 import android.os.Build;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -69,10 +70,34 @@ public class SdfHapticsPlugin extends Plugin {
                 timings[i + 1] = on ? Math.max(1, Math.round(ms * durationScale)) : ms;
                 amplitudes[i + 1] = on ? (amplitudeControl ? amplitude : VibrationEffect.DEFAULT_AMPLITUDE) : 0;
             }
-            vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1));
+            VibrationEffect effect = count == 1
+                ? VibrationEffect.createOneShot(timings[1], amplitudes[1])
+                : VibrationEffect.createWaveform(timings, amplitudes, -1);
+            vibrateAsMedia(effect);
             call.resolve();
         } catch (Exception e) {
             call.reject("Vibration failed", e);
+        }
+    }
+
+    /**
+     * Plays the effect tagged as MEDIA. Without a usage, Samsung (Galaxy S)
+     * treats short one-shot vibrations as system "touch feedback" and drops
+     * them when touch feedback is off in the phone settings; only multi-pulse
+     * waveforms got through. MEDIA (and ALARM) vibrations are always played
+     * (diagnostic: A1-A4, B1, D*, E1, F1, F2, F4 silent; B2, E2, E3, F3 felt).
+     */
+    private void vibrateAsMedia(VibrationEffect effect) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA));
+        } else {
+            vibrator.vibrate(
+                effect,
+                new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            );
         }
     }
 

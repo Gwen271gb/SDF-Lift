@@ -21,11 +21,11 @@ describe('haptics settings', () => {
     syncHapticSettings({})
   })
 
-  it('vibrates by default (all categories on, 70 %, 20 ms)', () => {
+  it('vibrates by default (all categories on, 70 %, 30 ms)', () => {
     syncHapticSettings({})
     haptic('tap')
     // web: duration scaled by strength (0.5 + 0.7)
-    expect(vibrate).toHaveBeenCalledWith([24])
+    expect(vibrate).toHaveBeenCalledWith([36])
   })
 
   it('skips a disabled category but keeps the others', () => {
