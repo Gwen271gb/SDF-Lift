@@ -83,6 +83,7 @@ import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
+import { ColorSwatch } from '@/components/ui/ColorSwatchPicker'
 import { ListRow } from '@/components/ui/ListRow'
 import { ThemeSettingsPanel } from '@/features/profile/ThemeSettingsPanel'
 import { SettingRow, SwitchRow } from '@/components/ui/SettingRow'
@@ -1196,49 +1197,55 @@ export function SettingsView({
       <div className="space-y-4">
         {renderSubHeader(t('Couleurs des workouts', 'Workout colors'), t('Étiquettes visuelles libres', 'Free visual labels'))}
 
-        <BentoBox span={2} className="space-y-3 p-4 text-body-small">
-          <p className="text-on-surface-variant">
-            {t("Les couleurs servent uniquement à organiser visuellement tes modèles et ton journal — elles ne sont liées à aucun type d'exercice. Tu peux nommer librement chaque couleur ou laisser son nom d'origine.", 'Colors are only used to visually organize your templates and log — they are not tied to any exercise type. You can name each color freely or keep its original name.')}
-          </p>
+        <p className="px-1 text-body-medium text-on-surface-variant">
+          {t("Les couleurs servent uniquement à organiser visuellement tes modèles et ton journal. Donne-leur le nom que tu veux.", 'Colors only organize your templates and log visually. Name them however you like.')}
+        </p>
 
-          <div className="grid grid-cols-2 gap-2">
-            {WORKOUT_COLORS.map((c) => (
-              <label
-                key={c.id}
-                className="flex items-center gap-2 rounded-2xl bg-surface-container-lowest/45 px-3 py-2.5"
-              >
-                <span
-                  className="h-3.5 w-3.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: c.hex }}
-                />
-                <input
-                  type="text"
-                  value={settings.colorTags[c.id] ?? ''}
-                  placeholder={c.label}
-                  onChange={(e) =>
-                    updateSettings({
-                      colorTags: {
-                        ...settings.colorTags,
-                        [c.id]: e.target.value,
-                      },
-                    })
-                  }
-                  className="w-full bg-transparent text-on-surface placeholder:text-outline outline-none"
-                />
+        <div className="m3-list">
+          {WORKOUT_COLORS.map((c) => {
+            const custom = settings.colorTags[c.id] ?? ''
+            return (
+              <label key={c.id} className="flex min-h-16 items-center gap-4 py-2 pr-2 pl-4">
+                <ColorSwatch color={c.hex} size={40} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-label-medium text-on-surface-variant">{c.label}</span>
+                  <input
+                    type="text"
+                    value={custom}
+                    placeholder={t('Nom personnalisé…', 'Custom name…')}
+                    onChange={(e) =>
+                      updateSettings({ colorTags: { ...settings.colorTags, [c.id]: e.target.value } })
+                    }
+                    className="w-full bg-transparent text-body-large text-on-surface placeholder:text-outline outline-none"
+                  />
+                </span>
+                {custom && (
+                  <IconButton
+                    variant="standard"
+                    icon={X}
+                    label={t(`Revenir à ${c.label}`, `Back to ${c.label}`)}
+                    onClick={(e) => {
+                      e.preventDefault()
+                      const next = { ...settings.colorTags }
+                      delete next[c.id]
+                      updateSettings({ colorTags: next })
+                    }}
+                  />
+                )}
               </label>
-            ))}
-          </div>
+            )
+          })}
+        </div>
 
-          <Button
-            variant="outlined"
-            size="sm"
-            fullWidth
-            onClick={() => updateSettings({ colorTags: {} })}
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            {t('Revenir aux noms de couleurs simples', 'Revert to simple color names')}
-          </Button>
-        </BentoBox>
+        <Button
+          variant="tonal"
+          fullWidth
+          icon={RotateCcw}
+          disabled={Object.values(settings.colorTags).every((v) => !v)}
+          onClick={() => updateSettings({ colorTags: {} })}
+        >
+          {t('Revenir aux noms simples', 'Revert to simple names')}
+        </Button>
       </div>
     )
   }

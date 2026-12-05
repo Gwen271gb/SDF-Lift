@@ -1,15 +1,6 @@
 import { useMemo, useState } from 'react'
 import { muscleHeat } from '@/theme/dataColors'
-import {
-  Check,
-  Clock,
-  Flame,
-  Pencil,
-  Play,
-  Share2,
-  Sparkles,
-  Trash2,
-} from 'lucide-react'
+import { Clock, Flame, Pencil, Play, Share2, Trash2, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { ShareWorkoutCardDrawer } from '@/features/logbook/ShareWorkoutCardDrawer'
@@ -29,14 +20,27 @@ import {
   estimateOneRepMax,
   formatDurationMinutes,
 } from '@/lib/statsEngine'
-import { formatFrenchNumber, cn } from '@/lib/utils'
+import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, WorkoutColorToken } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
-import { SectionTitle } from '@/components/ui/SectionTitle'
+import { Badge } from '@/components/ui/Badge'
+import { CardHeader } from '@/components/ui/CardHeader'
+import { ColorSwatch, ColorSwatchPicker } from '@/components/ui/ColorSwatchPicker'
+import { ListItem } from '@/components/ui/ListItem'
+import { MaterialShape } from '@/components/ui/MaterialShape'
+import { SectionHeader } from '@/components/ui/SectionHeader'
+import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { StatGrid } from '@/components/ui/StatGrid'
+import { SetRow } from '@/components/workout/SetRow'
 import { themeColor } from '@/theme/cssColor'
+
+/** Unit after a value in a stat tile. */
+function Unit({ children }: { children: string }) {
+  return <span className="text-body-medium text-on-surface-variant">{children}</span>
+}
 
 interface WorkoutDetailViewProps {
   workout: LoggedWorkout
@@ -152,15 +156,12 @@ export function WorkoutDetailView({
             />
             <button
               type="button"
-              onClick={() => setEditingColor((v) => !v)}
+              onClick={() => setEditingColor(true)}
               aria-label={t(`Couleur : ${colorMeta.defaultTag}`, `Color: ${colorMeta.defaultTag}`)}
               title={t(`Couleur : ${colorMeta.defaultTag}`, `Color: ${colorMeta.defaultTag}`)}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant/50 bg-surface-container active:scale-95"
+              className="state-layer flex h-10 w-10 items-center justify-center rounded-full bg-surface-container-highest"
             >
-              <span
-                className="h-3.5 w-3.5 rounded-full"
-                style={{ backgroundColor: colorMeta.hex }}
-              />
+              <ColorSwatch color={colorMeta.hex} size={22} />
             </button>
             <IconButton
               icon={Trash2}
@@ -171,85 +172,49 @@ export function WorkoutDetailView({
         }
       />
 
-      {/* Sélecteur rapide de couleur */}
-      {editingColor && (
-        <BentoBox span={2} className="space-y-2 p-3.5">
-          <p className="text-body-small font-medium text-on-surface-variant">
-            {t('Attribuer une nouvelle couleur à cette séance :', 'Assign a new color to this workout:')}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {WORKOUT_COLORS.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => handleColorPick(c.id)}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-label-small font-medium',
-                  liveWorkout.colorId === c.id
-                    ? 'border-outline bg-on-surface/15 text-on-surface'
-                    : 'border-outline-variant/50 bg-surface-container-lowest/40 text-on-surface-variant',
-                )}
-              >
-                <span
-                  className="flex h-3 w-3 items-center justify-center rounded-full"
-                  style={{ backgroundColor: c.hex }}
-                >
-                  {liveWorkout.colorId === c.id && (
-                    <Check className="h-2 w-2 text-on-primary" strokeWidth={3} />
-                  )}
-                </span>
-                <span>{getWorkoutColor(c.id).defaultTag}</span>
-              </button>
-            ))}
-          </div>
-        </BentoBox>
-      )}
-
-      {/* Méta durée & kcal + CTA Refaire */}
-      <div className="flex items-center justify-between gap-3 px-1 text-body-small text-on-surface-variant">
-        <span className="flex items-center gap-1.5">
-          <Clock className="h-3.5 w-3.5 text-outline" />
-          {t('Durée :', 'Duration:')}{' '}
-          <strong className="text-on-surface">
-            {formatDurationMinutes(totals.durationMinutes)}
-          </strong>
-        </span>
-        {settings.showCaloriesCalculation && liveWorkout.kcal && (
-          <span className="flex items-center gap-1.5">
-            <Flame className="h-3.5 w-3.5 text-warning" />
-            <strong className="text-on-surface">{liveWorkout.kcal}</strong> kcal
-          </span>
-        )}
-      </div>
+      {/* Couleur de la séance */}
+      <Sheet open={editingColor} onOpenChange={setEditingColor}>
+        <SheetHeader
+          title={t('Couleur de la séance', 'Workout color')}
+          description={t('Étiquette visuelle dans le journal et les stats', 'Visual tag in the log and stats')}
+          showDescription
+        />
+        <ColorSwatchPicker
+          className="pb-4"
+          options={WORKOUT_COLORS.map((c) => ({
+            value: c.id,
+            color: c.hex,
+            label: getWorkoutColor(c.id).defaultTag,
+          }))}
+          value={liveWorkout.colorId}
+          onChange={handleColorPick}
+        />
+      </Sheet>
 
       <div className="grid grid-cols-[1fr_1.6fr] gap-2">
-        <Button
-          variant="tonal"
-          size="md"
-          className="flex"
-          onClick={handleEdit}
-        >
-          <Pencil className="h-4 w-4" />
+        <Button variant="tonal" size="md" icon={Pencil} onClick={handleEdit}>
           {t('Modifier', 'Edit')}
         </Button>
-        <Button
-          variant="tonal"
-          size="md"
-          className="flex"
-          onClick={() => onTrainAgain(liveWorkout)}
-        >
-          <Play className="h-4 w-4 fill-on-surface" />
+        <Button size="md" icon={Play} iconClassName="fill-current" onClick={() => onTrainAgain(liveWorkout)}>
           {t('Refaire', 'Repeat')}
         </Button>
       </div>
 
-      {/* Carte Résumé + Heatmap musculaire (pasted-image-11-34-19) */}
-      <BentoBox span={2} className="space-y-4 rounded-[32px] p-4">
-        <p className="text-title-large-emphasized text-on-surface">
-          {t('Résumé', 'Summary')}
-        </p>
+      {/* Résumé : carte musculaire + chiffres clés */}
+      <BentoBox span={2} className="space-y-4 p-4">
+        <CardHeader
+          title={t('Résumé', 'Summary')}
+          actions={
+            <>
+              <Badge icon={Clock}>{formatDurationMinutes(totals.durationMinutes)}</Badge>
+              {settings.showCaloriesCalculation && liveWorkout.kcal && (
+                <Badge icon={Flame} tone="warning">{liveWorkout.kcal} kcal</Badge>
+              )}
+            </>
+          }
+        />
 
-        <div className="grid grid-cols-2 items-center gap-3 px-1 py-2">
+        <div className="grid grid-cols-2 items-center gap-3 px-1">
           <StrengthLogBodySvg
             side="front"
             getMuscleFill={(m) => muscleFillMap.get(m) ?? themeColor('outline-variant')}
@@ -271,12 +236,9 @@ export function WorkoutDetailView({
         </div>
 
         {selectedMuscle && (
-          <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest/45 px-3 py-2 text-body-small">
-            <span className="font-semibold text-on-surface">
-              {getMuscleLabel(selectedMuscle, lang)}
-            </span>{' '}
-            <span className="text-on-surface-variant">
-              —{' '}
+          <div className="flex items-center justify-between gap-3 rounded-m3-large bg-secondary-container px-4 py-3 text-on-secondary-container">
+            <span className="text-title-small-emphasized">{getMuscleLabel(selectedMuscle, lang)}</span>
+            <span className="text-body-medium">
               {selectedMuscleItem
                 ? `${selectedMuscleItem.primarySets} ${t('séries princ.', 'primary sets')} · ${selectedMuscleItem.secondarySets} ${t('sec.', 'sec.')}`
                 : t('Non sollicité', 'Not worked')}
@@ -284,144 +246,83 @@ export function WorkoutDetailView({
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-3 border-t border-outline-variant/50 pt-3 tabular-nums">
-          <div>
-            <p className="text-label-small text-outline">{t('Exercices', 'Exercises')}</p>
-            <p className="mt-0.5 text-body-large font-bold text-on-surface">
-              {totals.exercisesCount}
-            </p>
-          </div>
-          <div>
-            <p className="text-label-small text-outline">{t('Séries', 'Sets')}</p>
-            <p className="mt-0.5 text-body-large font-bold text-on-surface">
-              {totals.sets}
-            </p>
-          </div>
-          <div>
-            <p className="text-label-small text-outline">Reps</p>
-            <p className="mt-0.5 text-body-large font-bold text-on-surface">
-              {totals.reps}
-            </p>
-          </div>
-          <div>
-            <p className="text-label-small text-outline">Volume</p>
-            <p className="mt-0.5 text-body-large font-bold text-on-surface">
-              {formatFrenchNumber(totals.liftedKg)}{' '}
-              <span className="text-body-small font-normal text-on-surface-variant">kg</span>
-            </p>
-          </div>
-          <div>
-            <p className="text-label-small text-outline">{t('Plus lourd', 'Heaviest')}</p>
-            <p className="mt-0.5 text-body-large font-bold text-on-surface">
-              {formatFrenchNumber(totals.heaviestKg)}{' '}
-              <span className="text-body-small font-normal text-on-surface-variant">kg</span>
-            </p>
-          </div>
-          <div>
-            <p className="text-label-small text-outline">{t('Moyenne', 'Average')}</p>
-            <p className="mt-0.5 text-body-large font-bold text-on-surface">
-              {formatFrenchNumber(totals.averageWeightKg)}{' '}
-              <span className="text-body-small font-normal text-on-surface-variant">kg</span>
-            </p>
-          </div>
-        </div>
+        <StatGrid
+          columns={3}
+          items={[
+            { key: 'exercises', label: t('Exercices', 'Exercises'), value: totals.exercisesCount },
+            { key: 'sets', label: t('Séries', 'Sets'), value: totals.sets },
+            { key: 'reps', label: 'Reps', value: totals.reps },
+            {
+              key: 'volume',
+              label: 'Volume',
+              value:
+                totals.liftedKg >= 10000 ? (
+                  <>{formatFrenchNumber(Math.round(totals.liftedKg / 100) / 10)} <Unit>t</Unit></>
+                ) : (
+                  <>{formatFrenchNumber(totals.liftedKg)} <Unit>kg</Unit></>
+                ),
+            },
+            { key: 'heaviest', label: t('Plus lourd', 'Heaviest'), value: <>{formatFrenchNumber(totals.heaviestKg)} <Unit>kg</Unit></> },
+            { key: 'average', label: t('Moyenne', 'Average'), value: <>{formatFrenchNumber(totals.averageWeightKg)} <Unit>kg</Unit></> },
+          ]}
+        />
       </BentoBox>
 
-      {/* Highlights / Records personnels */}
+      {/* Records battus pendant la séance */}
       {highlights.length > 0 && (
-        <BentoBox span={2} className="space-y-2.5 p-4">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-success" />
-            <p className="text-body-large font-semibold text-on-surface">
-              Temps forts & Records (PR)
-            </p>
-          </div>
-          <div className="space-y-2 border-t border-outline-variant/50 pt-2.5">
+        <section className="space-y-2">
+          <SectionHeader
+            title={t('Records battus', 'Records broken')}
+            subtitle={t('Temps forts de cette séance', 'Highlights of this workout')}
+          />
+          <div className="m3-list">
             {highlights.map((pr, idx) => (
-              <div
+              <ListItem
                 key={`${pr.exerciseId}-${idx}`}
-                className="flex items-center justify-between gap-2 text-body-small"
-              >
-                <span className="font-medium text-on-surface">
-                  <span className="mr-1.5 rounded bg-success/20 px-1.5 py-0.5 text-[10px] font-bold text-success">
-                    PR
-                  </span>
-                  {pr.exerciseName}
-                </span>
-                <span className="shrink-0 font-semibold text-on-surface tabular-nums">
-                  {pr.valueLabel}
-                </span>
-              </div>
+                leading={
+                  <MaterialShape shape="sunny" fill="fill-tertiary-container" className="h-10 w-10 text-on-tertiary-container">
+                    <Trophy className="h-5 w-5" />
+                  </MaterialShape>
+                }
+                headline={<span className="line-clamp-2">{pr.exerciseName}</span>}
+                trailing={<span className="text-title-medium-emphasized tabular-nums text-on-surface">{pr.valueLabel}</span>}
+              />
             ))}
           </div>
-        </BentoBox>
+        </section>
       )}
 
       {/* Détail des exercices & séries */}
-      <div className="space-y-2.5">
-        <SectionTitle variant="overline">
-          {t('Détail des séries', 'Set details')}
-        </SectionTitle>
+      <section className="space-y-3">
+        <SectionHeader title={t('Détail des séries', 'Set details')} />
         {groupSupersetBlocks(liveWorkout.entries).map((block) => {
           const cards = liveWorkout.entries
             .slice(block.start, block.start + block.count)
             .map((entry) => {
-          const def = getExerciseById(entry.exerciseId)
-          if (!def) return null
-          return (
-            <BentoBox key={entry.exerciseId} span={2} className="space-y-2 p-4">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-body-medium font-semibold text-on-surface">{def.name}</p>
-                {entry.note && (
-                  <span className="max-w-[55%] truncate rounded-full bg-on-surface/[0.05] px-2 py-0.5 text-label-small text-on-surface-variant">
-                    {entry.note}
-                  </span>
-                )}
-              </div>
-              <div className="space-y-1">
-                {entry.sets.map((s, idx) => (
-                  <div
-                    key={s.id}
-                    className="rounded-xl bg-surface-container-lowest/35 px-3 py-1.5 text-body-small tabular-nums"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-outline">{t('Série', 'Set')} {idx + 1}</span>
-                        {s.setType === 'warmup' && (
-                          <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
-                            {t('Échauff.', 'Warm-up')}
-                          </span>
-                        )}
-                        {s.setType === 'dropset' && (
-                          <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet-300">
-                            Drop set
-                          </span>
-                        )}
-                      </div>
-                      <span className="font-semibold text-on-surface">
-                        {s.weightKg} kg × {s.reps} reps
-                      </span>
-                      <div className="flex items-center gap-2">
-                        {s.rir !== undefined && (
-                          <span className="text-[10px] text-sky-300">
-                            RIR {s.rir}
-                          </span>
-                        )}
-                        <span className="text-label-small text-on-surface-variant">
-                          1RM ~{estimateOneRepMax(s.weightKg, s.reps)} kg
-                        </span>
-                      </div>
-                    </div>
-                    {s.note && (
-                      <p className="mt-1 text-label-small italic text-on-surface-variant">
-                        {s.note}
-                      </p>
-                    )}
+              const def = getExerciseById(entry.exerciseId)
+              if (!def) return null
+              return (
+                <BentoBox key={entry.exerciseId} span={2} className="space-y-3 p-2 pt-4">
+                  <div className="flex items-start justify-between gap-2 px-2">
+                    <p className="text-title-medium-emphasized text-on-surface">{def.name}</p>
+                    {entry.note && <Badge className="max-w-[55%] truncate">{entry.note}</Badge>}
                   </div>
-                ))}
-              </div>
-            </BentoBox>
-          )
+                  <div className="m3-list m3-list-high">
+                    {entry.sets.map((s, idx) => (
+                      <SetRow
+                        key={s.id}
+                        index={idx + 1}
+                        weightKg={s.weightKg}
+                        reps={s.reps}
+                        setType={s.setType}
+                        rir={s.rir}
+                        note={s.note}
+                        supporting={`1RM ~${estimateOneRepMax(s.weightKg, s.reps)} kg`}
+                      />
+                    ))}
+                  </div>
+                </BentoBox>
+              )
             })
           return block.supersetId ? (
             <SupersetGroup key={block.supersetId} ordinal={block.ordinal}>
@@ -431,7 +332,7 @@ export function WorkoutDetailView({
             cards
           )
         })}
-      </div>
+      </section>
 
       <ShareWorkoutCardDrawer
         open={shareOpen}

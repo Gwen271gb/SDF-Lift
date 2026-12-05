@@ -30,6 +30,8 @@ export interface MaterialShapeProps {
   shape: MaterialShapeName
   /** Fill color class of the shape, e.g. `fill-primary-container`. */
   fill?: string
+  /** Fill as a CSS color (e.g. a workout color), instead of a class. */
+  fillColor?: string
   /** Text color / layout classes of the wrapper (size, content color…). */
   className?: string
   /** Rotation of the shape (degrees). Animated with an Expressive spring. Content stays upright. */
@@ -47,6 +49,7 @@ export interface MaterialShapeProps {
 export function MaterialShape({
   shape,
   fill = 'fill-primary-container',
+  fillColor,
   className,
   rotate = 0,
   spin = false,
@@ -69,7 +72,11 @@ export function MaterialShape({
             : springs.defaultSpatial
         }
       >
-        <path d={materialShapePath(shape)} className={fill} />
+        <path
+          d={materialShapePath(shape)}
+          className={fillColor ? undefined : fill}
+          style={fillColor ? { fill: fillColor } : undefined}
+        />
       </motion.svg>
       {children !== undefined && <span className="relative z-10 flex items-center justify-center">{children}</span>}
     </span>

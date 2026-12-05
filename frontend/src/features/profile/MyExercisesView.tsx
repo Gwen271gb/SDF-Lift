@@ -9,13 +9,15 @@ import {
   ListOrdered,
   MoreVertical,
   Pencil,
+  PersonStanding,
   Plus,
+  RotateCcw,
+  SearchX,
   SlidersHorizontal,
   Trash2,
   Trophy,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import {
   getAllExercises,
@@ -44,7 +46,12 @@ import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { IconButton } from '@/components/ui/IconButton'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
-import { MenuItem } from '@/components/ui/MenuItem'
+import { ActionItem, ActionSheet } from '@/components/ui/ActionSheet'
+import { Badge } from '@/components/ui/Badge'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { ListItem } from '@/components/ui/ListItem'
+import { MaterialShape } from '@/components/ui/MaterialShape'
+import { SelectableTile } from '@/components/ui/SelectableTile'
 import { SearchField } from '@/components/ui/SearchField'
 import { Chip } from '@/components/ui/Chip'
 import { themeColor } from '@/theme/cssColor'
@@ -348,355 +355,238 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
           className="min-w-0 flex-1"
         />
 
-        <button
-          type="button"
+        <IconButton
+          variant="surface"
+          icon={PersonStanding}
+          label={t('Filtres anatomiques', 'Muscle filters')}
+          selected={muscleStripOpen || selectedMuscleTile !== null}
           onClick={() => setMuscleStripOpen((v) => !v)}
-          aria-label={t('Filtres anatomiques', 'Muscle filters')}
-          className={cn(
-            'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors',
-            muscleStripOpen
-              ? 'border-outline bg-on-surface/15 text-on-surface'
-              : 'border-outline-variant/50 bg-surface-container text-on-surface-variant',
-          )}
-        >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="12" cy="4.5" r="2" />
-            <path d="M7.5 8.5C7.5 7.7 8.2 7 9 7h6c.8 0 1.5.7 1.5 1.5V14h-1.8v6.5h-2.1V15h-1.2v5.5H9.3V14H7.5V8.5Z" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
+        />
+        <IconButton
+          variant="surface"
+          icon={SlidersHorizontal}
+          label={t('Filtrer par source ou matériel', 'Filter by source or equipment')}
+          selected={filtersOpen || sourceFilter !== 'all' || categoryFilter !== 'all'}
           onClick={() => setFiltersOpen((v) => !v)}
-          aria-label={t('Filtrer par source ou matériel', 'Filter by source or equipment')}
-          className={cn(
-            'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors',
-            filtersOpen || sourceFilter !== 'all' || categoryFilter !== 'all'
-              ? 'border-outline bg-on-surface/15 text-on-surface'
-              : 'border-outline-variant/50 bg-surface-container text-on-surface-variant',
-          )}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            setSortMode((m) => (m === 'most-used' ? 'alpha' : 'most-used'))
+        />
+        <IconButton
+          variant="surface"
+          icon={sortMode === 'alpha' ? ArrowDownAZ : ListOrdered}
+          label={
+            sortMode === 'alpha'
+              ? t('Tri : alphabétique (toucher pour fréquence)', 'Sort: A-Z (tap for frequency)')
+              : t('Tri : les plus utilisés (toucher pour A-Z)', 'Sort: most used (tap for A-Z)')
           }
-          aria-label={t('Trier alphabétique ou par fréquence', 'Sort alphabetically or by frequency')}
-          className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-outline-variant/50 bg-surface-container px-2.5 text-label-small font-semibold"
-        >
-          <ArrowDownAZ
-            className={cn(
-              'h-3.5 w-3.5',
-              sortMode === 'alpha' ? 'text-on-surface' : 'text-outline-variant',
-            )}
-          />
-          <ListOrdered
-            className={cn(
-              'h-3.5 w-3.5',
-              sortMode === 'most-used' ? 'text-on-surface' : 'text-outline-variant',
-            )}
-          />
-        </button>
+          onClick={() => setSortMode((m) => (m === 'most-used' ? 'alpha' : 'most-used'))}
+        />
       </div>
 
       {/* Panneau filtres source / matériel */}
       {filtersOpen && (
-        <BentoBox span={2} className="space-y-2.5 p-3 text-body-small">
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                { value: 'all', label: t('Tous les exercices', 'All exercises') },
-                {
-                  value: 'custom',
-                  label: t(
-                    `Créés par vous (${customExercises.length})`,
-                    `Created by you (${customExercises.length})`,
-                  ),
-                },
-              ] as const
-            ).map((opt) => (
+        <div className="space-y-3 rounded-m3-extra-large bg-surface-container p-4">
+          <SegmentedControl
+            layoutId="exercises-source"
+            value={sourceFilter}
+            onChange={setSourceFilter}
+            options={[
+              { value: 'all', label: t('Tous', 'All') },
+              {
+                value: 'custom',
+                label: t(`Créés par vous (${customExercises.length})`, `Yours (${customExercises.length})`),
+              },
+            ]}
+          />
+          <div className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4">
+            <Chip selected={categoryFilter === 'all'} onClick={() => setCategoryFilter('all')}>
+              {t('Tout matériel', 'All equipment')}
+            </Chip>
+            {CATEGORIES.map((c) => (
               <Chip
-                size="sm"
-                selected={sourceFilter === opt.value}
-                key={opt.value}
-                onClick={() => setSourceFilter(opt.value)}
+                key={c.value}
+                selected={categoryFilter === c.value}
+                onClick={() => setCategoryFilter(c.value)}
               >
-                {opt.label}
+                {isEn ? c.labelEn : c.label}
               </Chip>
             ))}
           </div>
-
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
-            <button
-              type="button"
-              onClick={() => setCategoryFilter('all')}
-              className={cn(
-                'shrink-0 rounded-full border px-2.5 py-1 font-medium',
-                categoryFilter === 'all'
-                  ? 'border-primary bg-primary text-on-primary'
-                  : 'border-outline-variant/50 bg-surface-container-lowest/40 text-on-surface-variant',
-              )}
-            >
-              {t('Tout matériel', 'All equipment')}
-            </button>
-            {CATEGORIES.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                onClick={() => setCategoryFilter(c.value)}
-                className={cn(
-                  'shrink-0 rounded-full border px-2.5 py-1 font-medium',
-                  categoryFilter === c.value
-                    ? 'border-primary bg-primary text-on-primary'
-                    : 'border-outline-variant/50 bg-surface-container-lowest/40 text-on-surface-variant',
-                )}
-              >
-                {isEn ? c.labelEn : c.label}
-              </button>
-            ))}
-          </div>
-        </BentoBox>
+        </div>
       )}
 
       {/* Bandeau horizontal de filtres musculaires anatomiques */}
       {muscleStripOpen && (
-        <BentoBox span={2} className="p-2">
-          <div className="no-scrollbar flex gap-2 overflow-x-auto">
-            {MUSCLE_FILTER_TILES.map((tile) => {
-              const active = selectedMuscleTile === tile.id
-              return (
-                <button
-                  key={tile.id}
-                  type="button"
-                  onClick={() =>
-                    setSelectedMuscleTile((cur) =>
-                      cur === tile.id ? null : tile.id,
-                    )
+        <div className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4">
+          {MUSCLE_FILTER_TILES.map((tile) => (
+            <SelectableTile
+              key={tile.id}
+              selected={selectedMuscleTile === tile.id}
+              onClick={() => setSelectedMuscleTile((cur) => (cur === tile.id ? null : tile.id))}
+              label={isEn ? tile.labelEn : tile.label}
+              media={
+                <StrengthLogBodySvg
+                  side={tile.side}
+                  viewBox={tile.viewBox}
+                  selectedMuscle={null}
+                  onSelectMuscle={() => {}}
+                  getMuscleFill={(m) =>
+                    tile.muscles.includes(m) ? muscleHeat(3) : themeColor('outline-variant')
                   }
-                  className={cn(
-                    'flex w-[74px] shrink-0 flex-col items-center rounded-2xl border p-1.5 transition-all active:scale-95',
-                    active
-                      ? 'border-outline bg-on-surface/[0.08]'
-                      : 'border-outline-variant/50 bg-surface-container-lowest/40 hover:border-outline',
-                  )}
-                >
-                  <StrengthLogBodySvg
-                    side={tile.side}
-                    viewBox={tile.viewBox}
-                    selectedMuscle={null}
-                    onSelectMuscle={() => {}}
-                    getMuscleFill={(m) =>
-                      tile.muscles.includes(m) ? muscleHeat(3) : themeColor('outline-variant')
-                    }
-                    className="h-[62px] w-full"
-                  />
-                  <span
-                    className={cn(
-                      'mt-1 truncate text-[10px] font-medium',
-                      active ? 'text-on-surface' : 'text-on-surface-variant',
-                    )}
-                  >
-                    {isEn ? tile.labelEn : tile.label}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </BentoBox>
+                  className="pointer-events-none h-[62px] w-full"
+                />
+              }
+            />
+          ))}
+        </div>
       )}
 
       {/* Liste des exercices */}
       {list.length === 0 ? (
-        <BentoBox
-          span={2}
-          className="space-y-2 p-6 text-center text-body-small text-outline"
-        >
-          <p>{t('Aucun exercice ne correspond aux filtres actifs.', 'No exercises match the active filters.')}</p>
-          <div className="flex justify-center gap-3 pt-1">
-            {(selectedMuscleTile ||
-              sourceFilter !== 'all' ||
-              categoryFilter !== 'all' ||
-              search) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedMuscleTile(null)
-                  setSourceFilter('all')
-                  setCategoryFilter('all')
-                  setSearch('')
-                }}
-                className="font-semibold text-on-surface-variant"
-              >
-                {t('Réinitialiser les filtres', 'Reset filters')}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => openCreate()}
-              className="font-semibold text-on-surface"
-            >
-              {t('+ Créer un exercice', '+ Create an exercise')}
-            </button>
-          </div>
-        </BentoBox>
+        <EmptyState
+          icon={SearchX}
+          title={t('Aucun exercice trouvé', 'No exercise found')}
+          description={t('Aucun exercice ne correspond aux filtres actifs.', 'No exercises match the active filters.')}
+          actions={
+            <>
+              {(selectedMuscleTile || sourceFilter !== 'all' || categoryFilter !== 'all' || search) && (
+                <Button
+                  variant="tonal"
+                  icon={RotateCcw}
+                  onClick={() => {
+                    setSelectedMuscleTile(null)
+                    setSourceFilter('all')
+                    setCategoryFilter('all')
+                    setSearch('')
+                  }}
+                >
+                  {t('Réinitialiser', 'Reset')}
+                </Button>
+              )}
+              <Button icon={Plus} onClick={() => openCreate()}>
+                {t('Créer un exercice', 'Create an exercise')}
+              </Button>
+            </>
+          }
+        />
       ) : (
-        <BentoBox span={2} className="m3-list p-0">
+        <div className="m3-list">
           {list.map((ex) => {
             const loggedCount = usageMap.get(ex.id) ?? 0
             return (
-              <div
+              <ListItem
                 key={ex.id}
-                className="flex items-center justify-between gap-2.5 px-3.5 py-3"
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    setInspectTarget({ exerciseId: ex.id, tab: 'records' })
-                  }
-                  className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                >
-                  <span
+                onClick={() => setInspectTarget({ exerciseId: ex.id, tab: 'records' })}
+                leading={
+                  <MaterialShape
+                    shape={ex.isCustom ? 'cookie4' : 'circle'}
+                    fill={ex.isCustom ? 'fill-tertiary-container' : 'fill-secondary-container'}
                     className={cn(
-                      'flex h-7 w-7 shrink-0 items-center justify-center rounded-xl',
-                      ex.isCustom
-                        ? 'bg-on-surface/15 text-on-surface'
-                        : 'bg-on-surface/[0.06] text-on-surface-variant',
+                      'h-10 w-10',
+                      ex.isCustom ? 'text-on-tertiary-container' : 'text-on-secondary-container',
                     )}
                   >
-                    <Dumbbell className="h-3.5 w-3.5" />
+                    <Dumbbell className="h-5 w-5" />
+                  </MaterialShape>
+                }
+                headline={
+                  <span className="flex items-center gap-2">
+                    <span className="truncate">{ex.name}</span>
+                    {ex.isCustom && <Badge tone="tertiary">{t('Perso', 'Custom')}</Badge>}
                   </span>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <p className="truncate text-body-medium font-semibold text-on-surface">
-                        {ex.name}
-                      </p>
-                      {ex.isCustom && (
-                        <span className="shrink-0 rounded-full bg-on-surface/[0.08] px-1.5 py-0.5 text-[9px] font-medium text-on-surface-variant">
-                          {t('Perso', 'Custom')}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 truncate text-label-small text-outline tabular-nums">
-                      <span className="font-semibold text-on-surface-variant">
-                        {loggedCount}
-                      </span>{' '}
-                      {t(
-                        `séance${loggedCount > 1 ? 's' : ''}`,
-                        `logged session${loggedCount !== 1 ? 's' : ''}`,
-                      )}{' '}
-                      ·{' '}
-                      {ex.primaryMuscles
-                        .map((m) => getMuscleLabel(m, lang))
-                        .join(', ')}
-                    </p>
-                  </div>
-                </button>
-
-                <div className="flex shrink-0 items-center gap-0.5">
-                  <IconButton
-                    variant="standard"
-                    size="sm"
-                    icon={HelpCircle}
-                    label={t(`Infos ${ex.name}`, `Info ${ex.name}`)}
-                    onClick={() =>
-                      setInspectTarget({ exerciseId: ex.id, tab: 'about' })
-                    }
-                  />
-                  <IconButton
-                    variant="standard"
-                    size="sm"
-                    icon={MoreVertical}
-                    label={t(`Options ${ex.name}`, `Options for ${ex.name}`)}
-                    onClick={() => setMenuExercise(ex)}
-                  />
-                </div>
-              </div>
+                }
+                supporting={
+                  <span className="block truncate tabular-nums">
+                    {loggedCount}{' '}
+                    {t(`séance${loggedCount > 1 ? 's' : ''}`, `session${loggedCount !== 1 ? 's' : ''}`)} ·{' '}
+                    {ex.primaryMuscles.map((m) => getMuscleLabel(m, lang)).join(', ')}
+                  </span>
+                }
+                trailing={
+                  <>
+                    <IconButton
+                      variant="standard"
+                      icon={HelpCircle}
+                      label={t(`Infos ${ex.name}`, `Info ${ex.name}`)}
+                      onClick={() => setInspectTarget({ exerciseId: ex.id, tab: 'about' })}
+                    />
+                    <IconButton
+                      variant="standard"
+                      icon={MoreVertical}
+                      label={t(`Options ${ex.name}`, `Options for ${ex.name}`)}
+                      onClick={() => setMenuExercise(ex)}
+                    />
+                  </>
+                }
+              />
             )
           })}
-        </BentoBox>
+        </div>
       )}
 
       {/* Menu contextuel d'un exercice ⋮ */}
-      {menuExercise && (
-        <div
-          onClick={() => setMenuExercise(null)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-surface-container-lowest/75 p-4 backdrop-blur-xs"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="m3-menu w-full max-w-md"
-          >
-            <div className="px-4 py-3">
-              <p className="text-body-medium font-bold text-on-surface">{menuExercise.name}</p>
-              <p className="text-body-small text-outline">
-                {menuExercise.primaryMuscles
-                  .map((m) => getMuscleLabel(m, lang))
-                  .join(', ')}
-              </p>
-            </div>
-            <MenuItem
-              icon={Trophy}
+      <ActionSheet
+        open={menuExercise !== null}
+        onOpenChange={(open) => !open && setMenuExercise(null)}
+        title={menuExercise?.name ?? ''}
+        description={menuExercise?.primaryMuscles.map((m) => getMuscleLabel(m, lang)).join(', ')}
+      >
+        <ActionItem
+          icon={Trophy}
+          shape="sunny"
+          tone="tertiary"
+          label={t('Records & statistiques', 'Records & stats')}
+          onClick={() => {
+            const ex = menuExercise
+            setMenuExercise(null)
+            if (ex) setInspectTarget({ exerciseId: ex.id, tab: 'records' })
+          }}
+        />
+        <ActionItem
+          icon={History}
+          label={t('Historique complet', 'Full history')}
+          onClick={() => {
+            const ex = menuExercise
+            setMenuExercise(null)
+            if (ex) setInspectTarget({ exerciseId: ex.id, tab: 'history' })
+          }}
+        />
+        {menuExercise?.isCustom ? (
+          <>
+            <ActionItem
+              icon={Pencil}
+              label={t("Modifier l'exercice", 'Edit exercise')}
               onClick={() => {
                 const ex = menuExercise
                 setMenuExercise(null)
-                setInspectTarget({ exerciseId: ex.id, tab: 'records' })
+                if (ex) openEdit(ex)
               }}
-            >
-              {t('Records & statistiques', 'Records & stats')}
-            </MenuItem>
-            <MenuItem
-              icon={History}
+            />
+            <ActionItem
+              destructive
+              icon={Trash2}
+              label={t('Supprimer', 'Delete')}
               onClick={() => {
                 const ex = menuExercise
                 setMenuExercise(null)
-                setInspectTarget({ exerciseId: ex.id, tab: 'history' })
+                if (ex) {
+                  deleteCustomExercise(ex.id)
+                  toast.success(t('Exercice supprimé', 'Exercise deleted'))
+                }
               }}
-            >
-              {t('Historique complet', 'Full history')}
-            </MenuItem>
-            {menuExercise.isCustom ? (
-              <>
-                <MenuItem
-                  icon={Pencil}
-                  onClick={() => {
-                    const ex = menuExercise
-                    setMenuExercise(null)
-                    openEdit(ex)
-                  }}
-                >
-                  {t("Modifier l'exercice", 'Edit exercise')}
-                </MenuItem>
-                <MenuItem
-                  destructive
-                  icon={Trash2}
-                  onClick={() => {
-                    const ex = menuExercise
-                    setMenuExercise(null)
-                    deleteCustomExercise(ex.id)
-                    toast.success(t('Exercice supprimé', 'Exercise deleted'))
-                  }}
-                >
-                  {t('Supprimer', 'Delete')}
-                </MenuItem>
-              </>
-            ) : (
-              <MenuItem
-                icon={Copy}
-                onClick={() => {
-                  const ex = menuExercise
-                  setMenuExercise(null)
-                  openCreate(ex)
-                }}
-              >
-                {t('Dupliquer en exercice personnalisé', 'Duplicate as custom exercise')}
-              </MenuItem>
-            )}
-          </div>
-        </div>
-      )}
+            />
+          </>
+        ) : (
+          <ActionItem
+            icon={Copy}
+            label={t('Dupliquer en exercice personnalisé', 'Duplicate as custom exercise')}
+            description={t('Crée ta propre version modifiable', 'Creates your own editable version')}
+            onClick={() => {
+              const ex = menuExercise
+              setMenuExercise(null)
+              if (ex) openCreate(ex)
+            }}
+          />
+        )}
+      </ActionSheet>
 
       {/* Tiroir Création / Édition Exercice */}
       <Sheet open={editorOpen} onOpenChange={setEditorOpen} maxHeight="min(92dvh,calc(100% - 3.25rem))">
