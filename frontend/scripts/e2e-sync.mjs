@@ -192,7 +192,14 @@ async function main() {
     await pageA.getByRole('button', { name: 'Valider la clé' }).click()
     await pageA.getByRole('button', { name: 'Créer un compte', exact: true }).click()
     await pageA.locator('input[autocomplete="username"]').fill('e2euser')
-    await pageA.locator('input[autocomplete="new-password"]').fill('password123')
+    await pageA.getByPlaceholder('Mot de passe (8 caractères min.)').fill('password123')
+    await pageA.getByPlaceholder('Confirme le mot de passe').fill('password124')
+    record(
+      'Register: different confirmation is flagged and blocks the button',
+      (await pageA.getByText('Les deux mots de passe sont différents.').count()) > 0 &&
+        (await pageA.getByRole('button', { name: 'Créer mon compte' }).isDisabled()),
+    )
+    await pageA.getByPlaceholder('Confirme le mot de passe').fill('password123')
     await pageA.getByRole('button', { name: 'Créer mon compte' }).click()
     const synced = await pollUntil(async () =>
       /Synchronisé/.test((await pageA.getByTestId('sync-status').textContent().catch(() => '')) || ''),

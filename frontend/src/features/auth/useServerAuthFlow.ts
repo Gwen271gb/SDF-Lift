@@ -43,6 +43,7 @@ export function useServerAuthFlow({ open, login, register, onDone }: Options) {
   const [tab, setTab] = useState<'login' | 'register'>('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -52,6 +53,7 @@ export function useServerAuthFlow({ open, login, register, onDone }: Options) {
     setServerInput(loadServerUrl() ?? '')
     setKeyInput('')
     setPassword('')
+    setConfirmPassword('')
     setError(null)
   }, [open, native])
 
@@ -76,8 +78,13 @@ export function useServerAuthFlow({ open, login, register, onDone }: Options) {
   // --- Step 2 / 3 ---
   const canSubmitKey = !busy && keyInput.trim().length > 0
   const isRegister = tab === 'register'
+  // Registration asks for the password twice to avoid typos.
+  const passwordMismatch = isRegister && confirmPassword.length > 0 && confirmPassword !== password
   const canSubmitAccount =
-    !busy && username.trim().length >= 3 && password.length >= (isRegister ? 8 : 1)
+    !busy &&
+    username.trim().length >= 3 &&
+    password.length >= (isRegister ? 8 : 1) &&
+    (!isRegister || confirmPassword === password)
 
   const networkError = () =>
     t(
@@ -154,6 +161,7 @@ export function useServerAuthFlow({ open, login, register, onDone }: Options) {
         if (isRegister) await register(username, password)
         else await login(username, password)
         setPassword('')
+        setConfirmPassword('')
         onDone()
       },
       (err) => {
@@ -224,6 +232,9 @@ export function useServerAuthFlow({ open, login, register, onDone }: Options) {
       setUsername,
       password,
       setPassword,
+      confirmPassword,
+      setConfirmPassword,
+      passwordMismatch,
       canSubmit: canSubmitAccount,
       submit: submitAccount,
     },

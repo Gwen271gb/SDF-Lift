@@ -53,7 +53,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
     login,
     register,
     onDone: () => {
-      toast.success(t('ConnectÃ©, synchronisationâ€¦', 'Signed in, syncingâ€¦'))
+      toast.success(t('Connecté, synchronisation…', 'Signed in, syncing…'))
       onOpenChange(false)
       onSuccess?.()
     },
@@ -63,7 +63,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
 
   const stepNames: Record<AuthStep, string> = {
     server: t('Serveur', 'Server'),
-    key: t('ClÃ©', 'Key'),
+    key: t('Clé', 'Key'),
     account: t('Compte', 'Account'),
   }
 
@@ -97,7 +97,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
       <SheetHeader
         icon={UserRound}
         title={t('Compte & synchro', 'Account & sync')}
-        description={t('Connexion Ã  ton serveur Motion', 'Connect to your Motion server')}
+        description={t('Connexion à ton serveur Motion', 'Connect to your Motion server')}
       />
 
       <form
@@ -108,7 +108,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
         }}
       >
         {/* Progress: 1 Server - 2 Key - 3 Account */}
-        <ol className="flex items-center gap-2 px-1 pb-1" aria-label={t('Ã‰tapes', 'Steps')}>
+        <ol className="flex items-center gap-2 px-1 pb-1" aria-label={t('Étapes', 'Steps')}>
           {STEPS.map((s, i) => (
             <li key={s} className="flex flex-1 items-center gap-2 last:flex-none">
               <span
@@ -160,12 +160,12 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
               <p className={ui.hint}>
                 {flow.native
                   ? t(
-                      'IP et port de ton serveur sur le rÃ©seau local (ex. 192.168.1.6:8088), ou son adresse https://.',
+                      'IP et port de ton serveur sur le réseau local (ex. 192.168.1.6:8088), ou son adresse https://.',
                       'IP and port of your server on the local network (e.g. 192.168.1.6:8088), or its https:// address.',
                     )
                   : t(
                       'Laisse vide pour utiliser le serveur de cette page.',
-                      'Leave empty to use this pageâ€™s server.',
+                      'Leave empty to use this page’s server.',
                     )}
               </p>
             )}
@@ -177,7 +177,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
             {serverSummary}
             <div className="space-y-1.5">
               <label htmlFor="auth-key" className={ui.label}>
-                {t('ClÃ© du serveur', 'Server key')}
+                {t('Clé du serveur', 'Server key')}
               </label>
               <div className="relative">
                 <input
@@ -185,7 +185,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
                   type={showKey ? 'text' : 'password'}
                   value={key.value}
                   onChange={(e) => key.set(e.target.value)}
-                  placeholder={t('ClÃ© secrÃ¨te', 'Secret key')}
+                  placeholder={t('Clé secrète', 'Secret key')}
                   autoComplete="off"
                   autoCapitalize="none"
                   autoCorrect="off"
@@ -197,14 +197,14 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
                   type="button"
                   className={ui.iconButton}
                   onClick={() => setShowKey((v) => !v)}
-                  aria-label={showKey ? t('Masquer la clÃ©', 'Hide key') : t('Afficher la clÃ©', 'Show key')}
+                  aria-label={showKey ? t('Masquer la clé', 'Hide key') : t('Afficher la clé', 'Show key')}
                 >
                   {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               <p className={ui.hint}>
                 {t(
-                  'Demande-la Ã  la personne qui gÃ¨re le serveur. Elle nâ€™est demandÃ©e quâ€™une fois sur ce tÃ©lÃ©phone.',
+                  'Demande-la à la personne qui gère le serveur. Elle n’est demandée qu’une fois sur ce téléphone.',
                   'Ask whoever runs the server. It is only asked once on this phone.',
                 )}
               </p>
@@ -217,7 +217,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
             {serverSummary}
             {summary(
               <KeyRound className="h-3.5 w-3.5 shrink-0" />,
-              t('ClÃ© du serveur validÃ©e', 'Server key accepted'),
+              t('Clé du serveur validée', 'Server key accepted'),
               'key',
               t('Changer', 'Change'),
             )}
@@ -232,7 +232,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
                     account.tab === id ? ui.tabOn : ui.tabOff,
                   )}
                 >
-                  {id === 'login' ? t('Connexion', 'Sign in') : t('CrÃ©er un compte', 'Create account')}
+                  {id === 'login' ? t('Connexion', 'Sign in') : t('Créer un compte', 'Create account')}
                 </button>
               ))}
             </div>
@@ -261,7 +261,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
               }}
               placeholder={
                 account.isRegister
-                  ? t('Mot de passe (8 caractÃ¨res min.)', 'Password (8 chars min.)')
+                  ? t('Mot de passe (8 caractères min.)', 'Password (8 chars min.)')
                   : t('Mot de passe', 'Password')
               }
               aria-label={t('Mot de passe', 'Password')}
@@ -269,10 +269,33 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
               maxLength={128}
               className={ui.input}
             />
+            {account.isRegister && (
+              <>
+                <input
+                  type="password"
+                  value={account.confirmPassword}
+                  onChange={(e) => {
+                    account.setConfirmPassword(e.target.value)
+                    flow.clearError()
+                  }}
+                  placeholder={t('Confirme le mot de passe', 'Confirm password')}
+                  aria-label={t('Confirme le mot de passe', 'Confirm password')}
+                  aria-invalid={account.passwordMismatch || undefined}
+                  autoComplete="new-password"
+                  maxLength={128}
+                  className={ui.input}
+                />
+                {account.passwordMismatch && (
+                  <p role="alert" className={ui.error}>
+                    {t('Les deux mots de passe sont différents.', 'The passwords do not match.')}
+                  </p>
+                )}
+              </>
+            )}
             {replacesDemo && (
               <p className={ui.warning}>
                 {t(
-                  'Les donnÃ©es de dÃ©mo seront remplacÃ©es par celles de ton compte.',
+                  'Les données de démo seront remplacées par celles de ton compte.',
                   'Demo data will be replaced by your account data.',
                 )}
               </p>
@@ -298,14 +321,14 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
           {step === 'server'
             ? t('Continuer', 'Continue')
             : step === 'key'
-              ? t('Valider la clÃ©', 'Check key')
+              ? t('Valider la clé', 'Check key')
               : account.isRegister
-                ? t('CrÃ©er mon compte', 'Create my account')
+                ? t('Créer mon compte', 'Create my account')
                 : t('Se connecter', 'Sign in')}
         </Button>
         <p className={ui.footer}>
           {t(
-            'Tes donnÃ©es restent sur ton tÃ©lÃ©phone et se synchronisent automatiquement quand le serveur est joignable.',
+            'Tes données restent sur ton téléphone et se synchronisent automatiquement quand le serveur est joignable.',
             'Your data stays on your phone and syncs automatically when the server is reachable.',
           )}
         </p>

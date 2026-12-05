@@ -269,6 +269,29 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
               maxLength={128}
               className={ui.input}
             />
+            {account.isRegister && (
+              <>
+                <input
+                  type="password"
+                  value={account.confirmPassword}
+                  onChange={(e) => {
+                    account.setConfirmPassword(e.target.value)
+                    flow.clearError()
+                  }}
+                  placeholder={t('Confirme le mot de passe', 'Confirm password')}
+                  aria-label={t('Confirme le mot de passe', 'Confirm password')}
+                  aria-invalid={account.passwordMismatch || undefined}
+                  autoComplete="new-password"
+                  maxLength={128}
+                  className={ui.input}
+                />
+                {account.passwordMismatch && (
+                  <p role="alert" className={ui.error}>
+                    {t('Les deux mots de passe sont différents.', 'The passwords do not match.')}
+                  </p>
+                )}
+              </>
+            )}
             {replacesDemo && (
               <p className={ui.warning}>
                 {t(
