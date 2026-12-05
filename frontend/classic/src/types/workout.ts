@@ -200,7 +200,11 @@ export interface AppSettings {
   secondaryMuscleWeight: 0 | 0.5 | 1
   /** Short vibrations on taps (default on). Shared with the Material interface. */
   hapticsEnabled?: boolean
-  /** Strength of every haptic feedback (default medium). */
+  /** Haptic strength in % (10–100, default 70). */
+  hapticStrength?: number
+  /** Duration of a simple haptic tap in ms (5–60, default 20). */
+  hapticDurationMs?: number
+  /** Legacy v0.2.1 preset, only read to seed hapticStrength. */
   hapticIntensity?: 'light' | 'medium' | 'strong'
   /** Per-category switches (missing = on). Keys: see HapticCategory in src/lib/haptics. */
   hapticCategories?: Partial<

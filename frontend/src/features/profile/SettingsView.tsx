@@ -36,11 +36,15 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import {
+  HAPTIC_DURATION,
+  HAPTIC_STRENGTH,
+  hapticDurationOf,
+  hapticStrengthOf,
   isHapticCategoryOn,
   previewHaptic,
   type HapticCategory,
-  type HapticIntensity,
 } from '@/lib/haptics'
+import { Slider } from '@/components/ui/Slider'
 import { toast } from 'sonner'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
@@ -92,12 +96,6 @@ export type SettingsSubPage =
   | 'colors'
   | 'theme'
   | 'haptics'
-
-const HAPTIC_INTENSITY_OPTIONS: Array<{ value: HapticIntensity; fr: string; en: string }> = [
-  { value: 'light', fr: 'Légère', en: 'Light' },
-  { value: 'medium', fr: 'Moyenne', en: 'Medium' },
-  { value: 'strong', fr: 'Forte', en: 'Strong' },
-]
 
 const HAPTIC_CATEGORY_ROWS: Array<{
   category: HapticCategory
@@ -1036,7 +1034,8 @@ export function SettingsView({
 
   if (subPage === 'haptics') {
     const master = settings.hapticsEnabled !== false
-    const intensity = settings.hapticIntensity ?? 'medium'
+    const strength = hapticStrengthOf(settings)
+    const duration = hapticDurationOf(settings)
     const setCategory = (category: HapticCategory, on: boolean) =>
       updateSettings({
         hapticCategories: { ...settings.hapticCategories, [category]: on },
@@ -1060,36 +1059,59 @@ export function SettingsView({
         </BentoBox>
 
         <section className="space-y-2">
-          <SectionTitle>{t('Intensité', 'Strength')}</SectionTitle>
+          <SectionTitle>{t('Ressenti', 'Feel')}</SectionTitle>
           <BentoBox
             span={2}
-            className={cn('space-y-3 p-4', !master && 'pointer-events-none opacity-[0.38]')}
+            className={cn('space-y-5 p-4 pt-5', !master && 'pointer-events-none opacity-[0.38]')}
           >
-            {/* data-haptic none: the preview below replaces the default tap */}
-            <div data-haptic="none">
-              <SegmentedControl
-                layoutId="settings-haptic-intensity"
-                value={intensity}
-                onChange={(val) => {
-                  updateSettings({ hapticIntensity: val })
-                  previewHaptic(val)
+            <div className="space-y-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-body-large text-on-surface">{t('Intensité', 'Strength')}</p>
+                <span className="text-label-large text-primary tabular-nums">{strength} %</span>
+              </div>
+              <Slider
+                label={t('Intensité des vibrations', 'Vibration strength')}
+                min={HAPTIC_STRENGTH.min}
+                max={HAPTIC_STRENGTH.max}
+                step={HAPTIC_STRENGTH.step}
+                value={strength}
+                formatValue={(v) => `${v} %`}
+                disabled={!master}
+                onChange={(v) => {
+                  updateSettings({ hapticStrength: v })
+                  previewHaptic(v, duration)
                 }}
-                options={HAPTIC_INTENSITY_OPTIONS.map((o) => ({
-                  value: o.value,
-                  label: t(o.fr, o.en),
-                }))}
+              />
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-body-large text-on-surface">{t('Durée', 'Duration')}</p>
+                <span className="text-label-large text-primary tabular-nums">{duration} ms</span>
+              </div>
+              <Slider
+                label={t('Durée des vibrations', 'Vibration duration')}
+                min={HAPTIC_DURATION.min}
+                max={HAPTIC_DURATION.max}
+                step={HAPTIC_DURATION.step}
+                value={duration}
+                formatValue={(v) => `${v} ms`}
+                disabled={!master}
+                onChange={(v) => {
+                  updateSettings({ hapticDurationMs: v })
+                  previewHaptic(strength, v)
+                }}
               />
             </div>
             <div className="flex items-center justify-between gap-3">
               <p className="text-body-medium text-on-surface-variant">
-                {t('Touche une intensité pour la ressentir.', 'Tap a strength to feel it.')}
+                {t('Fais glisser pour ressentir chaque réglage.', 'Drag to feel each setting.')}
               </p>
               <Button
                 variant="tonal"
                 size="sm"
                 icon={Vibrate}
                 data-haptic="none"
-                onClick={() => previewHaptic(intensity, 'success')}
+                onClick={() => previewHaptic(strength, duration, 'success')}
               >
                 {t('Tester', 'Test')}
               </Button>
@@ -1371,16 +1393,7 @@ export function SettingsView({
           <ListRow
             icon={Vibrate}
             label={t('Retours haptiques', 'Haptic feedback')}
-            value={
-              settings.hapticsEnabled === false
-                ? 'Off'
-                : (() => {
-                    const o = HAPTIC_INTENSITY_OPTIONS.find(
-                      (x) => x.value === (settings.hapticIntensity ?? 'medium'),
-                    )
-                    return o ? t(o.fr, o.en) : ''
-                  })()
-            }
+            value={settings.hapticsEnabled === false ? 'Off' : `${hapticStrengthOf(settings)} %`}
             onClick={() => setSubPage('haptics')}
           />
 

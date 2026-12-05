@@ -2,7 +2,9 @@
  * Haptic feedback (short vibrations) so taps feel physical.
  * Shared by both interfaces (the classic one imports it with a relative path).
  *
- * Native app: @capacitor/haptics (Android / iOS haptic engine).
+ * Native app: local `SdfHaptics` plugin (android/.../SdfHapticsPlugin.java)
+ * plays the exact strength (amplitude) and duration chosen in the settings;
+ * falls back to @capacitor/haptics on an APK that predates the plugin.
  * Web: navigator.vibrate where supported (Android browsers); no-op elsewhere.
  *
  * Every button gets a light tap through one global listener
@@ -12,14 +14,12 @@
  * switches, tabs, chips and destructive actions are detected automatically.
  *
  * Each feedback belongs to a category the user can switch off in the
- * settings, and an overall intensity scales every vibration.
+ * settings; a strength and a duration slider shape every vibration.
  */
-import { Capacitor } from '@capacitor/core'
-import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
+import { Capacitor, registerPlugin } from '@capacitor/core'
+import { Haptics } from '@capacitor/haptics'
 
 export type HapticKind = 'tap' | 'select' | 'toggle' | 'confirm' | 'success' | 'warning' | 'heavy'
-
-export type HapticIntensity = 'light' | 'medium' | 'strong'
 
 /** Groups of feedback the user can switch on or off one by one. */
 export type HapticCategory =
@@ -39,21 +39,52 @@ export const HAPTIC_CATEGORIES: readonly HapticCategory[] = [
   'destructive',
 ]
 
+/** Slider bounds and defaults (strength in %, duration in ms). */
+export const HAPTIC_STRENGTH = { min: 10, max: 100, step: 5, default: 70 } as const
+export const HAPTIC_DURATION = { min: 5, max: 60, step: 1, default: 20 } as const
+
 export interface HapticSettings {
   hapticsEnabled?: boolean
-  hapticIntensity?: HapticIntensity
+  /** Strength in % (10–100). */
+  hapticStrength?: number
+  /** Duration of a simple tap in ms (5–60); other kinds are derived from it. */
+  hapticDurationMs?: number
+  /** Legacy (v0.2.1) preset, only read to seed the strength. */
+  hapticIntensity?: 'light' | 'medium' | 'strong'
   hapticCategories?: Partial<Record<HapticCategory, boolean>>
 }
 
+const LEGACY_STRENGTH = { light: 40, medium: 70, strong: 100 } as const
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
+
+/** Strength (%) from the settings, with the legacy preset as fallback. */
+export function hapticStrengthOf(settings: HapticSettings): number {
+  const raw =
+    settings.hapticStrength ??
+    (settings.hapticIntensity ? LEGACY_STRENGTH[settings.hapticIntensity] : HAPTIC_STRENGTH.default)
+  return clamp(Math.round(raw), HAPTIC_STRENGTH.min, HAPTIC_STRENGTH.max)
+}
+
+export function hapticDurationOf(settings: HapticSettings): number {
+  return clamp(
+    Math.round(settings.hapticDurationMs ?? HAPTIC_DURATION.default),
+    HAPTIC_DURATION.min,
+    HAPTIC_DURATION.max,
+  )
+}
+
 let enabled = true
-let intensity: HapticIntensity = 'medium'
+let strength: number = HAPTIC_STRENGTH.default
+let durationMs: number = HAPTIC_DURATION.default
 let disabledCategories = new Set<HapticCategory>()
 const native = Capacitor.isNativePlatform()
 
-/** Mirrors the "Retours haptiques" settings (master switch, intensity, categories). */
+/** Mirrors the "Retours haptiques" settings (master switch, sliders, categories). */
 export function syncHapticSettings(settings: HapticSettings): void {
   enabled = settings.hapticsEnabled !== false
-  intensity = settings.hapticIntensity ?? 'medium'
+  strength = hapticStrengthOf(settings)
+  durationMs = hapticDurationOf(settings)
   disabledCategories = new Set(
     HAPTIC_CATEGORIES.filter((c) => settings.hapticCategories?.[c] === false),
   )
@@ -74,57 +105,51 @@ const DEFAULT_CATEGORY: Record<HapticKind, HapticCategory> = {
   warning: 'destructive',
 }
 
-const WEB_PATTERNS: Record<HapticKind, number[]> = {
-  tap: [8],
-  select: [6],
-  toggle: [12],
-  confirm: [18],
-  success: [14, 50, 24],
-  warning: [24, 60, 24],
-  heavy: [30],
+/**
+ * Shape of each kind relative to the base duration `d`:
+ * vibration / pause / vibration… plus a strength factor.
+ */
+const SHAPES: Record<HapticKind, { pattern: (d: number) => number[]; gain: number }> = {
+  tap: { pattern: (d) => [d], gain: 1 },
+  select: { pattern: (d) => [d * 0.7], gain: 0.85 },
+  toggle: { pattern: (d) => [d * 1.2], gain: 1 },
+  confirm: { pattern: (d) => [d * 1.5], gain: 1.1 },
+  heavy: { pattern: (d) => [d * 2], gain: 1.25 },
+  success: { pattern: (d) => [d, 60, d * 1.6], gain: 1.1 },
+  warning: { pattern: (d) => [d * 1.4, 70, d * 1.4], gain: 1.2 },
 }
 
-const WEB_SCALE: Record<HapticIntensity, number> = { light: 0.5, medium: 1, strong: 1.8 }
-
-/** Base strength of each kind on the native impact scale (0 light, 1 medium, 2 heavy). */
-const IMPACT_LEVEL: Partial<Record<HapticKind, number>> = {
-  tap: 0,
-  select: 0,
-  toggle: 1,
-  confirm: 1,
-  heavy: 2,
+/** Exposed for tests: the pattern (ms) and amplitude (1–255) of one feedback. */
+export function hapticWaveform(
+  kind: HapticKind,
+  strengthPct: number,
+  baseMs: number,
+): { pattern: number[]; amplitude: number } {
+  const shape = SHAPES[kind]
+  const pattern = shape.pattern(baseMs).map((ms, i) => (i % 2 === 0 ? Math.max(3, Math.round(ms)) : ms))
+  const amplitude = clamp(Math.round((strengthPct / 100) * shape.gain * 255), 1, 255)
+  return { pattern, amplitude }
 }
-const IMPACT_STYLES = [ImpactStyle.Light, ImpactStyle.Medium, ImpactStyle.Heavy]
-const INTENSITY_SHIFT: Record<HapticIntensity, number> = { light: -1, medium: 0, strong: 1 }
 
-function play(kind: HapticKind, level: HapticIntensity): void {
+interface SdfHapticsPlugin {
+  play(options: { pattern: number[]; amplitude: number }): Promise<void>
+}
+const SdfHaptics = registerPlugin<SdfHapticsPlugin>('SdfHaptics')
+
+function play(kind: HapticKind, strengthPct: number, baseMs: number): void {
+  const { pattern, amplitude } = hapticWaveform(kind, strengthPct, baseMs)
   try {
     if (native) {
-      const base = IMPACT_LEVEL[kind]
-      if (base !== undefined) {
-        const idx = Math.max(0, Math.min(2, base + INTENSITY_SHIFT[level]))
-        void Haptics.impact({ style: IMPACT_STYLES[idx] })
-        return
-      }
-      // success / warning: notification patterns, a plain impact when "light".
-      if (level === 'light') {
-        void Haptics.impact({ style: ImpactStyle.Light })
-        return
-      }
-      void Haptics.notification({
-        type: kind === 'warning' ? NotificationType.Warning : NotificationType.Success,
+      SdfHaptics.play({ pattern, amplitude }).catch(() => {
+        // APK built before the SdfHaptics plugin: plain vibration of the same length.
+        void Haptics.vibrate({ duration: pattern.reduce((a, b) => a + b, 0) }).catch(() => {})
       })
-      if (level === 'strong') {
-        window.setTimeout(() => void Haptics.impact({ style: ImpactStyle.Heavy }), 140)
-      }
       return
     }
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      const scale = WEB_SCALE[level]
-      // Even indexes are vibrations, odd ones are pauses (left untouched).
-      navigator.vibrate(
-        WEB_PATTERNS[kind].map((ms, i) => (i % 2 === 0 ? Math.max(4, Math.round(ms * scale)) : ms)),
-      )
+      // No amplitude on the web: the strength lengthens or shortens the pulses.
+      const scale = 0.5 + strengthPct / 100
+      navigator.vibrate(pattern.map((ms, i) => (i % 2 === 0 ? Math.max(3, Math.round(ms * scale)) : ms)))
     }
   } catch {
     // Haptics unavailable: ignore.
@@ -133,19 +158,29 @@ function play(kind: HapticKind, level: HapticIntensity): void {
 
 export function haptic(kind: HapticKind = 'tap', category: HapticCategory = DEFAULT_CATEGORY[kind]): void {
   if (!enabled || disabledCategories.has(category)) return
-  play(kind, intensity)
+  play(kind, strength, durationMs)
 }
 
-/** Plays a sample at the given intensity, ignoring the switches (settings preview). */
-export function previewHaptic(level: HapticIntensity, kind: HapticKind = 'confirm'): void {
-  play(kind, level)
+let lastPreviewAt = 0
+
+/**
+ * Plays a sample with the given values, ignoring the switches (settings
+ * preview). Throttled so dragging a slider gives regular ticks.
+ */
+export function previewHaptic(strengthPct: number, baseMs: number, kind: HapticKind = 'confirm'): void {
+  const now = Date.now()
+  if (now - lastPreviewAt < 90) return
+  lastPreviewAt = now
+  play(kind, strengthPct, baseMs)
 }
 
 /** Long vibration pattern (rest timer finished), even on the web. */
 export function hapticAlarm(): void {
   try {
     if (native) {
-      void Haptics.vibrate({ duration: 450 })
+      SdfHaptics.play({ pattern: [180, 90, 180], amplitude: 255 }).catch(() => {
+        void Haptics.vibrate({ duration: 450 }).catch(() => {})
+      })
       return
     }
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -185,12 +220,16 @@ export function installGlobalHaptics(): void {
   document.addEventListener(
     'click',
     (event) => {
-      const target = event.target as Element | null
-      const el = target?.closest?.(INTERACTIVE)
-      if (!el) return
-      if (el.matches(':disabled, [aria-disabled="true"]')) return
-      const kind = kindFor(el)
-      if (kind) haptic(kind, categoryFor(el, kind))
+      try {
+        const target = event.target as Element | null
+        const el = target?.closest?.(INTERACTIVE)
+        if (!el) return
+        if (el.matches(':disabled, [aria-disabled="true"]')) return
+        const kind = kindFor(el)
+        if (kind) haptic(kind, categoryFor(el, kind))
+      } catch {
+        // Never break a tap because of haptics.
+      }
     },
     { capture: true, passive: true },
   )
