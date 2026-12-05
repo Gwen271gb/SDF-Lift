@@ -458,8 +458,8 @@ export function SettingsView({
                 if (checked && !(await requestRestNotificationPermission())) {
                   toast.error(
                     t(
-                      'Autorise les notifications de SDF Lift dans les réglages Android',
-                      'Allow SDF Lift notifications in the Android settings',
+                      'Autorise les notifications de Motion dans les réglages Android',
+                      'Allow Motion notifications in the Android settings',
                     ),
                   )
                   return
@@ -1200,10 +1200,10 @@ export function SettingsView({
     const icon = getAppIconVariant(settings.appIcon).id
     return (
       <div className="space-y-5 pb-6">
-        {renderSubHeader(t('Icône de l’app', 'App icon'), t('Logo affiché pour SDF Lift', 'Logo shown for SDF Lift'))}
+        {renderSubHeader(t('Icône de l’app', 'App icon'), t('Logo affiché pour Motion', 'Logo shown for Motion'))}
 
         <BentoBox span={2}>
-          <AppIconHero icon={icon} name="SDF Lift" />
+          <AppIconHero icon={icon} name="Motion" />
         </BentoBox>
 
         <section className="space-y-2">

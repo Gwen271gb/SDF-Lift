@@ -18,7 +18,7 @@ export interface AppLogoProps {
 }
 
 /**
- * The SDF Lift app icon as inline SVG. Theme-agnostic (no design tokens), so
+ * The Motion app icon as inline SVG. Theme-agnostic (no design tokens), so
  * both the Material and the classic interfaces use it.
  */
 export function AppLogo({ icon, className, style, title }: AppLogoProps) {

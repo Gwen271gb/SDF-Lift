@@ -1,6 +1,6 @@
 /**
  * App icon choices (Settings > App icon), shared by the Material and classic
- * interfaces. Every variant draws the same SDF Lift mark (two stacked
+ * interfaces. Every variant draws the same Motion mark (two stacked
  * chevrons) with its own colors, except the legacy "SL" monogram.
  *
  * The choice is stored in `settings.appIcon` (same localStorage for both

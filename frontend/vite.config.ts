@@ -20,8 +20,8 @@ export default defineConfig(({ mode }) => {
       injectRegister: false,
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'SDF Lift',
-        short_name: 'SDF Lift',
+        name: 'Motion',
+        short_name: 'Motion',
         description: 'Suivi d’entraînement de musculation mobile-first',
         theme_color: '#000000',
         background_color: '#000000',
