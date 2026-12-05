@@ -11,6 +11,8 @@
  * once the web history is empty).
  */
 import { useEffect, useRef } from 'react'
+import { App as CapacitorApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
 
 /** Higher closes first. */
 export const BackPriority = {
@@ -102,4 +104,23 @@ export function useBackHandler(active: boolean, onBack: () => void, priority: nu
     const entry = add(priority, () => onBackRef.current())
     return () => remove(entry)
   }, [active, priority])
+}
+
+/**
+ * Android (native app): the system back button / edge swipe doesn't go through
+ * web history (predictive back closes the activity), so listen to it with
+ * @capacitor/app. With a layer open, go back to our guard entry (which closes
+ * the top layer); otherwise leave the app as usual.
+ */
+export function installNativeBackButton(): void {
+  if (!Capacitor.isNativePlatform()) return
+  void CapacitorApp.addListener('backButton', () => {
+    if (stack.length > 0 && guarded) {
+      window.history.back()
+    } else if (stack.length > 0) {
+      onPopState()
+    } else {
+      void CapacitorApp.exitApp()
+    }
+  })
 }

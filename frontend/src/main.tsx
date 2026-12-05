@@ -6,6 +6,7 @@ import App from '@/App'
 import '@/index.css'
 import { applyStoredTheme } from '@/theme'
 import { redirectToChosenUi } from '@/lib/uiVariant'
+import { installNativeBackButton } from '@/lib/backStack'
 
 if (!Capacitor.isNativePlatform()) {
   registerSW({ immediate: true })
@@ -15,6 +16,8 @@ if (!Capacitor.isNativePlatform()) {
 if (!redirectToChosenUi('material')) {
   // Before the first render, so the app never paints with the wrong palette.
   applyStoredTheme()
+
+  installNativeBackButton()
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
