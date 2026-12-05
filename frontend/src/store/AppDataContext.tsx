@@ -707,6 +707,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     timer: restTimer,
     active: Boolean(state.activeSession) && (state.settings.restTimerEnabled ?? true),
     countUp: Boolean(state.settings.restTimerCountUp),
+    alertSound: state.settings.restSoundEnabled !== false && state.settings.restNotificationSound !== 'silent',
+    alertVibrate: state.settings.restVibrationEnabled !== false,
     lang: state.settings.language === 'en' ? 'en' : 'fr',
     workoutTitle: state.activeSession?.title,
     accentColor: state.settings.themeSeedColor,

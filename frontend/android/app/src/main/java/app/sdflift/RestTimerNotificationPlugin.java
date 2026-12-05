@@ -41,7 +41,9 @@ import java.util.List;
  *
  * Buttons (-15 s, +15 s, skip / resume) are sent back to the web app as
  * "action" events. When the rest ends while the app is in the background, a
- * "rest is over" alert (sound + vibration) replaces the notification.
+ * "rest is over" alert replaces the notification. Its sound and vibration follow
+ * the app settings (rest sound / "Fin du repos" vibration): one channel per combination,
+ * since a channel's sound and vibration cannot change once created.
  */
 @CapacitorPlugin(
     name = "RestTimerNotification",
@@ -51,6 +53,10 @@ public class RestTimerNotificationPlugin extends Plugin {
 
     private static final String CHANNEL_TIMER = "rest_timer";
     private static final String CHANNEL_DONE = "rest_done";
+    private static final String CHANNEL_DONE_NO_VIBRATION = "rest_done_no_vibration";
+    private static final String CHANNEL_DONE_NO_SOUND = "rest_done_no_sound";
+    private static final String CHANNEL_DONE_SILENT = "rest_done_silent";
+    private static final long[] DONE_VIBRATION = { 0, 300, 150, 300 };
     private static final int ID_TIMER = 4101;
     private static final int ID_DONE = 4102;
     private static final String ACTION_PREFIX = "app.sdflift.REST_TIMER.";
@@ -72,6 +78,9 @@ public class RestTimerNotificationPlugin extends Plugin {
     private String title = "";
     private String text = "";
     private JSObject labels = new JSObject();
+    // App settings: rest sound on / "Fin du repos" vibration on.
+    private boolean alertSound = true;
+    private boolean alertVibrate = true;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -169,6 +178,8 @@ public class RestTimerNotificationPlugin extends Plugin {
         startedAtMs = call.getLong("startedAtMs", 0L);
         remainingSeconds = call.getInt("remainingSeconds", 0);
         durationSeconds = Math.max(1, call.getInt("durationSeconds", 1));
+        alertSound = !Boolean.FALSE.equals(call.getBoolean("alertSound", true));
+        alertVibrate = !Boolean.FALSE.equals(call.getBoolean("alertVibrate", true));
         title = call.getString("title", "");
         text = call.getString("text", "");
         JSObject l = call.getObject("labels");
@@ -222,14 +233,26 @@ public class RestTimerNotificationPlugin extends Plugin {
         );
         timer.setShowBadge(false);
         nm.createNotificationChannel(timer);
-        NotificationChannel done = new NotificationChannel(
-            CHANNEL_DONE,
-            "Fin du repos",
-            NotificationManager.IMPORTANCE_HIGH
-        );
-        done.enableVibration(true);
-        done.setVibrationPattern(new long[] { 0, 300, 150, 300 });
-        nm.createNotificationChannel(done);
+        nm.createNotificationChannel(doneChannel(CHANNEL_DONE, "Fin du repos", true, true));
+        nm.createNotificationChannel(doneChannel(CHANNEL_DONE_NO_VIBRATION, "Fin du repos (sans vibration)", true, false));
+        nm.createNotificationChannel(doneChannel(CHANNEL_DONE_NO_SOUND, "Fin du repos (sans son)", false, true));
+        nm.createNotificationChannel(doneChannel(CHANNEL_DONE_SILENT, "Fin du repos (silencieux)", false, false));
+    }
+
+    private static NotificationChannel doneChannel(String id, String name, boolean sound, boolean vibrate) {
+        NotificationChannel channel = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
+        if (!sound) channel.setSound(null, null);
+        channel.enableVibration(vibrate);
+        if (vibrate) channel.setVibrationPattern(DONE_VIBRATION);
+        return channel;
+    }
+
+    /** Channel matching the app's rest sound / vibration settings. */
+    private String doneChannelId() {
+        if (alertSound && alertVibrate) return CHANNEL_DONE;
+        if (alertSound) return CHANNEL_DONE_NO_VIBRATION;
+        if (alertVibrate) return CHANNEL_DONE_NO_SOUND;
+        return CHANNEL_DONE_SILENT;
     }
 
     private String label(String key, String fallback) {
@@ -325,7 +348,7 @@ public class RestTimerNotificationPlugin extends Plugin {
     private void postDone() {
         if (foreground || !granted()) return;
         boolean material = !"classic".equals(variant);
-        NotificationCompat.Builder b = new NotificationCompat.Builder(getContext(), CHANNEL_DONE)
+        NotificationCompat.Builder b = new NotificationCompat.Builder(getContext(), doneChannelId())
             .setSmallIcon(R.drawable.ic_stat_rest_timer)
             .setContentTitle(label("done", "Repos terminé"))
             .setContentText(label("doneText", "C'est reparti pour la série suivante"))
@@ -333,11 +356,13 @@ public class RestTimerNotificationPlugin extends Plugin {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setDefaults(NotificationCompat.DEFAULT_SOUND)
-            .setVibrate(new long[] { 0, 300, 150, 300 })
             .setTimeoutAfter(60_000)
             .setWhen(System.currentTimeMillis())
             .setShowWhen(true);
+        // The channel decides on Android 8+; kept in step with it.
+        if (alertSound) b.setDefaults(NotificationCompat.DEFAULT_SOUND);
+        if (alertVibrate) b.setVibrate(DONE_VIBRATION);
+        if (!alertSound && !alertVibrate) b.setSilent(true);
         if (material && accentColor != null) b.setColor(accentColor);
         if (!material) b.setColor(Color.WHITE);
         manager().notify(ID_DONE, b.build());

@@ -19,6 +19,9 @@ interface UpdateOptions {
   state: 'running' | 'paused' | 'idle'
   variant: RestNotificationVariant
   countUp: boolean
+  /** "Rest is over" alert (app in background): app rest sound / vibration settings. */
+  alertSound: boolean
+  alertVibrate: boolean
   endsAtMs?: number
   startedAtMs?: number
   remainingSeconds: number
@@ -88,6 +91,10 @@ interface Options {
   /** The rest timer is in use (a workout is going on and the timer is on). */
   active: boolean
   countUp: boolean
+  /** Rest sound on (not silent) — used by the background "rest is over" alert. */
+  alertSound: boolean
+  /** "Fin du repos" vibration on. */
+  alertVibrate: boolean
   lang: 'fr' | 'en'
   workoutTitle?: string
   /** Material: the theme's primary color (#rrggbb). */
@@ -105,6 +112,8 @@ export function useRestTimerNotification({
   timer,
   active,
   countUp,
+  alertSound,
+  alertVibrate,
   lang,
   workoutTitle,
   accentColor,
@@ -140,7 +149,7 @@ export function useRestTimerNotification({
   const key =
     state === 'idle'
       ? 'idle'
-      : `${state}|${variant}|${countUp}|${state === 'running' ? Math.round(anchorMs / 1000) : timer.remainingSeconds}|${timer.durationSeconds}|${accentColor}|${lang}|${workoutTitle}`
+      : `${state}|${variant}|${countUp}|${state === 'running' ? Math.round(anchorMs / 1000) : timer.remainingSeconds}|${timer.durationSeconds}|${accentColor}|${lang}|${workoutTitle}|${alertSound}|${alertVibrate}`
 
   // Empty at first: the first state is always sent, which also clears a
   // notification left by a previous page load (reload, interface switch).
@@ -159,6 +168,8 @@ export function useRestTimerNotification({
         state,
         variant,
         countUp,
+        alertSound,
+        alertVibrate,
         endsAtMs: !countUp ? anchor : undefined,
         startedAtMs: countUp ? anchor : undefined,
         remainingSeconds: tm.remainingSeconds,
@@ -192,5 +203,5 @@ export function useRestTimerNotification({
       .catch(() => {
         sentKey.current = ''
       })
-  }, [supported, key, state, variant, countUp, accentColor, lang, workoutTitle])
+  }, [supported, key, state, variant, countUp, alertSound, alertVibrate, accentColor, lang, workoutTitle])
 }
