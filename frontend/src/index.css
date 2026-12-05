@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The classic interface (frontend/classic) has its own build and CSS. */
+@source not "../classic";
 @import "./styles/theme.css";
 @import "./theme/m3/theme.css";
 

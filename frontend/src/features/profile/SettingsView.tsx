@@ -957,7 +957,7 @@ export function SettingsView({
   if (subPage === 'theme') {
     return (
       <div className="space-y-4">
-        {renderSubHeader(t('Thème', 'Theme'), t('Classique ou Material You', 'Classic or Material You'))}
+        {renderSubHeader(t('Thème', 'Theme'), t('Interface et couleurs', 'Interface and colors'))}
         <ThemeSettingsPanel />
       </div>
     )
@@ -1119,7 +1119,7 @@ export function SettingsView({
           <ListRow
             icon={Paintbrush}
             label={t('Thème', 'Theme')}
-            value={settings.themePaletteStyle === 'classic' ? t('Classique', 'Classic') : 'Material You'}
+            value="Material"
             onClick={() => setSubPage('theme')}
           />
 

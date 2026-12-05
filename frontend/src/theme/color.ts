@@ -22,7 +22,7 @@ import {
 } from '@material/material-color-utilities'
 
 /** How colorful the generated palette is (M3 scheme variants). */
-export type PaletteStyle = 'tonal' | 'vibrant' | 'expressive' | 'classic'
+export type PaletteStyle = 'tonal' | 'vibrant' | 'expressive'
 
 export interface ThemeOptions {
   /** Seed color `#RRGGBB` the whole palette is derived from. */
@@ -59,7 +59,7 @@ export function isHexColor(value: unknown): value is string {
 }
 
 export function normalizePaletteStyle(value: unknown): PaletteStyle {
-  return value === 'tonal' || value === 'vibrant' || value === 'expressive' || value === 'classic'
+  return value === 'tonal' || value === 'vibrant' || value === 'expressive'
     ? value
     : DEFAULT_THEME.style
 }
@@ -142,50 +142,8 @@ function customRoles(name: string, hex: string, seedArgb: number): Record<string
   }
 }
 
-/**
- * "Classic" theme: the app's original look (pure black, neutral grey surfaces,
- * white accents, cyan highlights), expressed as M3 roles so every screen works.
- */
-const CLASSIC_OVERRIDES: Record<string, string> = {
-  background: '#000000',
-  'on-background': '#ffffff',
-  surface: '#000000',
-  'surface-dim': '#000000',
-  'surface-bright': '#2a2a30',
-  'surface-container-lowest': '#0c0c0f',
-  'surface-container-low': '#101013',
-  'surface-container': '#151518',
-  'surface-container-high': '#1b1b20',
-  'surface-container-highest': '#26262c',
-  'surface-variant': '#26262c',
-  'surface-tint': '#ffffff',
-  'on-surface': '#ffffff',
-  'on-surface-variant': '#a1a1aa',
-  'inverse-surface': '#f4f4f5',
-  'inverse-on-surface': '#18181b',
-  'inverse-primary': '#18181b',
-  outline: '#62626b',
-  'outline-variant': '#2e2e35',
-  primary: '#ffffff',
-  'on-primary': '#000000',
-  'primary-container': '#2e2e35',
-  'on-primary-container': '#ffffff',
-  secondary: '#d4d4d8',
-  'on-secondary': '#18181b',
-  'secondary-container': '#232329',
-  'on-secondary-container': '#f4f4f5',
-  tertiary: '#38bdf8',
-  'on-tertiary': '#00283b',
-  'tertiary-container': '#0b3b55',
-  'on-tertiary-container': '#d6f0ff',
-}
-
 /** All color roles for the given options, keyed by role name (`primary`, `on-surface`...). */
 export function buildColorScheme(options: ThemeOptions): Record<string, string> {
-  if (options.style === 'classic') {
-    const base = buildColorScheme({ seed: '#8E8E93', style: 'tonal' })
-    return { ...base, ...CLASSIC_OVERRIDES }
-  }
   const scheme = createScheme(options)
   const colors: Record<string, string> = {}
   for (const [name, role] of ROLES) colors[name] = hexFromArgb(role.getArgb(scheme))

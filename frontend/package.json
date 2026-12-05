@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "npm run build:classic && tsc -b && vite build",
+    "build:classic": "tsc -p classic/tsconfig.json --noEmit && vite build -c classic/vite.config.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "node scripts/e2e-functional.mjs",

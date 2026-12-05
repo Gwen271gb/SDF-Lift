@@ -47,11 +47,13 @@ export default defineConfig(({ mode }) => {
           '**/google-sans-flex-latin-wght-*.woff2',
         ],
         // Future FastAPI routes must never be served from the SPA fallback.
-        navigateFallbackDenylist: [/^\/api\//],
+        // /classic/ is the classic interface (its own index.html, precached above).
+        navigateFallbackDenylist: [/^\/api\//, /^\/classic\//],
       },
     }),
   ],
   test: {
+    exclude: ['**/node_modules/**', 'classic/**', 'public/**'],
     server: {
       deps: {
         // Its 2025 color spec uses an extension-less ESM import that plain

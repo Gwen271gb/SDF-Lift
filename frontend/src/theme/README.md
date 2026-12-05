@@ -56,3 +56,22 @@ officielles (cookie4/6/7/9/12, clover4/8, sunny, flower, puffy, burst, heart…)
   (valeurs de `LinearProgressIndicator`).
 - `<SectionHeader>` : titre de section en headline emphasized + actions.
 - Listes groupées : classe `m3-list` (éléments séparés de 2 px, grands coins aux extrémités).
+
+## Interface classique
+
+L'app contient deux interfaces qui partagent les mêmes données (même
+`localStorage`, même origine) :
+
+- **Material** : cette app (`src/`), servie à `/`.
+- **Classique** : le design d'origine, figé dans `frontend/classic/` (copie de
+  `src/` au commit `32eb849`, avant le thème Material 3). Il est compilé à
+  part dans `public/classic/` (`npm run build:classic`, lancé par
+  `npm run build`) et servi à `/classic/`.
+
+Le choix est mémorisé dans `localStorage['sdf_lift_ui']` (`src/lib/uiVariant.ts`,
+copié dans `classic/src/lib/`). Chaque interface redirige vers l'autre au
+démarrage si besoin, et a un sélecteur dans Paramètres › Thème. Le service
+worker de l'app Material met aussi en cache les fichiers de `/classic/`.
+
+L'interface classique ne reçoit plus de nouveautés : on n'y corrige que ce qui
+casse.

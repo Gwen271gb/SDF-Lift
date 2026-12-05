@@ -5,16 +5,20 @@ import { registerSW } from 'virtual:pwa-register'
 import App from '@/App'
 import '@/index.css'
 import { applyStoredTheme } from '@/theme'
-
-// Before the first render, so the app never paints with the wrong palette.
-applyStoredTheme()
+import { redirectToChosenUi } from '@/lib/uiVariant'
 
 if (!Capacitor.isNativePlatform()) {
   registerSW({ immediate: true })
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// The user picked the classic interface: open it instead of rendering this one.
+if (!redirectToChosenUi('material')) {
+  // Before the first render, so the app never paints with the wrong palette.
+  applyStoredTheme()
+
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+}

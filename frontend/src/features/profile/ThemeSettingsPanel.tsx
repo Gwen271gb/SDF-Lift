@@ -10,6 +10,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch'
 import { shapeMask } from '@/components/ui/MaterialShape'
 import { useI18n } from '@/lib/i18n'
+import { switchUiVariant, type UiVariant } from '@/lib/uiVariant'
 import { useAppData } from '@/store/AppDataContext'
 import {
   buildColorScheme,
@@ -27,7 +28,6 @@ export function ThemeSettingsPanel() {
   const { t, isEn } = useI18n()
 
   const style = normalizePaletteStyle(settings.themePaletteStyle)
-  const isClassic = style === 'classic'
   const isDefault =
     style === DEFAULT_THEME.style && settings.themeSeedColor.toLowerCase() === DEFAULT_THEME.seed.toLowerCase()
   const seed = settings.themeSeedColor
@@ -37,7 +37,7 @@ export function ThemeSettingsPanel() {
   const swatches = useMemo(
     () =>
       SEED_PRESETS.map((preset) => {
-        const colors = buildColorScheme({ seed: preset.hex, style: isClassic ? DEFAULT_THEME.style : style })
+        const colors = buildColorScheme({ seed: preset.hex, style })
         return {
           ...preset,
           primary: colors['primary'],
@@ -52,26 +52,25 @@ export function ThemeSettingsPanel() {
     <div className="space-y-5">
       <ThemePreview />
 
-      {/* Classic (original black look) or Material You (palette from a seed) */}
+      {/* Interface: classic (original design, separate build) or Material 3 Expressive */}
       <section className="space-y-2">
-        <SectionTitle>{t('Thème', 'Theme')}</SectionTitle>
+        <SectionTitle>{t('Interface', 'Interface')}</SectionTitle>
         <BentoBox span={2} className="space-y-3">
-          <SegmentedControl<'classic' | 'material'>
-            value={isClassic ? 'classic' : 'material'}
-            onChange={(val) =>
-              updateSettings({
-                themePaletteStyle: val === 'classic' ? 'classic' : DEFAULT_THEME.style,
-              })
-            }
+          <SegmentedControl<UiVariant>
+            value="material"
+            onChange={(val) => {
+              if (val === 'classic') switchUiVariant('classic')
+            }}
             options={[
               { value: 'classic', label: t('Classique', 'Classic') },
-              { value: 'material', label: 'Material You' },
+              { value: 'material', label: 'Material' },
             ]}
           />
           <p className="text-body-medium text-on-surface-variant">
-            {isClassic
-              ? t('Le look d’origine de l’app : noir, gris et blanc.', 'The app’s original look: black, grey and white.')
-              : t('Toute la palette est générée à partir d’une couleur.', 'The whole palette is generated from one color.')}
+            {t(
+              'Classique rouvre l’app avec son design d’origine. Tes données restent les mêmes.',
+              'Classic reopens the app with its original design. Your data stays the same.',
+            )}
           </p>
           {!isDefault && (
             <Button
@@ -79,14 +78,12 @@ export function ThemeSettingsPanel() {
               variant="tonal"
               onClick={() => updateSettings({ themeSeedColor: DEFAULT_THEME.seed, themePaletteStyle: DEFAULT_THEME.style })}
             >
-              {t('Réinitialiser le thème', 'Reset theme')}
+              {t('Réinitialiser les couleurs', 'Reset colors')}
             </Button>
           )}
         </BentoBox>
       </section>
 
-      {!isClassic && (
-      <>
       <section className="space-y-2">
         <SectionTitle>{t('Couleur de base', 'Seed color')}</SectionTitle>
         <BentoBox span={2} className="space-y-4">
@@ -170,7 +167,7 @@ export function ThemeSettingsPanel() {
         <SectionTitle>{t('Intensité des couleurs', 'Color intensity')}</SectionTitle>
         <BentoBox span={2} className="space-y-3">
           <SegmentedControl<PaletteStyle>
-            value={isClassic ? DEFAULT_THEME.style : style}
+            value={style}
             onChange={(val) => updateSettings({ themePaletteStyle: val })}
             options={[
               { value: 'tonal', label: t('Doux', 'Soft') },
@@ -187,8 +184,6 @@ export function ThemeSettingsPanel() {
           </p>
         </BentoBox>
       </section>
-      </>
-      )}
 
       <p className="px-1 text-body-small text-on-surface-variant">
         {t(
