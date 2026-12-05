@@ -89,8 +89,8 @@ function AppShell() {
   useAutoUpdateCheck((release) => {
     toast(
       lang === 'en'
-        ? `SDF Lift ${release.version} is available`
-        : `SDF Lift ${release.version} est disponible`,
+        ? `Motion ${release.version} is available`
+        : `Motion ${release.version} est disponible`,
       {
         duration: 10000,
         action: {

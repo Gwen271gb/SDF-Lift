@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId: 'app.sdflift',
-  appName: 'SDF Lift',
+  appName: 'Motion',
   webDir: 'dist',
   backgroundColor: '#000000',
   server: {

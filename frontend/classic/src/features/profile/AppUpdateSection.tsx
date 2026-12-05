@@ -32,10 +32,10 @@ export function AppUpdateSection() {
         : t('Impossible de joindre GitHub', 'Could not reach GitHub')
 
   const title = updateAvailable && latest
-    ? t(`SDF Lift ${latest.version} disponible`, `SDF Lift ${latest.version} available`)
+    ? t(`Motion ${latest.version} disponible`, `Motion ${latest.version} available`)
     : latest
-      ? t(`SDF Lift ${installedVersion} est à jour`, `SDF Lift ${installedVersion} is up to date`)
-      : `SDF Lift ${installedVersion}`
+      ? t(`Motion ${installedVersion} est à jour`, `Motion ${installedVersion} is up to date`)
+      : `Motion ${installedVersion}`
 
   const description =
     status === 'error'
@@ -53,7 +53,7 @@ export function AppUpdateSection() {
   const handleCheck = async () => {
     const release = await checkForUpdates()
     if (release && compareVersions(release.version, installedVersion) <= 0) {
-      toast.success(t('SDF Lift est à jour', 'SDF Lift is up to date'))
+      toast.success(t('Motion est à jour', 'Motion is up to date'))
     }
   }
 

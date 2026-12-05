@@ -82,10 +82,10 @@ export function ShareWorkoutCardDrawer({
     ctx.roundRect(pad, pad + 44, 10, 130, [0, 8, 8, 0])
     ctx.fill()
 
-    // Marque SDF Lift
+    // Marque Motion
     ctx.fillStyle = '#71717a'
     ctx.font = '600 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif'
-    ctx.fillText(isEn ? 'SDF LIFT · WORKOUT SUMMARY' : 'SDF LIFT · RÉSUMÉ DE SÉANCE', pad + 38, pad + 68)
+    ctx.fillText(isEn ? 'MOTION · WORKOUT SUMMARY' : 'MOTION · RÉSUMÉ DE SÉANCE', pad + 38, pad + 68)
 
     // Titre séance
     ctx.fillStyle = '#ffffff'

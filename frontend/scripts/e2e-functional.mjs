@@ -130,7 +130,7 @@ async function runE2E() {
     // -----------------------------------------------------------------------
     record(
       'First launch shows onboarding',
-      await page.getByText('Bienvenue sur SDF Lift').isVisible(),
+      await page.getByText('Bienvenue sur Motion').isVisible(),
     )
     await page.locator('input[autocomplete="given-name"]').fill('Matt')
     await page.getByRole('button', { name: /Voir la démo/i }).click()
@@ -573,7 +573,7 @@ async function runE2E() {
     await eraseBtn.click()
     await page.getByRole('button', { name: 'Tout effacer ?', exact: true }).click()
     await waitSettle(page, 400)
-    record('Erase all returns to onboarding', await page.getByText('Bienvenue sur SDF Lift').isVisible())
+    record('Erase all returns to onboarding', await page.getByText('Bienvenue sur Motion').isVisible())
     await page.getByRole('button', { name: /^Commencer/ }).click()
     await waitSettle(page, 400)
     record(

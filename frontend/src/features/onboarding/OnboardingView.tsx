@@ -70,7 +70,7 @@ export function OnboardingView() {
           SL
         </div>
         <h1 className="text-headline-large font-bold leading-tight tracking-tight text-on-surface">
-          {t('Bienvenue sur SDF Lift', 'Welcome to SDF Lift')}
+          {t('Bienvenue sur Motion', 'Welcome to Motion')}
         </h1>
         <p className="mt-2 text-body-medium leading-relaxed text-on-surface-variant">
           {t(

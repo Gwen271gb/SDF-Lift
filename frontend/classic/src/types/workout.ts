@@ -1,3 +1,4 @@
+import type { AppIconId } from '../../../src/lib/appIcon'
 import type { BodyMuscleId } from '@/features/stats/strengthlogBodyPaths'
 
 export type WorkoutColorToken =
@@ -212,6 +213,8 @@ export interface AppSettings {
   hapticCategories?: Partial<
     Record<'buttons' | 'navigation' | 'toggles' | 'setCheck' | 'workoutFinish' | 'destructive', boolean>
   >
+  /** App icon chosen in Settings (see src/lib/appIcon). Shared with the Material interface. */
+  appIcon?: AppIconId
 }
 
 export interface ActiveSetDraft extends SetLog {

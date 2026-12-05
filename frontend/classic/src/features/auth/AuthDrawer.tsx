@@ -144,8 +144,8 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
         <p className="px-1 text-[11px] text-zinc-500">
           {native
             ? t(
-                'Adresse HTTPS de ton serveur SDF Lift (optionnel pour utiliser l’app hors-ligne).',
-                'HTTPS address of your SDF Lift server (optional to use the app offline).',
+                'Adresse HTTPS de ton serveur Motion (optionnel pour utiliser l’app hors-ligne).',
+                'HTTPS address of your Motion server (optional to use the app offline).',
               )
             : t(
                 'Laisse vide pour utiliser le serveur par défaut de cette page.',

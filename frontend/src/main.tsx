@@ -5,6 +5,7 @@ import { registerSW } from 'virtual:pwa-register'
 import App from '@/App'
 import '@/index.css'
 import { applyStoredTheme } from '@/theme'
+import { applyStoredAppIcon } from '@/lib/appIcon'
 import { redirectToChosenUi } from '@/lib/uiVariant'
 import { installNativeBackButton } from '@/lib/backStack'
 import { installGlobalHaptics } from '@/lib/haptics'
@@ -17,6 +18,7 @@ if (!Capacitor.isNativePlatform()) {
 if (!redirectToChosenUi('material')) {
   // Before the first render, so the app never paints with the wrong palette.
   applyStoredTheme()
+  applyStoredAppIcon()
 
   installNativeBackButton()
   installGlobalHaptics()

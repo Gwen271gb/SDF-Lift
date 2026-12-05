@@ -89,6 +89,9 @@ import { SearchField } from '@/components/ui/SearchField'
 import { Chip } from '@/components/ui/Chip'
 import { SectionTitle } from '@/components/ui/SectionTitle'
 import { AppUpdateSection } from '@/features/profile/AppUpdateSection'
+import { AppIconPicker } from '@/components/ui/AppIconPicker'
+import { AppLogo } from '../../../../src/components/brand/AppLogo'
+import { applyAppIcon, getAppIconVariant } from '../../../../src/lib/appIcon'
 
 export type SettingsSubPage =
   | 'root'
@@ -98,6 +101,7 @@ export type SettingsSubPage =
   | 'warmup-ramp'
   | 'overload'
   | 'colors'
+  | 'app-icon'
   | 'haptics'
 
 const HAPTIC_CATEGORY_ROWS: Array<{
@@ -452,8 +456,8 @@ export function SettingsView({
                 if (checked && !(await requestRestNotificationPermission())) {
                   toast.error(
                     t(
-                      'Autorise les notifications de SDF Lift dans les réglages Android',
-                      'Allow SDF Lift notifications in the Android settings',
+                      'Autorise les notifications de Motion dans les réglages Android',
+                      'Allow Motion notifications in the Android settings',
                     ),
                   )
                   return
@@ -1186,6 +1190,41 @@ export function SettingsView({
     )
   }
 
+  if (subPage === 'app-icon') {
+    const icon = getAppIconVariant(settings.appIcon)
+    return (
+      <div className="space-y-4">
+        {renderSubHeader(t('Icône de l’app', 'App icon'), t('Logo affiché pour Motion', 'Logo shown for Motion'))}
+
+        <BentoBox span={2} className="flex items-center gap-4 p-4">
+          <span className="h-16 w-16 shrink-0 overflow-hidden rounded-[18px] ring-1 ring-white/10">
+            <AppLogo icon={icon.id} className="h-full w-full" title="Motion" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold text-white">Motion</p>
+            <p className="text-xs text-zinc-500">{t(icon.label, icon.labelEn)}</p>
+          </div>
+        </BentoBox>
+
+        <BentoBox span={2} className="space-y-3 p-4 text-xs">
+          <AppIconPicker
+            value={icon.id}
+            onChange={(id) => {
+              updateSettings({ appIcon: id })
+              applyAppIcon(id)
+            }}
+          />
+          <p className="text-zinc-500">
+            {t(
+              'Sur Android, l’icône de l’écran d’accueil change quand tu quittes l’app. Les deux interfaces partagent ce choix.',
+              'On Android, the home screen icon changes when you leave the app. Both interfaces share this choice.',
+            )}
+          </p>
+        </BentoBox>
+      </div>
+    )
+  }
+
   if (subPage === 'colors') {
     return (
       <div className="space-y-4">
@@ -1359,6 +1398,20 @@ export function SettingsView({
               ]}
             />
           </SettingRow>
+
+          <ListRow
+            label={t('Icône de l’app', 'App icon')}
+            leading={
+              <span className="h-[18px] w-[18px] shrink-0 overflow-hidden rounded-[5px]">
+                <AppLogo icon={settings.appIcon} className="h-full w-full" />
+              </span>
+            }
+            value={(() => {
+              const v = getAppIconVariant(settings.appIcon)
+              return t(v.label, v.labelEn)
+            })()}
+            onClick={() => setSubPage('app-icon')}
+          />
 
           <ListRow
             icon={Palette}
