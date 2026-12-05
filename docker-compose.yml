@@ -1,30 +1,15 @@
+# Motion server: only the API runs in Docker.
+# Caddy is installed on the host (deploy/motion.caddy): it serves the web app and proxies /api
+# to 127.0.0.1:8000. The port is bound to localhost so nothing on the network can bypass Caddy.
 services:
   api:
     build: ./backend
+    image: motion-api:local
     env_file: .env
     environment:
       DATABASE_URL: sqlite:///./data/sdf_lift.db
     volumes:
       - ./data:/app/data
-    restart: unless-stopped
-
-  web:
-    build:
-      context: .
-      dockerfile: deploy/web.Dockerfile
-    depends_on:
-      - api
     ports:
-      - "8080:80"
-    restart: unless-stopped
-
-  # Optional public HTTPS access: docker compose --profile tunnel up -d
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    profiles: ["tunnel"]
-    command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
-    depends_on:
-      - web
+      - "127.0.0.1:8000:8000"
     restart: unless-stopped

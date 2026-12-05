@@ -1,113 +1,85 @@
-﻿# Déploiement sur Raspberry Pi (guide pas à pas)
+﻿# Déploiement sur Raspberry Pi
 
-Résultat : l'app tourne sur ton Pi (Docker), accessible sur le réseau local (`http://IP_DU_PI:8080`) et, en option, depuis Internet en HTTPS via Cloudflare Tunnel (sans ouvrir de port sur la box).
+Résultat : le serveur Motion tourne sur ton Pi.
+- **API** (FastAPI + SQLite) dans Docker, joignable seulement en local (`127.0.0.1:8000`).
+- **Caddy** installé directement sur le Pi : sert la version web et relaie `/api` vers l'API.
+- Adresse sur le réseau local : `http://IP_DU_PI:8080`. HTTPS en option (domaine ou Cloudflare Tunnel).
 
 ## 0. Prérequis
-- Raspberry Pi 64 bits (Raspberry Pi OS 64-bit), accès SSH, connexion Internet.
-- Docker + Compose v2 :
-  ```bash
-  curl -fsSL https://get.docker.com | sh
-  sudo usermod -aG docker $USER   # puis déconnecte-toi / reconnecte-toi
-  docker compose version          # doit afficher une version
-  ```
-- Aucun Node.js requis sur le Pi : le frontend est compilé dans Docker.
+- Raspberry Pi OS **64 bits** (Bookworm ou plus récent), SSH activé, connexion Internet.
+- Une **IP fixe** pour le Pi : réservation DHCP dans l'interface de ta box (sinon l'adresse saisie dans l'app finira par changer).
 
-## 1. Copier le projet sur le Pi
-Option A (git, si le dépôt a un remote) :
+## 1. Installation (une commande)
+En SSH sur le Pi :
 ```bash
-git clone <URL_DU_DEPOT> sdf-lift && cd sdf-lift
+curl -fsSL https://raw.githubusercontent.com/Gwen271gb/SDF-Lift/main/deploy/install-pi.sh | sudo bash
 ```
-Option B (depuis ton PC Windows, sans `node_modules`) :
-```powershell
-scp -r "<dossier-du-projet>" pi@IP_DU_PI:~/sdf-lift
-```
-(Supprime avant `frontend/node_modules` et `backend/.venv` pour aller plus vite.)
+Le script :
+1. installe Docker et Caddy s'ils manquent ;
+2. télécharge le code dans `/opt/motion` ;
+3. crée `/opt/motion/.env` : `JWT_SECRET` généré, et te **demande la clé du serveur** (Entrée = clé générée) ;
+4. compile et lance l'API (premier lancement : quelques minutes sur le Pi) ;
+5. installe la version web dans `/srv/motion` (dernière release GitHub) ;
+6. ajoute le site Caddy `/etc/caddy/conf.d/motion.caddy` (port 8080) et l'importe depuis `/etc/caddy/Caddyfile` sans toucher au reste ;
+7. programme une sauvegarde chaque nuit à 3 h 30 et installe la commande `motion-update`.
 
-## 2. Préparer la configuration
+À la fin il affiche l'adresse et la clé à saisir dans l'app. Le relancer est sans risque : `.env`, la base et tes modifications Caddy sont conservés.
+
+## 2. Se connecter depuis l'app
+Profil › Compte & synchro :
+1. **Adresse** : `http://IP_DU_PI:8080` ;
+2. **Clé du serveur** : celle de `SERVER_KEY` (à donner à tes amis) ;
+3. **Connexion** ou **création de compte** (nom d'utilisateur + mot de passe, 8 caractères min.).
+
+## 3. Au quotidien
+| Action | Commande |
+|---|---|
+| Mettre à jour (sauvegarde, code, API, version web) | `sudo motion-update` |
+| Changer la clé (déconnecte tout le monde) | `sudo nano /opt/motion/.env` (ligne `SERVER_KEY=`), puis `sudo motion-update` |
+| Voir les logs de l'API | `cd /opt/motion && docker compose logs -f` |
+| Logs de Caddy | `sudo journalctl -u caddy -f` |
+| Lister les comptes | `cd /opt/motion && docker compose exec api python -m app.cli list-users` |
+| Réinitialiser un mot de passe | `docker compose exec api python -m app.cli reset-password <utilisateur>` (affiche un mot de passe temporaire) |
+| Supprimer un compte et ses données | `docker compose exec api python -m app.cli delete-user <utilisateur> --yes` |
+
+Changer la clé : les téléphones connectés reviennent à l'écran « clé du serveur » ; leurs données locales sont conservées et renvoyées après reconnexion.
+
+## 4. Sauvegardes
+Toute la base est un seul fichier : `/opt/motion/data/sdf_lift.db`.
+- Automatique : chaque nuit, `/opt/motion/backups/sdf_lift-AAAAMMJJ-HHMMSS.db.gz`, gardées 14 jours (`/etc/cron.d/motion-backup`).
+- Manuelle : `sudo bash /opt/motion/deploy/backup.sh`.
+- Copie de temps en temps les sauvegardes hors du Pi (clé USB, PC).
+
+Restauration :
 ```bash
-cd ~/sdf-lift
-bash deploy/install-pi.sh   # crée .env avec un JWT_SECRET généré
-nano .env                   # change INVITE_CODE (code à donner à tes amis)
+cd /opt/motion
+sudo docker compose stop api
+gunzip -c backups/sdf_lift-AAAAMMJJ-HHMMSS.db.gz | sudo tee data/sdf_lift.db > /dev/null
+sudo rm -f data/sdf_lift.db-wal data/sdf_lift.db-shm
+sudo chown 10001:10001 data/sdf_lift.db
+sudo docker compose start api
 ```
-Ne partage jamais `.env` et ne le commit pas.
 
-## 3. Premier lancement
-```bash
-docker compose up -d --build
-```
-La première fois, compter 5 à 15 minutes (compilation du frontend + backend). Vérifier :
-```bash
-docker compose ps
-curl http://localhost:8080/api/health   # {"status":"ok"}
-```
-Ouvre `http://IP_DU_PI:8080` sur ton téléphone (même Wi-Fi).
+## 5. HTTPS (accès depuis l'extérieur)
+Sur le réseau local, `http://` suffit pour l'app Android. Le HTTPS est utile pour l'utiliser hors de chez toi, et **obligatoire pour la version web sur iPhone** (mode hors-ligne et ajout à l'écran d'accueil).
 
-## 4. Créer ton compte
-Dans l'app, écran d'inscription : choisis un nom d'utilisateur, un mot de passe (8+ caractères) et saisis le `INVITE_CODE` de ton `.env`. Fais pareil pour chaque ami.
+### Option A : ton domaine + Caddy (ports à ouvrir)
+1. Un nom de domaine (ex. `lift.mondomaine.fr`) qui pointe vers l'IP publique de ta box (enregistrement DNS A).
+2. Sur la box : redirige les ports **80** et **443** vers l'IP du Pi.
+3. `sudo nano /etc/caddy/conf.d/motion.caddy` : décommente le bloc `lift.example.com { … }` et mets ton domaine.
+4. `sudo systemctl reload caddy`. Caddy obtient et renouvelle seul le certificat Let's Encrypt.
 
-## 5. Accès depuis Internet : Cloudflare Tunnel (optionnel)
-1. Il te faut un compte Cloudflare gratuit et un nom de domaine ajouté à Cloudflare.
-2. Dashboard Cloudflare, **Zero Trust** puis **Networks** puis **Tunnels** puis **Create a tunnel** (type Cloudflared). Donne un nom.
-3. Copie le **token** affiché (longue chaîne après `--token`).
-4. Dans l'onglet **Public Hostname** : sous-domaine (ex. `lift.tondomaine.fr`), service `HTTP`, URL `web:80`.
-5. Sur le Pi, mets le token dans `.env` : `TUNNEL_TOKEN=...`
-6. Lance :
-   ```bash
-   docker compose --profile tunnel up -d
-   ```
-7. Ouvre `https://lift.tondomaine.fr` ; sur le téléphone, "Ajouter à l'écran d'accueil" pour installer la PWA.
+### Option B : Cloudflare Tunnel (aucun port à ouvrir)
+1. Compte Cloudflare gratuit + domaine géré par Cloudflare.
+2. Zero Trust › Networks › Tunnels › Create a tunnel (Cloudflared). Choisis Debian / arm64 et lance sur le Pi la commande d'installation affichée (`sudo cloudflared service install <token>`).
+3. Public Hostname : `lift.mondomaine.fr`, service **HTTP**, URL `localhost:8080`.
+4. Dans l'app : `https://lift.mondomaine.fr`.
 
-Pour arrêter le tunnel : `docker compose --profile tunnel stop cloudflared`.
-
-## 5 bis. Synchronisation depuis l'APK Android (Capacitor)
-L'application Android (Capacitor) tourne dans une WebView dont l'origine est `https://localhost`. Pour que l'APK puisse se connecter et synchroniser avec ton serveur :
-1. Ajoute `https://localhost` dans `CORS_ORIGINS` dans `.env` :
-   ```env
-   CORS_ORIGINS=https://localhost
-   ```
-   (ou sépare plusieurs origines par des virgules, ex. `CORS_ORIGINS=http://localhost:5173,https://localhost`).
-2. Redémarre l'API pour appliquer la variable :
-   ```bash
-   docker compose up -d api
-   ```
-3. Dans l'APK, ouvre **Profil → Se connecter** et renseigne l'URL HTTPS de ton serveur (ex. `https://lift.tondomaine.fr`).
-
-> Recommandé : expose ton serveur en **HTTPS** (ex. via le Cloudflare Tunnel ci-dessus) pour la synchro depuis l'APK.
-
-## 6. Sauvegardes automatiques
-Toute la base est un seul fichier (`./data/sdf_lift.db`). Sauvegarde manuelle :
-```bash
-bash deploy/backup.sh          # -> ./backups/sdf_lift-AAAAMMJJ-HHMMSS.db.gz
-```
-Chaque nuit à 3h30 (garde 14 jours) : `crontab -e` puis ajoute
-```
-30 3 * * * /home/pi/sdf-lift/deploy/backup.sh >> /home/pi/sdf-lift/backups/backup.log 2>&1
-```
-(adapte le chemin). Variables : `BACKUP_DIR=/mnt/usb/backups` pour changer le dossier, `KEEP_DAYS=30` pour la durée. Copie de temps en temps les sauvegardes hors du Pi (clé USB, PC).
-
-Restauration : `docker compose stop api`, décompresse (`gunzip`) le fichier choisi vers `data/sdf_lift.db`, puis `docker compose start api`.
-
-## 7. Mettre à jour
-```bash
-cd ~/sdf-lift
-git pull
-docker compose up -d --build
-```
-Les migrations de base de données s'appliquent automatiquement au démarrage de l'API. Fais une sauvegarde avant une mise à jour importante.
-
-## 8. Administration (CLI)
-```bash
-docker compose exec api python -m app.cli list-users
-docker compose exec api python -m app.cli reset-password <utilisateur>   # affiche un mot de passe temporaire
-docker compose exec api python -m app.cli delete-user <utilisateur> --yes  # supprime le compte et ses données
-```
-Après un reset, l'utilisateur se connecte avec le mot de passe temporaire puis le change dans l'app.
-
-## 9. Dépannage
-- **`docker: permission denied`** : `sudo usermod -aG docker $USER` puis reconnecte-toi.
-- **L'API redémarre en boucle** : `docker compose logs api`. Souvent `JWT_SECRET` (32 caractères minimum, hors valeur par défaut) ou `INVITE_CODE` manquant / encore à `change-me` dans `.env`.
-- **Page blanche / vieille version** : recharge en forçant le cache (ou ferme/rouvre la PWA) ; le service worker met à jour au lancement suivant.
-- **`/api/...` renvoie 502** : l'API n'est pas prête, regarde `docker compose ps` et les logs.
-- **Build très lent ou "out of memory"** : ajoute du swap (`sudo dphys-swapfile swapoff`, édite `/etc/dphys-swapfile` avec `CONF_SWAPSIZE=1024`, puis `sudo dphys-swapfile setup && sudo dphys-swapfile swapon`).
-- **Le tunnel ne se connecte pas** : `docker compose --profile tunnel logs cloudflared`; vérifie le token et que le Public Hostname pointe vers `web:80`.
-- **Logs généraux** : `docker compose logs -f`.
+## 6. Dépannage
+- **L'API ne démarre pas** : `cd /opt/motion && docker compose logs api`. Souvent `JWT_SECRET` trop court ou `SERVER_KEY` vide / `change-me` dans `.env`.
+- **`/api/...` renvoie 502** : l'API n'est pas prête ou arrêtée (`docker compose ps`).
+- **Caddy refuse de recharger** : `caddy validate --config /etc/caddy/Caddyfile` indique la ligne fautive.
+- **Le port 8080 est déjà pris** : change `:8080` dans `/etc/caddy/conf.d/motion.caddy`, puis `sudo systemctl reload caddy`.
+- **Page « Serveur Motion en ligne »** au lieu de l'app web : aucune release ne contient encore la version web ; `sudo motion-update` l'installera dès la prochaine.
+- **Vieille version de l'app web** : ferme et rouvre la page (le service worker se met à jour au lancement suivant).
+- **`docker: permission denied`** sans sudo : reconnecte-toi en SSH (l'installeur t'a ajouté au groupe `docker`).

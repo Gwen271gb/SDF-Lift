@@ -6,8 +6,10 @@ from sqlalchemy.orm import sessionmaker
 
 from .config import Settings
 from .db import make_engine
+from .deps import SERVER_KEY_HEADER
 from .rate_limit import SlidingWindowRateLimiter
 from .routes import router
+from .security import server_key_fingerprint
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -20,6 +22,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     engine = make_engine(settings.database_url)
     app.state.settings = settings
+    app.state.key_fingerprint = server_key_fingerprint(settings.server_key, settings.jwt_secret)
     app.state.engine = engine
     app.state.session_factory = sessionmaker(engine, expire_on_commit=False)
     app.state.rate_limiter = SlidingWindowRateLimiter(
@@ -32,7 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             CORSMiddleware,
             allow_origins=settings.cors_origins,
             allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
-            allow_headers=["Authorization", "Content-Type"],
+            allow_headers=["Authorization", "Content-Type", SERVER_KEY_HEADER],
         )
     app.include_router(router)
     return app

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hmac
 import time
 from typing import Annotated
 
@@ -11,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .config import Settings
 from .db import get_db
-from .deps import current_user, get_settings, rate_limit_auth
+from .deps import current_user, get_key_fingerprint, get_settings, rate_limit_auth, require_server_key
 from .friends import days_ago, parse_iso, summarize_workout
 from .models import Doc, User
 from .schemas import (
@@ -24,6 +23,7 @@ from .schemas import (
     PasswordChange,
     RegisterIn,
     Rejected,
+    ServerInfo,
     SyncPullOut,
     SyncPush,
     SyncPushOut,
@@ -37,6 +37,10 @@ router = APIRouter(prefix="/api")
 DB = Annotated[Session, Depends(get_db)]
 Cfg = Annotated[Settings, Depends(get_settings)]
 CurrentUser = Annotated[User, Depends(current_user)]
+KeyFingerprint = Annotated[str, Depends(get_key_fingerprint)]
+
+# Bumped when the app <-> server contract changes in a breaking way.
+API_VERSION = 2
 
 # Pre-computed hash so login timing does not reveal whether a username exists.
 _DUMMY_HASH = hash_password("dummy-password")
@@ -46,9 +50,11 @@ def _now_ms() -> int:
     return int(time.time() * 1000)
 
 
-def _token(user: User, cfg: Settings) -> TokenOut:
+def _token(user: User, cfg: Settings, fingerprint: str) -> TokenOut:
     return TokenOut(
-        access_token=create_token(user.id, cfg.jwt_secret, cfg.token_ttl_seconds, user.token_version),
+        access_token=create_token(
+            user.id, cfg.jwt_secret, cfg.token_ttl_seconds, user.token_version, fingerprint
+        ),
         expires_in=cfg.token_ttl_seconds,
     )
 
@@ -67,15 +73,28 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@router.get("/server/info", response_model=ServerInfo)
+def server_info() -> ServerInfo:
+    """Public: lets the app check that an address really is a Motion server."""
+    return ServerInfo(api_version=API_VERSION)
+
+
+# Rate limit runs before the key check so the key cannot be brute-forced.
+_KEYED = [Depends(rate_limit_auth), Depends(require_server_key)]
+
+
+@router.post("/server/unlock", status_code=status.HTTP_204_NO_CONTENT, dependencies=_KEYED)
+def server_unlock() -> None:
+    """Checks the X-Server-Key header (403 if wrong)."""
+
+
 @router.post(
     "/auth/register",
     response_model=TokenOut,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit_auth)],
+    dependencies=_KEYED,
 )
-def register(body: RegisterIn, db: DB, cfg: Cfg) -> TokenOut:
-    if not hmac.compare_digest(body.invite_code.encode(), cfg.invite_code.encode()):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Invalid invite code")
+def register(body: RegisterIn, db: DB, cfg: Cfg, fp: KeyFingerprint) -> TokenOut:
     username = body.username.lower()
     if db.scalar(select(User).where(User.username == username)) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Username already taken")
@@ -86,16 +105,16 @@ def register(body: RegisterIn, db: DB, cfg: Cfg) -> TokenOut:
     except IntegrityError:
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "Username already taken")
-    return _token(user, cfg)
+    return _token(user, cfg, fp)
 
 
-@router.post("/auth/login", response_model=TokenOut, dependencies=[Depends(rate_limit_auth)])
-def login(body: LoginIn, db: DB, cfg: Cfg) -> TokenOut:
+@router.post("/auth/login", response_model=TokenOut, dependencies=_KEYED)
+def login(body: LoginIn, db: DB, cfg: Cfg, fp: KeyFingerprint) -> TokenOut:
     user = db.scalar(select(User).where(User.username == body.username.lower()))
     ok = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
     if user is None or not ok:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid username or password")
-    return _token(user, cfg)
+    return _token(user, cfg, fp)
 
 
 @router.get("/me", response_model=UserOut)
@@ -116,13 +135,15 @@ def update_me(body: MeUpdate, user: CurrentUser, db: DB) -> UserOut:
 
 
 @router.post("/me/password", response_model=TokenOut, dependencies=[Depends(rate_limit_auth)])
-def change_password(body: PasswordChange, user: CurrentUser, db: DB, cfg: Cfg) -> TokenOut:
+def change_password(
+    body: PasswordChange, user: CurrentUser, db: DB, cfg: Cfg, fp: KeyFingerprint
+) -> TokenOut:
     if not verify_password(body.current_password, user.password_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
     user.password_hash = hash_password(body.new_password)
     user.token_version = (user.token_version or 0) + 1
     db.commit()
-    return _token(user, cfg)
+    return _token(user, cfg, fp)
 
 
 def _sharing_workouts(db: Session, me: User) -> list[tuple[User, dict]]:

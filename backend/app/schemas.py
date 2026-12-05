@@ -21,12 +21,16 @@ class Kind(str, Enum):
 class RegisterIn(BaseModel):
     username: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_.-]+$")
     password: str = Field(min_length=8, max_length=128)
-    invite_code: str = Field(max_length=256)
 
 
 class LoginIn(BaseModel):
     username: str = Field(max_length=32)
     password: str = Field(max_length=128)
+
+
+class ServerInfo(BaseModel):
+    app: str = "motion"
+    api_version: int
 
 
 class TokenOut(BaseModel):

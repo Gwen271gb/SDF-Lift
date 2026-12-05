@@ -8,6 +8,8 @@ from app import cli
 from app.models import Doc, User
 from app.security import verify_password
 
+from .conftest import login
+
 
 def iso(days_ago):
     return (datetime.now(timezone.utc) - timedelta(days=days_ago)).isoformat()
@@ -39,8 +41,8 @@ def test_profile_update_and_password(client, auth):
     assert client.get("/api/me", headers=h).status_code == 401
     new_h = {"Authorization": f"Bearer {body['access_token']}"}
     assert client.get("/api/me", headers=new_h).status_code == 200
-    assert client.post("/api/auth/login", json={"username": "alice", "password": "newpassword1"}).status_code == 200
-    assert client.post("/api/auth/login", json={"username": "alice", "password": "password123"}).status_code == 401
+    assert login(client, username="alice", password="newpassword1").status_code == 200
+    assert login(client, username="alice", password="password123").status_code == 401
 
 
 def test_friends_and_feed(client, auth):
@@ -76,8 +78,8 @@ def test_cli(client, auth, tmp_path, monkeypatch, capsys):
     assert cli.main(["reset-password", "alice"]) == 0
     temp = capsys.readouterr().out.strip().split(": ")[1]
     assert client.get("/api/me", headers=alice_h).status_code == 401
-    assert client.post("/api/auth/login", json={"username": "alice", "password": temp}).status_code == 200
+    assert login(client, username="alice", password=temp).status_code == 200
     assert cli.main(["reset-password", "ghost"]) == 1
     assert cli.main(["delete-user", "bob"]) == 2
     assert cli.main(["delete-user", "bob", "--yes"]) == 0
-    assert client.post("/api/auth/login", json={"username": "bob", "password": "password123"}).status_code == 401
+    assert login(client, username="bob", password="password123").status_code == 401

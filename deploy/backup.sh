@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Nightly SQLite backup via the running api container (online backup API, safe while in use).
 # Usage: deploy/backup.sh            (BACKUP_DIR defaults to ./backups, KEEP_DAYS to 14)
-# Cron:  30 3 * * * /home/pi/sdf-lift/deploy/backup.sh >> /home/pi/sdf-lift/backups/backup.log 2>&1
+# Cron (set up by install-pi.sh in /etc/cron.d/motion-backup):
+#        30 3 * * * root bash /opt/motion/deploy/backup.sh >> /opt/motion/backups/backup.log 2>&1
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BACKUP_DIR="${BACKUP_DIR:-$PWD/backups}"

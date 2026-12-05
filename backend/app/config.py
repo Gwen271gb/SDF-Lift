@@ -46,7 +46,9 @@ def _is_placeholder_secret(secret: str) -> bool:
 @dataclass(frozen=True)
 class Settings:
     jwt_secret: str
-    invite_code: str
+    # Shared secret required to sign in or create an account (SERVER_KEY, legacy name INVITE_CODE).
+    # Changing it invalidates every issued token.
+    server_key: str
     database_url: str = DEFAULT_DATABASE_URL
     cors_origins: list[str] = field(default_factory=list)
     token_ttl_seconds: int = 30 * 24 * 3600
@@ -60,13 +62,13 @@ class Settings:
     @classmethod
     def from_env(cls) -> "Settings":
         secret = os.environ.get("JWT_SECRET", "").strip()
-        invite = os.environ.get("INVITE_CODE", "").strip()
+        server_key = (os.environ.get("SERVER_KEY", "").strip() or os.environ.get("INVITE_CODE", "").strip())
         if len(secret) < 32:
             raise ConfigError("JWT_SECRET env var is required (at least 32 chars)")
         if _is_placeholder_secret(secret):
             raise ConfigError("JWT_SECRET must not be an obvious placeholder")
-        if invite.lower() in _FORBIDDEN_INVITES:
-            raise ConfigError("INVITE_CODE env var is required and must not be 'change-me'")
+        if server_key.lower() in _FORBIDDEN_INVITES:
+            raise ConfigError("SERVER_KEY env var is required and must not be 'change-me'")
         origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
         enable_docs = os.environ.get("ENABLE_DOCS", "").strip().lower() == "true"
         rate_limit_enabled = (
@@ -74,7 +76,7 @@ class Settings:
         )
         return cls(
             jwt_secret=secret,
-            invite_code=invite,
+            server_key=server_key,
             database_url=os.environ.get("DATABASE_URL", "").strip() or DEFAULT_DATABASE_URL,
             cors_origins=origins,
             enable_docs=enable_docs,
