@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { getExerciseById } from '@/data/exerciseCatalog'
 import { getWorkoutColorHex } from '@/data/workoutColors'
+import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
 import { ShareWorkoutCardDrawer } from '@/features/logbook/ShareWorkoutCardDrawer'
 import { toLocalIso } from '@/lib/clock'
 import { useI18n } from '@/lib/i18n'
@@ -150,38 +151,39 @@ export function WeekStrip({
       </div>
 
       {activeDay?.workout && (
-        <div className="relative flex w-full items-center justify-between overflow-hidden rounded-[16px] border border-outline-variant/50 bg-surface-container-lowest/45 py-2 pr-1.5 pl-4">
-          <span
-            aria-hidden="true"
-            className="absolute top-0 bottom-0 left-0 w-[3.5px]"
-            style={{
-              backgroundColor: getWorkoutColorHex(activeDay.workout.colorId),
-            }}
-          />
+        <div className="flex w-full items-center gap-3 rounded-[28px] bg-surface-container-high py-3 pr-2 pl-3">
           <button
             type="button"
             onClick={() => onSelectLoggedWorkout(activeDay.workout!)}
-            className="min-w-0 flex-1 py-0.5 pr-2 text-left transition-transform active:scale-[0.99]"
+            className="flex min-w-0 flex-1 items-center gap-3.5 text-left transition-transform active:scale-[0.99]"
           >
-            <p className="truncate text-body-medium font-semibold text-on-surface">
-              {activeDay.workout.title}
-            </p>
-            <p className="mt-0.5 truncate text-label-small text-outline">
-              {activeExercisesPreview}
-            </p>
-          </button>
-          <div className="flex shrink-0 items-center gap-0.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-success/15 text-success">
-              <Check className="h-3.5 w-3.5" strokeWidth={2.6} />
-            </span>
-            <IconButton
-              variant="standard"
-              size="sm"
-              icon={MoreVertical}
-              label={t('Options de la séance', 'Workout options')}
-              onClick={() => setMenuWorkout(activeDay.workout!)}
+            <WorkoutAvatar
+              shapeKey={activeDay.workout.templateId ?? activeDay.workout.title}
+              name={activeDay.workout.title}
+              colorId={activeDay.workout.colorId}
             />
-          </div>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-title-medium-emphasized text-on-surface">
+                {activeDay.workout.title}
+              </span>
+              <span className="block truncate text-body-medium text-on-surface-variant">
+                {activeExercisesPreview}
+              </span>
+            </span>
+          </button>
+          <span
+            className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-success-container px-2.5 text-label-large-emphasized text-on-success-container"
+            aria-label={t('Séance faite', 'Workout done')}
+          >
+            <Check className="h-4 w-4" strokeWidth={2.6} />
+          </span>
+          <IconButton
+            variant="tonal"
+            size="sm"
+            icon={MoreVertical}
+            label={t('Options de la séance', 'Workout options')}
+            onClick={() => setMenuWorkout(activeDay.workout!)}
+          />
         </div>
       )}
 

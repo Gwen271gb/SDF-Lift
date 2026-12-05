@@ -244,8 +244,8 @@ export function WorkoutDetailView({
       </div>
 
       {/* Carte Résumé + Heatmap musculaire (pasted-image-11-34-19) */}
-      <BentoBox span={2} accentColor={colorMeta.hex} className="space-y-4 p-4 pl-5">
-        <p className="text-body-large font-semibold text-on-surface">
+      <BentoBox span={2} className="space-y-4 rounded-[32px] p-4">
+        <p className="text-title-large-emphasized text-on-surface">
           {t('Résumé', 'Summary')}
         </p>
 

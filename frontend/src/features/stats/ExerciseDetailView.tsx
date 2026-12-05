@@ -9,6 +9,7 @@ import {
 } from '@/components/charts/BentoRepMaxLadder'
 import { BentoScatterChart } from '@/components/charts/BentoScatterChart'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
+import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import {
@@ -16,7 +17,6 @@ import {
   getExerciseById,
   getMuscleLabel,
 } from '@/data/exerciseCatalog'
-import { getWorkoutColorHex } from '@/data/workoutColors'
 import {
   StrengthLogBodySvg,
   type BodyMuscleId,
@@ -444,24 +444,24 @@ export function ExerciseDetailView({
               <BentoBox
                 key={h.workoutId}
                 span={2}
-                accentColor={getWorkoutColorHex(h.colorId)}
-                className="space-y-2.5 py-3.5 pr-4 pl-5"
+                className="space-y-3 rounded-[28px] p-4"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-body-medium font-semibold text-on-surface">
+                <div className="flex items-center gap-3">
+                  <WorkoutAvatar shapeKey={h.workoutTitle} name={h.workoutTitle} colorId={h.colorId} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-title-medium-emphasized text-on-surface">
                       {h.workoutTitle}
                     </p>
-                    <p className="text-body-small text-outline">{h.dateLabel}</p>
+                    <p className="text-body-small text-on-surface-variant">{h.dateLabel}</p>
                   </div>
-                  <div className="text-right text-body-small tabular-nums">
-                    <p className="font-semibold text-on-surface">
+                  <div className="shrink-0 text-right tabular-nums">
+                    <p className="text-title-small-emphasized text-on-surface">
                       {formatFrenchNumber(h.volumeKg)} kg
                     </p>
-                    <p className="text-outline">1RM ~{h.best1RM} kg</p>
+                    <p className="text-body-small text-on-surface-variant">1RM ~{h.best1RM} kg</p>
                   </div>
                 </div>
-                <div className="space-y-1 border-t border-outline-variant/50 pt-2">
+                <div className="space-y-1 rounded-[18px] bg-surface-container-high px-3 py-2">
                   {h.sets.map((s, idx) => (
                     <div
                       key={s.id}

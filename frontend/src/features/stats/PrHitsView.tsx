@@ -1,8 +1,8 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo, useState } from 'react'
 import { Sparkles } from 'lucide-react'
+import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
 import { BentoBox } from '@/components/ui/BentoBox'
-import { getWorkoutColorHex } from '@/data/workoutColors'
 import { computeAllPrHits } from '@/lib/statsEngine'
 import { useAppData } from '@/store/AppDataContext'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -99,28 +99,28 @@ export function PrHitsView({ onBack, onSelectExercise }: PrHitsViewProps) {
             <BentoBox
               key={hit.id}
               span={2}
-              accentColor={getWorkoutColorHex(hit.colorId)}
               onClick={() => onSelectExercise(hit.exerciseId)}
-              className="flex items-center justify-between gap-3 py-3 pr-4 pl-5"
+              className="state-layer flex items-center justify-between gap-3 rounded-[28px] p-3 pr-4"
             >
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-success" />
-                  <p className="truncate text-body-medium font-semibold text-on-surface">
-                    {hit.exerciseName}
+              <div className="flex min-w-0 items-center gap-3">
+                <WorkoutAvatar shapeKey={hit.workoutTitle} name={hit.workoutTitle} colorId={hit.colorId} size="sm" />
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 truncate text-title-small-emphasized text-on-surface">
+                    <Sparkles className="h-4 w-4 shrink-0 text-tertiary" />
+                    <span className="truncate">{hit.exerciseName}</span>
+                  </p>
+                  <p className="truncate text-body-small text-on-surface-variant">
+                    {hit.dateLabel} · {hit.workoutTitle}
                   </p>
                 </div>
-                <p className="truncate text-body-small text-outline">
-                  {hit.dateLabel} · {hit.workoutTitle}
-                </p>
               </div>
 
               <div className="shrink-0 text-right tabular-nums">
-                <p className="text-body-medium font-bold text-on-surface">
+                <p className="text-title-medium-emphasized text-on-surface">
                   {hit.valueLabel}
                 </p>
                 {hit.gainLabel ? (
-                  <p className="text-label-small font-semibold text-success">
+                  <p className="mt-0.5 inline-block rounded-full bg-success-container px-2 py-0.5 text-label-medium-emphasized text-on-success-container">
                     {hit.gainLabel}
                   </p>
                 ) : (
