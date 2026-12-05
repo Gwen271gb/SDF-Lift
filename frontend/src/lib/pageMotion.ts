@@ -13,7 +13,7 @@
  * App) call `requestPageMotion` during commit, before paint, and the host
  * element registered with `usePageMotionHost` plays one animation per update.
  */
-import { useLayoutEffect, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { Motion } from '@/theme/m3/tokens.generated'
 
 export type PageMotion = 'forward' | 'back' | 'tab'
@@ -143,4 +143,17 @@ export function usePageMotionOnMount(enabled = true) {
     requestPageMotion('forward')
     return () => requestPageMotion('forward')
   }, [enabled])
+}
+
+/**
+ * For a view that switches between its own pages while keeping the same
+ * header (settings, calculators): animates when `pageKey` changes.
+ */
+export function usePageMotionKey(pageKey: string) {
+  const previous = useRef(pageKey)
+  useLayoutEffect(() => {
+    if (previous.current === pageKey) return
+    previous.current = pageKey
+    requestPageMotion('forward')
+  }, [pageKey])
 }
