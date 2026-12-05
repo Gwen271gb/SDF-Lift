@@ -1,3 +1,4 @@
+import { BackPriority, useBackHandler } from '@/lib/backStack'
 import { lazy, Suspense, useLayoutEffect, useState } from 'react'
 import { Toaster } from 'sonner'
 import { FloatingNavBar } from '@/components/layout/FloatingNavBar'
@@ -122,6 +123,10 @@ function AppShell() {
     setProfileKey((k) => k + 1)
     setActiveTab('profile')
   }
+
+  // System back: minimize the active workout, then leave a non-home tab.
+  useBackHandler(Boolean(activeSession && activeSessionOpen), () => setActiveSessionOpen(false), BackPriority.workout)
+  useBackHandler(activeTab !== 'home', () => handleTabChange('home'), BackPriority.tab)
 
   const scrollResetKey = `${activeTab}-${logbookOpen}-${logbookSelectedId ?? ''}-${Boolean(activeSession && activeSessionOpen)}-${profileSubView}`
   const isHomeHero =

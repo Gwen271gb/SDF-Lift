@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { IconButton } from '@/components/ui/IconButton'
+import { BackPriority, useBackHandler } from '@/lib/backStack'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -29,6 +30,8 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   const { t } = useI18n()
+  // System back (Android button, browser back) does the same as the back arrow.
+  useBackHandler(Boolean(onBack), () => onBack?.(), BackPriority.page)
   return (
     <header className={cn('flex items-center justify-between gap-2 pt-2', className)}>
       <div className="flex min-w-0 items-center gap-3">

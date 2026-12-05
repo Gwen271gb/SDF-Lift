@@ -8,6 +8,7 @@ import { X, type LucideIcon } from 'lucide-react'
 import { Drawer } from 'vaul'
 import { AppDrawerPortal } from '@/components/layout/AppDrawerPortal'
 import { IconButton } from '@/components/ui/IconButton'
+import { BackPriority, useBackHandler } from '@/lib/backStack'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -53,6 +54,7 @@ export function Sheet({
   className,
   ...contentProps
 }: SheetProps) {
+  useBackHandler(open, () => onOpenChange(false), BackPriority.sheet)
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
       <AppDrawerPortal>

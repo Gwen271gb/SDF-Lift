@@ -25,7 +25,7 @@ export function switchUiVariant(variant: UiVariant): void {
   } catch {
     // Storage unavailable: switch for this visit only.
   }
-  window.location.assign(variant === 'classic' ? CLASSIC_PATH : MATERIAL_PATH)
+  window.location.replace(variant === 'classic' ? CLASSIC_PATH : MATERIAL_PATH)
 }
 
 /** Call before rendering: opens the remembered interface if it isn't this one. */
