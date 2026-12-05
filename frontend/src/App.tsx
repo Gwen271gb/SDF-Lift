@@ -1,6 +1,7 @@
 import { BackPriority, useBackHandler } from '@/lib/backStack'
 import { lazy, Suspense, useLayoutEffect, useState } from 'react'
-import { Toaster } from 'sonner'
+import { Toaster, toast } from 'sonner'
+import { openUpdateDownload, useAutoUpdateCheck } from '@/lib/appUpdate'
 import { FloatingNavBar } from '@/components/layout/FloatingNavBar'
 import { PhonePreviewShell } from '@/components/layout/PhonePreviewShell'
 import type { AppTabId } from '@/config/navigation'
@@ -52,6 +53,22 @@ function AppShell() {
     startActiveSession,
   } = useAppData()
   const { lang } = useI18n()
+
+  // Android app: new GitHub release -> one snackbar per version.
+  useAutoUpdateCheck((release) => {
+    toast(
+      lang === 'en'
+        ? `SDF Lift ${release.version} is available`
+        : `SDF Lift ${release.version} est disponible`,
+      {
+        duration: 10000,
+        action: {
+          label: lang === 'en' ? 'Install' : 'Installer',
+          onClick: () => openUpdateDownload(release),
+        },
+      },
+    )
+  })
 
   const [activeTab, setActiveTab] = useState<AppTabId>('home')
   const [profileSubView, setProfileSubView] = useState<ProfileSubView>('root')

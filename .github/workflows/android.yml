@@ -36,6 +36,8 @@ jobs:
       - name: Build web bundle and sync Capacitor
         working-directory: frontend
         run: |
+          # Version shown in the app (Settings > Updates) = release tag without the v.
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then export APP_VERSION="${GITHUB_REF_NAME#v}"; fi
           npm ci
           npm run build
           npx cap sync android

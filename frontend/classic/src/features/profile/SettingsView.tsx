@@ -66,6 +66,7 @@ import { SettingRow, SwitchRow } from '@/components/ui/SettingRow'
 import { SearchField } from '@/components/ui/SearchField'
 import { Chip } from '@/components/ui/Chip'
 import { SectionTitle } from '@/components/ui/SectionTitle'
+import { AppUpdateSection } from '@/features/profile/AppUpdateSection'
 
 export type SettingsSubPage =
   | 'root'
@@ -1383,6 +1384,8 @@ export function SettingsView({
           </div>
         </BentoBox>
       </section>
+
+      <AppUpdateSection />
     </div>
   )
 }

@@ -7,12 +7,14 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { appVersionDefine } from '../scripts/appVersion'
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url))
 
 export default defineConfig({
   root: here('.'),
   base: '/classic/',
+  define: appVersionDefine(),
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: { '@': here('./src') },
