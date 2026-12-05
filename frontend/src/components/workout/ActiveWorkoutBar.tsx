@@ -133,6 +133,7 @@ export function ActiveWorkoutBar({
                   ? t('Mettre en pause le repos', 'Pause rest timer')
                   : t('Lancer le repos', 'Start rest timer')
               }
+              data-haptic="toggle"
               onClick={toggleRestTimer}
             />
           </div>

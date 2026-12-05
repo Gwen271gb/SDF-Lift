@@ -44,6 +44,7 @@ export function FloatingNavBar({
                   aria-label={label}
                   title={label}
                   aria-current={isActive ? 'page' : undefined}
+                  data-haptic="select"
                   whileTap={{ scale: 0.9 }}
                   transition={springs.fastSpatial}
                   className={cn(
@@ -71,6 +72,7 @@ export function FloatingNavBar({
           <motion.button
             type="button"
             onClick={onOpenLauncher}
+            data-haptic="confirm"
             initial={false}
             style={{ borderRadius: 36 }}
             whileTap={{ borderRadius: radius(FabMedium.ContainerShape), scale: 0.96 }}

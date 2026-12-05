@@ -7,6 +7,7 @@ import '@/index.css'
 import { applyStoredTheme } from '@/theme'
 import { redirectToChosenUi } from '@/lib/uiVariant'
 import { installNativeBackButton } from '@/lib/backStack'
+import { installGlobalHaptics } from '@/lib/haptics'
 
 if (!Capacitor.isNativePlatform()) {
   registerSW({ immediate: true })
@@ -18,6 +19,7 @@ if (!redirectToChosenUi('material')) {
   applyStoredTheme()
 
   installNativeBackButton()
+  installGlobalHaptics()
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

@@ -198,6 +198,8 @@ export interface AppSettings {
   showEstimatedFinishTime: boolean
   largeActiveWorkoutBar: boolean
   secondaryMuscleWeight: 0 | 0.5 | 1
+  /** Short vibrations on taps (default on). */
+  hapticsEnabled?: boolean
   /** Seed color (#RRGGBB) the Material 3 palette is generated from. */
   themeSeedColor: string
   /** How colorful the generated palette is. */

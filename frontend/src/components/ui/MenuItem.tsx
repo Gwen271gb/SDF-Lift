@@ -24,6 +24,7 @@ export function MenuItem({
   return (
     <button
       type={type}
+      data-haptic={destructive ? 'warning' : undefined}
       className={cn(
         'state-layer flex min-h-14 w-full items-center gap-3.5 px-4 text-left text-body-large disabled:opacity-[0.38]',
         destructive ? 'bg-error-container/40 text-error' : 'text-on-surface',

@@ -165,6 +165,7 @@ export function RestTimerKeypadDrawer({
         <KeypadKey onClick={() => handleDigit('0')}>0</KeypadKey>
         <KeypadKey
           tone="primary"
+          haptic="confirm"
           onClick={handleConfirm}
           aria-label={t('Valider la durée', 'Confirm duration')}
         >
@@ -177,10 +178,12 @@ export function RestTimerKeypadDrawer({
 
 function KeypadKey({
   tone = 'neutral',
+  haptic,
   children,
   ...props
 }: {
   tone?: 'neutral' | 'secondary' | 'primary'
+  haptic?: 'confirm'
   children: ReactNode
   onClick: () => void
   'aria-label'?: string
@@ -191,6 +194,7 @@ function KeypadKey({
       type="button"
       {...shape}
       {...props}
+      data-haptic={haptic}
       className={cn(
         'state-layer flex h-16 items-center justify-center text-headline-small-emphasized tabular-nums',
         tone === 'primary'

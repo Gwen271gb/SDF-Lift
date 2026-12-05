@@ -1,3 +1,4 @@
+import { syncHapticsEnabled } from '@/lib/haptics'
 import {
   createContext,
   useCallback,
@@ -536,6 +537,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   syncOneRmFormula(state.settings.oneRmFormula)
   syncWeekStartsOn(state.settings.weekStartsOn)
   syncSecondaryMuscleWeight(state.settings.secondaryMuscleWeight)
+  syncHapticsEnabled(state.settings.hapticsEnabled)
   syncCatalogLanguage(state.settings.language ?? 'fr')
 
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { hapticAlarm } from '@/lib/haptics'
 import { getCatalogLanguage } from '@/data/exerciseCatalog'
 import type {
   LoggedWorkout,
@@ -395,13 +396,8 @@ export function playRestTimerBeep(
 }
 
 export function vibrateRestTimer(): void {
-  try {
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      navigator.vibrate([180, 90, 180])
-    }
-  } catch {
-    // Ignore si non supporté
-  }
+  // Native vibration in the app (navigator.vibrate is ignored by the WebView).
+  hapticAlarm()
 }
 
 function roundToIncrement(value: number, step = 2.5): number {

@@ -26,6 +26,7 @@ import {
   UserCheck,
   Volume2,
   X,
+  Vibrate,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BentoBox } from '@/components/ui/BentoBox'
@@ -1190,6 +1191,14 @@ export function SettingsView({
                 : 'Off'
             }
             onClick={() => setSubPage('overload')}
+          />
+
+          <SwitchRow
+            icon={Vibrate}
+            label={t('Retours haptiques', 'Haptic feedback')}
+            checked={settings.hapticsEnabled !== false}
+            ariaLabel={t('Vibrations légères quand on touche les boutons', 'Light vibrations when tapping buttons')}
+            onChange={(checked) => updateSettings({ hapticsEnabled: checked })}
           />
 
           <SwitchRow

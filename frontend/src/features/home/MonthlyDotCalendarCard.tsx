@@ -7,6 +7,7 @@ import {
   X,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import { haptic } from '@/lib/haptics'
 import { MaterialShape } from '@/components/ui/MaterialShape'
 import { WavyProgress } from '@/components/ui/WavyProgress'
 import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
@@ -50,9 +51,7 @@ function chunkWeeks(cells: MonthlyDotCell[]): MonthlyDotCell[][] {
 }
 
 function lightHaptic() {
-  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-    navigator.vibrate(6)
-  }
+  haptic('select')
 }
 
 /**

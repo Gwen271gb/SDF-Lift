@@ -470,6 +470,7 @@ export function ActiveWorkoutView({
                         toast.dismiss('set-completed-undo')
                       }
                     }}
+                    data-haptic={s.completed ? 'select' : 'success'}
                     aria-label={
                       s.completed ? t('Décocher la série', 'Uncheck set') : t('Valider la série', 'Complete set')
                     }
@@ -725,6 +726,7 @@ export function ActiveWorkoutView({
           )}
           <motion.button
             type="button"
+            data-haptic="success"
             onClick={handleFinish}
             whileTap={{ scale: 0.92, rotate: 30 }}
             transition={springs.fastSpatial}
