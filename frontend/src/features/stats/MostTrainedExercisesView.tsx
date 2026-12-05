@@ -1,6 +1,6 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ChevronDown, ChevronRight, Search, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Search, X } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
 import { BentoBox } from '@/components/ui/BentoBox'
@@ -17,6 +17,7 @@ import {
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { StatsPeriod } from '@/types/workout'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 type RankMode = 'sessionsCount' | 'setsCount' | 'volumeKg'
 
@@ -68,32 +69,22 @@ export function MostTrainedExercisesView({
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center justify-between gap-2 pt-2">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={t('Retour', 'Back')}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div>
-            <h1 className="text-[20px] font-bold tracking-tight text-white">
-              {t('Exercices les plus pratiqués', 'Most trained exercises')}
-            </h1>
-            <p className="text-xs text-zinc-500">
-              {getStatsPeriodLabel(period)} · {items.length} {t('exercices', 'exercises')}
-            </p>
-          </div>
-        </div>
-
-        <ChartPinButton
-          kind="most-trained-exercises"
-          title={t('Exercices les plus pratiqués', 'Most trained exercises')}
-          subtitle={t('Top exercices par fréquence et tonnage', 'Top exercises by frequency and tonnage')}
-        />
-      </header>
+      <PageHeader
+        title={t('Exercices les plus pratiqués', 'Most trained exercises')}
+        subtitle={
+          <>
+            {getStatsPeriodLabel(period)} · {items.length} {t('exercices', 'exercises')}
+          </>
+        }
+        onBack={onBack}
+        actions={
+          <ChartPinButton
+            kind="most-trained-exercises"
+            title={t('Exercices les plus pratiqués', 'Most trained exercises')}
+            subtitle={t('Top exercices par fréquence et tonnage', 'Top exercises by frequency and tonnage')}
+          />
+        }
+      />
 
       <div className="bento-surface flex items-center gap-2 rounded-full px-3.5 py-2.5">
         <Search className="h-4 w-4 text-zinc-400" />

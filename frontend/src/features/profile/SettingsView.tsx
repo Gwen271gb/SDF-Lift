@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import {
-  ArrowLeft,
   BarChart3,
   Calculator,
   Calendar,
@@ -29,8 +28,6 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Drawer } from 'vaul'
-import { AppDrawerPortal } from '@/components/layout/AppDrawerPortal'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch'
@@ -59,6 +56,8 @@ import {
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 export type SettingsSubPage =
   | 'root'
@@ -157,22 +156,12 @@ export function SettingsView({
   }
 
   const renderSubHeader = (title: string, subtitle: string) => (
-    <header className="flex items-center gap-3 pt-2">
-      <button
-        type="button"
-        onClick={() => setSubPage('root')}
-        aria-label={t('Retour aux paramètres', 'Back to settings')}
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
-      <div>
-        <h1 className="text-[21px] font-bold tracking-tight text-white">
-          {title}
-        </h1>
-        <p className="text-xs text-zinc-500">{subtitle}</p>
-      </div>
-    </header>
+    <PageHeader
+      title={title}
+      subtitle={subtitle}
+      onBack={() => setSubPage('root')}
+      backLabel={t('Retour aux paramètres', 'Back to settings')}
+    />
   )
 
   if (subPage === 'timer') {
@@ -492,71 +481,54 @@ export function SettingsView({
         />
 
         {/* Sélecteur d'exercice pour temps de repos personnalisé */}
-        <Drawer.Root
+        <Sheet
           open={exerciseRestPickerOpen}
           onOpenChange={setExerciseRestPickerOpen}
+          maxHeight="min(80dvh,calc(100% - 3.25rem))"
         >
-          <AppDrawerPortal>
-            <Drawer.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs" />
-            <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(80dvh,calc(100%-3.25rem))] max-w-md flex-col rounded-t-[28px] border-t border-white/10 bg-[#0d0d10] px-4 pt-3 pb-safe outline-none">
-              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-white/20" />
-              <div className="mb-3 flex items-center justify-between">
-                <Drawer.Title className="text-[17px] font-bold text-white">
-                  {t('Choisir un exercice', 'Choose an exercise')}
-                </Drawer.Title>
+          <SheetHeader
+            title={t('Choisir un exercice', 'Choose an exercise')}
+            description={t('Sélectionner un exercice pour lui attribuer un temps de repos spécifique', 'Select an exercise to give it a specific rest time')}
+          />
+
+          <div className="bento-surface mb-3 flex items-center gap-2 rounded-full px-3.5 py-2">
+            <Search className="h-4 w-4 text-zinc-400" />
+            <input
+              type="text"
+              value={exerciseRestSearch}
+              onChange={(e) => setExerciseRestSearch(e.target.value)}
+              placeholder={t('Rechercher un exercice…', 'Search an exercise…')}
+              className="w-full bg-transparent text-sm text-white outline-none"
+            />
+          </div>
+
+          <div className="no-scrollbar bento-surface flex-1 divide-y divide-white/[0.06] overflow-y-auto rounded-[20px]">
+            {filteredForRest.map((ex) => {
+              const existingSec = restMap[ex.id]
+              return (
                 <button
+                  key={ex.id}
                   type="button"
-                  onClick={() => setExerciseRestPickerOpen(false)}
-                  aria-label="Fermer"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400"
+                  onClick={() => {
+                    setExerciseRestPickerOpen(false)
+                    setTimerKeypadTarget({
+                      mode: 'exercise',
+                      exerciseId: ex.id,
+                      title: ex.name,
+                      seconds: existingSec ?? settings.defaultRestSeconds,
+                    })
+                  }}
+                  className="flex w-full items-center justify-between px-4 py-3 text-left text-xs text-white active:bg-white/[0.04]"
                 >
-                  <X className="h-4 w-4" />
+                  <span className="truncate font-medium">{ex.name}</span>
+                  <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums">
+                    {existingSec ? formatRestMMSS(existingSec) : t('+ Définir', '+ Set')}
+                  </span>
                 </button>
-              </div>
-              <Drawer.Description className="sr-only">
-                {t('Sélectionner un exercice pour lui attribuer un temps de repos spécifique', 'Select an exercise to give it a specific rest time')}
-              </Drawer.Description>
-
-              <div className="bento-surface mb-3 flex items-center gap-2 rounded-full px-3.5 py-2">
-                <Search className="h-4 w-4 text-zinc-400" />
-                <input
-                  type="text"
-                  value={exerciseRestSearch}
-                  onChange={(e) => setExerciseRestSearch(e.target.value)}
-                  placeholder={t('Rechercher un exercice…', 'Search an exercise…')}
-                  className="w-full bg-transparent text-sm text-white outline-none"
-                />
-              </div>
-
-              <div className="no-scrollbar bento-surface flex-1 divide-y divide-white/[0.06] overflow-y-auto rounded-[20px]">
-                {filteredForRest.map((ex) => {
-                  const existingSec = restMap[ex.id]
-                  return (
-                    <button
-                      key={ex.id}
-                      type="button"
-                      onClick={() => {
-                        setExerciseRestPickerOpen(false)
-                        setTimerKeypadTarget({
-                          mode: 'exercise',
-                          exerciseId: ex.id,
-                          title: ex.name,
-                          seconds: existingSec ?? settings.defaultRestSeconds,
-                        })
-                      }}
-                      className="flex w-full items-center justify-between px-4 py-3 text-left text-xs text-white active:bg-white/[0.04]"
-                    >
-                      <span className="truncate font-medium">{ex.name}</span>
-                      <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums">
-                        {existingSec ? formatRestMMSS(existingSec) : t('+ Définir', '+ Set')}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </Drawer.Content>
-          </AppDrawerPortal>
-        </Drawer.Root>
+              )
+            })}
+          </div>
+        </Sheet>
       </div>
     )
   }
@@ -1089,19 +1061,7 @@ export function SettingsView({
 
   return (
     <div className="space-y-5 pb-4">
-      <header className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('Retour', 'Back')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#16161a] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <h1 className="text-[22px] font-bold tracking-tight text-white">
-          {t('Paramètres', 'Settings')}
-        </h1>
-      </header>
+      <PageHeader title={t('Paramètres', 'Settings')} onBack={onBack} />
 
       {/* Section Général (Mon compte) */}
       <section className="space-y-2">

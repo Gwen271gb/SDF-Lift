@@ -1,11 +1,10 @@
 import { useI18n } from '@/lib/i18n'
 import { useEffect, useMemo, useState } from 'react'
-import { Disc, Minus, Plus, X } from 'lucide-react'
-import { Drawer } from 'vaul'
-import { AppDrawerPortal } from '@/components/layout/AppDrawerPortal'
+import { Disc, Minus, Plus } from 'lucide-react'
 import { BARBELL_OPTIONS, computeBarbellPlates } from '@/lib/workoutTools'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 
 const PLATE_COLORS: Record<number, string> = {
   25: '#ef4444',
@@ -209,44 +208,24 @@ export function PlateCalculatorDrawer({
 }: PlateCalculatorDrawerProps) {
   const { t } = useI18n()
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange}>
-      <AppDrawerPortal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs" />
-        <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-w-md flex-col rounded-t-[30px] border-t border-white/10 bg-[#0d0d10] px-4 pt-3 pb-safe outline-none">
-          <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-white/20" />
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Disc className="h-4 w-4 text-zinc-200" />
-              <Drawer.Title className="text-[17px] font-bold text-white">
-                {t('Calculateur de disques', 'Plate calculator')}
-              </Drawer.Title>
-            </div>
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              aria-label={t('Fermer', 'Close')}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <Drawer.Description className="sr-only">
-            {t(
-              'Calcul des disques par côté pour une charge cible',
-              'Plates-per-side calculation for a target weight',
-            )}
-          </Drawer.Description>
-          <div className="pb-4">
-            <PlateCalculatorPanel
-              initialWeightKg={initialWeightKg}
-              onApplyWeight={(w) => {
-                onApplyWeight?.(w)
-                onOpenChange(false)
-              }}
-            />
-          </div>
-        </Drawer.Content>
-      </AppDrawerPortal>
-    </Drawer.Root>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetHeader
+        icon={Disc}
+        title={t('Calculateur de disques', 'Plate calculator')}
+        description={t(
+        'Calcul des disques par côté pour une charge cible',
+        'Plates-per-side calculation for a target weight',
+        )}
+      />
+      <div className="pb-4">
+        <PlateCalculatorPanel
+          initialWeightKg={initialWeightKg}
+          onApplyWeight={(w) => {
+            onApplyWeight?.(w)
+            onOpenChange(false)
+          }}
+        />
+      </div>
+    </Sheet>
   )
 }

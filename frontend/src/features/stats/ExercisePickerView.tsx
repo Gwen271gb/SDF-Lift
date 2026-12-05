@@ -10,6 +10,7 @@ import { useI18n } from '@/lib/i18n'
 import { computeMostTrainedExercises } from '@/lib/statsEngine'
 import { useAppData } from '@/store/AppDataContext'
 import type { ExerciseDefinition } from '@/types/workout'
+import { IconButton } from '@/components/ui/IconButton'
 
 type PickerTab = 'most-used' | 'all'
 
@@ -55,14 +56,7 @@ export function ExercisePickerView({
     <div className="space-y-4">
       {/* Header fidèle à pasted-image-14-17-17 */}
       <header className="flex items-center gap-2.5 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('Retour', 'Back')}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
+        <IconButton icon={ArrowLeft} label={t('Retour', 'Back')} onClick={onBack} />
 
         <div className="bento-surface flex flex-1 items-center gap-2 rounded-full px-3.5 py-2.5">
           <Search className="h-4 w-4 shrink-0 text-zinc-400" />

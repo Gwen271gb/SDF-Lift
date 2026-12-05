@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, ChevronDown, RefreshCw, UsersRound, WifiOff } from 'lucide-react'
+import { ChevronDown, RefreshCw, UsersRound, WifiOff } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { AuthDrawer } from '@/features/auth/AuthDrawer'
 import { getExerciseById } from '@/data/exerciseCatalog'
@@ -14,6 +14,8 @@ import { useI18n } from '@/lib/i18n'
 import { formatAgo } from '@/lib/sync'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import { IconButton } from '@/components/ui/IconButton'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 const PAGE = 20
 
@@ -169,30 +171,21 @@ export function FriendsView({ onBack }: FriendsViewProps) {
 
   return (
     <div className="space-y-4 pb-4">
-      <header className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('Retour', 'Back')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#16161a] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <h1 className="min-w-0 flex-1 truncate text-[21px] font-bold tracking-tight text-white">
-          {t('Amis', 'Friends')}
-        </h1>
-        {canUse && (
-          <button
-            type="button"
-            onClick={() => void load()}
-            disabled={loading}
-            aria-label={t('Actualiser', 'Refresh')}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#16161a] text-white active:scale-95 disabled:opacity-40"
-          >
-            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-          </button>
-        )}
-      </header>
+      <PageHeader
+        title={t('Amis', 'Friends')}
+        onBack={onBack}
+        actions={
+          canUse && (
+            <IconButton
+              icon={RefreshCw}
+              label={t('Actualiser', 'Refresh')}
+              onClick={() => void load()}
+              disabled={loading}
+              iconClassName={cn('h-4 w-4', loading && 'animate-spin')}
+            />
+          )
+        }
+      />
 
       {!canUse ? (
         <BentoBox span={2} className="space-y-3 p-5 text-center">

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import {
-  ArrowLeft,
   ArrowUpDown,
   ChevronDown,
   Search,
@@ -16,6 +15,7 @@ import { useI18n } from '@/lib/i18n'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, WorkoutColorToken } from '@/types/workout'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 interface ColorBreakdownPopup {
   title: string
@@ -357,30 +357,20 @@ export function TrainingLogView({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <header className="flex items-center justify-between gap-2 pt-2">
-        <div className="flex items-center gap-3">
+      <PageHeader
+        title={t('Journal', 'Training Log')}
+        onBack={onBack}
+        actions={
           <button
             type="button"
-            onClick={onBack}
-            aria-label={t('Retour', 'Back')}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white transition-transform active:scale-95"
+            onClick={cycleSort}
+            className="bento-surface flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-200 active:scale-95"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowUpDown className="h-3.5 w-3.5 text-zinc-400" />
+            <span>{currentSortLabel}</span>
           </button>
-          <h1 className="text-[21px] font-bold tracking-tight text-white">
-            {t('Journal', 'Training Log')}
-          </h1>
-        </div>
-
-        <button
-          type="button"
-          onClick={cycleSort}
-          className="bento-surface flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-200 active:scale-95"
-        >
-          <ArrowUpDown className="h-3.5 w-3.5 text-zinc-400" />
-          <span>{currentSortLabel}</span>
-        </button>
-      </header>
+        }
+      />
 
       {/* Barre de recherche */}
       <div className="bento-surface flex items-center gap-2.5 rounded-full px-4 py-2.5">

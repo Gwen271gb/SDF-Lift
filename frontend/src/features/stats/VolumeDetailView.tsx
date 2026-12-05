@@ -1,6 +1,6 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ChevronDown, HelpCircle, X } from 'lucide-react'
+import { ChevronDown, HelpCircle, X } from 'lucide-react'
 import { BentoTrendChart } from '@/components/charts/BentoTrendChart'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
 import { BentoBox } from '@/components/ui/BentoBox'
@@ -13,6 +13,8 @@ import {
 import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { StatsPeriod } from '@/types/workout'
+import { IconButton } from '@/components/ui/IconButton'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 interface VolumeDetailViewProps {
   initialPeriod: StatsPeriod
@@ -68,40 +70,28 @@ export function VolumeDetailView({
   return (
     <div className="space-y-4">
       {/* Header fidèle à pasted-image-14-18-43 */}
-      <header className="flex items-center justify-between gap-2 pt-2">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={t('Retour', 'Back')}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div>
-            <h1 className="text-[20px] font-bold tracking-tight text-white">
-              Volume
-            </h1>
-            <p className="text-xs text-zinc-500">{t('Charge totale soulevée (kg)', 'Total weight lifted (kg)')}</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShowHelp((v) => !v)}
-            aria-label={t('Aide sur le graphique', 'Chart help')}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-black/40 text-zinc-400 hover:text-white"
-          >
-            <HelpCircle className="h-4 w-4" />
-          </button>
-          <ChartPinButton
-            kind="volume-trend"
-            title={t('Volume en kg (tendance datée)', 'Volume in kg (dated trend)')}
-            subtitle={t('Points réels et courbe lissée', 'Data points and smoothed curve')}
-          />
-        </div>
-      </header>
+      <PageHeader
+        title="Volume"
+        subtitle={t('Charge totale soulevée (kg)', 'Total weight lifted (kg)')}
+        onBack={onBack}
+        actions={
+          <>
+            <IconButton
+              icon={HelpCircle}
+              label={t('Aide sur le graphique', 'Chart help')}
+              variant="subtle"
+              size="sm"
+              className="hover:text-white"
+              onClick={() => setShowHelp((v) => !v)}
+            />
+            <ChartPinButton
+              kind="volume-trend"
+              title={t('Volume en kg (tendance datée)', 'Volume in kg (dated trend)')}
+              subtitle={t('Points réels et courbe lissée', 'Data points and smoothed curve')}
+            />
+          </>
+        }
+      />
 
       <div className="flex justify-end">
         <button

@@ -7,10 +7,7 @@ import {
   Plus,
   RotateCcw,
   SlidersHorizontal,
-  X,
 } from 'lucide-react'
-import { Drawer } from 'vaul'
-import { AppDrawerPortal } from '@/components/layout/AppDrawerPortal'
 import { SortableList } from '@/components/ui/SortableList'
 import { MonthlyDotCalendarCard } from '@/features/home/MonthlyDotCalendarCard'
 import { OverviewCard } from '@/features/home/OverviewCard'
@@ -20,6 +17,7 @@ import { DEFAULT_HOME_WIDGETS, useAppData } from '@/store/AppDataContext'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { HomeWidgetConfig, LoggedWorkout } from '@/types/workout'
+import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 
 interface HomeViewProps {
   onOpenLogbook: () => void
@@ -239,99 +237,85 @@ export function HomeView({
         </div>
       )}
 
-      <Drawer.Root open={customizeOpen} onOpenChange={setCustomizeOpen}>
-        <AppDrawerPortal>
-          <Drawer.Overlay className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm" />
-          <Drawer.Content className="fixed inset-x-0 bottom-0 z-[75] mx-auto max-h-[min(85dvh,calc(100%-3.25rem))] max-w-[430px] rounded-t-[28px] border-t border-white/[0.1] bg-[#121215] px-4 pb-8 pt-3 text-white outline-none">
-            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-white/20" />
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <Drawer.Title className="text-[17px] font-bold">
-                  {t("Widgets de l'accueil", 'Home widgets')}
-                </Drawer.Title>
-                <p className="text-xs text-zinc-500">
-                  {t(
-                    'Glisse les poignées pour réordonner ou masque un bloc',
-                    'Drag handles to reorder or toggle visibility',
+      <Sheet
+        open={customizeOpen}
+        onOpenChange={setCustomizeOpen}
+        maxHeight="min(85dvh,calc(100% - 3.25rem))"
+        elevated
+      >
+        <SheetHeader
+          title={t("Widgets de l'accueil", 'Home widgets')}
+          description={t(
+            'Glisse les poignées pour réordonner ou masque un bloc',
+            'Drag handles to reorder or toggle visibility',
+          )}
+          showDescription
+        />
+
+        <SortableList
+          items={orderedWidgets}
+          onReorder={handleReorder}
+          className="space-y-2"
+          renderItem={(w, _idx, dragHandle, isDragging) => (
+            <div
+              className={cn(
+                'flex items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-black/45 px-3 py-2.5',
+                isDragging && 'ring-1 ring-white/30',
+              )}
+            >
+              <div className="flex items-center gap-2.5">
+                {dragHandle}
+                <span
+                  className={cn(
+                    'text-[13px] font-medium',
+                    w.visible ? 'text-white' : 'text-zinc-500 line-through',
                   )}
-                </p>
+                >
+                  {getWidgetLabel(w)}
+                </span>
               </div>
               <button
                 type="button"
-                onClick={() => setCustomizeOpen(false)}
-                aria-label={t('Fermer', 'Close')}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400"
+                onClick={() => toggleWidget(w.id)}
+                aria-label={
+                  w.visible ? t('Masquer', 'Hide') : t('Afficher', 'Show')
+                }
+                className={cn(
+                  'flex h-8 w-8 items-center justify-center rounded-xl transition-colors',
+                  w.visible
+                    ? 'bg-emerald-500/15 text-emerald-400'
+                    : 'bg-white/[0.05] text-zinc-500',
+                )}
               >
-                <X className="h-4 w-4" />
+                {w.visible ? (
+                  <Eye className="h-4 w-4" />
+                ) : (
+                  <EyeOff className="h-4 w-4" />
+                )}
               </button>
             </div>
+          )}
+        />
 
-            <SortableList
-              items={orderedWidgets}
-              onReorder={handleReorder}
-              className="space-y-2"
-              renderItem={(w, _idx, dragHandle, isDragging) => (
-                <div
-                  className={cn(
-                    'flex items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-black/45 px-3 py-2.5',
-                    isDragging && 'ring-1 ring-white/30',
-                  )}
-                >
-                  <div className="flex items-center gap-2.5">
-                    {dragHandle}
-                    <span
-                      className={cn(
-                        'text-[13px] font-medium',
-                        w.visible ? 'text-white' : 'text-zinc-500 line-through',
-                      )}
-                    >
-                      {getWidgetLabel(w)}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleWidget(w.id)}
-                    aria-label={
-                      w.visible ? t('Masquer', 'Hide') : t('Afficher', 'Show')
-                    }
-                    className={cn(
-                      'flex h-8 w-8 items-center justify-center rounded-xl transition-colors',
-                      w.visible
-                        ? 'bg-emerald-500/15 text-emerald-400'
-                        : 'bg-white/[0.05] text-zinc-500',
-                    )}
-                  >
-                    {w.visible ? (
-                      <Eye className="h-4 w-4" />
-                    ) : (
-                      <EyeOff className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              )}
-            />
-
-            <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                onClick={() => saveWidgets(DEFAULT_HOME_WIDGETS)}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.04] py-2.5 text-xs font-semibold text-zinc-300"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                {t('Ordre par défaut', 'Default order')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCustomizeOpen(false)}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-2.5 text-xs font-semibold text-black"
-              >
-                <Check className="h-3.5 w-3.5" />
-                {t('Valider', 'Done')}
-              </button>
-            </div>
-          </Drawer.Content>
-        </AppDrawerPortal>
-      </Drawer.Root>
+        <div className="mt-4 flex gap-2">
+          <button
+            type="button"
+            onClick={() => saveWidgets(DEFAULT_HOME_WIDGETS)}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.04] py-2.5 text-xs font-semibold text-zinc-300"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            {t('Ordre par défaut', 'Default order')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setCustomizeOpen(false)}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-2.5 text-xs font-semibold text-black"
+          >
+            <Check className="h-3.5 w-3.5" />
+            {t('Valider', 'Done')}
+          </button>
+        </div>
+      </Sheet>
     </div>
   )
 }

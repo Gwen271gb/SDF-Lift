@@ -1,8 +1,6 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Plus, Search, TrendingUp, X } from 'lucide-react'
-import { Drawer } from 'vaul'
-import { AppDrawerPortal } from '@/components/layout/AppDrawerPortal'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
 import { BentoLineChart } from '@/components/charts/BentoLineChart'
 import { BentoRepMaxLadder } from '@/components/charts/BentoRepMaxLadder'
@@ -30,6 +28,7 @@ import {
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { PinnedGraphConfig, PinnedGraphKind, StatsPeriod } from '@/types/workout'
+import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 
 interface MyGraphsViewProps {
   period: StatsPeriod
@@ -525,174 +524,158 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
         />
       )}
 
-      <Drawer.Root open={pickerOpen} onOpenChange={setPickerOpen}>
-        <AppDrawerPortal>
-          <Drawer.Overlay className="fixed inset-0 z-40 bg-black/80 backdrop-blur-xs" />
-          <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(86dvh,calc(100%-3.25rem))] max-w-md flex-col rounded-t-[30px] border-t border-white/10 bg-[#0d0d10] outline-none">
-            <div className="shrink-0 pt-3 pb-2">
-              <div className="mx-auto h-1.5 w-11 rounded-full bg-white/20" />
-            </div>
+      <Sheet
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        maxHeight="min(86dvh,calc(100% - 3.25rem))"
+        flush
+      >
+        <SheetHeader
+          title={t('Mes graphiques favoris', 'My favorite graphs')}
+          description={t('Active ou retire les cartes de ton tableau de bord perso', 'Add or remove cards on your personal dashboard')}
+          showDescription
+        />
 
-            <div className="flex items-center justify-between border-b border-white/[0.06] px-4 pb-3">
-              <div>
-                <Drawer.Title className="text-[17px] font-bold text-white">
-                  {t('Mes graphiques favoris', 'My favorite graphs')}
-                </Drawer.Title>
-                <Drawer.Description className="text-xs text-zinc-500">
-                  {t('Active ou retire les cartes de ton tableau de bord perso', 'Add or remove cards on your personal dashboard')}
-                </Drawer.Description>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPickerOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        <div className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-4 py-4">
+          <section className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+              {t('Graphiques globaux', 'Global graphs')}
+            </p>
+            {GLOBAL_GRAPH_CATALOG.map((item) => {
+              const pinned = isGraphPinned(item.kind)
+              return (
+                <button
+                  key={item.kind}
+                  type="button"
+                  onClick={() =>
+                    togglePinGraph({
+                      kind: item.kind,
+                      title: isEn ? item.titleEn : item.title,
+                      subtitle: isEn ? item.subtitleEn : item.subtitle,
+                    })
+                  }
+                  className={cn(
+                    'flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left',
+                    pinned
+                      ? 'border-amber-400/35 bg-amber-400/10'
+                      : 'border-white/[0.06] bg-black/40',
+                  )}
+                >
+                  <div>
+                    <p className="text-[13px] font-semibold text-white">
+                      {isEn ? item.titleEn : item.title}
+                    </p>
+                    <p className="text-[11px] text-zinc-500">
+                      {isEn ? item.subtitleEn : item.subtitle}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      'rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                      pinned
+                        ? 'bg-amber-300 text-black'
+                        : 'bg-white/[0.08] text-zinc-300',
+                    )}
+                  >
+                    {pinned ? t('Épinglé', 'Pinned') : t('Ajouter', 'Add')}
+                  </span>
+                </button>
+              )
+            })}
+          </section>
 
-            <div className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-4 py-4">
-              <section className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                  {t('Graphiques globaux', 'Global graphs')}
-                </p>
-                {GLOBAL_GRAPH_CATALOG.map((item) => {
-                  const pinned = isGraphPinned(item.kind)
-                  return (
-                    <button
-                      key={item.kind}
-                      type="button"
-                      onClick={() =>
-                        togglePinGraph({
-                          kind: item.kind,
-                          title: isEn ? item.titleEn : item.title,
-                          subtitle: isEn ? item.subtitleEn : item.subtitle,
-                        })
-                      }
-                      className={cn(
-                        'flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left',
-                        pinned
-                          ? 'border-amber-400/35 bg-amber-400/10'
-                          : 'border-white/[0.06] bg-black/40',
-                      )}
-                    >
-                      <div>
-                        <p className="text-[13px] font-semibold text-white">
-                          {isEn ? item.titleEn : item.title}
-                        </p>
-                        <p className="text-[11px] text-zinc-500">
-                          {isEn ? item.subtitleEn : item.subtitle}
-                        </p>
-                      </div>
-                      <span
-                        className={cn(
-                          'rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                          pinned
-                            ? 'bg-amber-300 text-black'
-                            : 'bg-white/[0.08] text-zinc-300',
-                        )}
-                      >
-                        {pinned ? t('Épinglé', 'Pinned') : t('Ajouter', 'Add')}
-                      </span>
-                    </button>
-                  )
-                })}
-              </section>
-
-              <section className="space-y-2.5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                  {t('Par exercice', 'By exercise')}
-                </p>
-                <div className="flex gap-1.5">
-                  {[
-                    { id: 'exercise-1rm', label: t('1RM Estimé', 'Estimated 1RM') },
-                    { id: 'exercise-volume', label: 'Volume' },
-                    { id: 'exercise-rep-max', label: 'Rep Maxes' },
-                  ].map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedExKind(
-                          tab.id as
-                            | 'exercise-1rm'
-                            | 'exercise-volume'
-                            | 'exercise-rep-max',
-                        )
-                      }
-                      className={cn(
-                        'rounded-full border px-3 py-1 text-[11px] font-medium',
-                        selectedExKind === tab.id
-                          ? 'border-white bg-white text-black'
-                          : 'border-white/[0.08] bg-black/40 text-zinc-400',
-                      )}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="bento-surface flex items-center gap-2 rounded-full px-3 py-2">
-                  <Search className="h-3.5 w-3.5 text-zinc-400" />
-                  <input
-                    type="text"
-                    value={exSearch}
-                    onChange={(e) => setExSearch(e.target.value)}
-                    placeholder={t('Filtrer un exercice…', 'Filter an exercise…')}
-                    className="w-full bg-transparent text-xs text-white outline-none"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  {filteredExercises.map((ex) => {
-                    const def = getExerciseById(ex.id)!
-                    const pinned = isGraphPinned(selectedExKind, def.id)
-                    const labelSuffix = exerciseKindSuffix(selectedExKind)
-
-                    return (
-                      <button
-                        key={def.id}
-                        type="button"
-                        onClick={() =>
-                          togglePinGraph({
-                            kind: selectedExKind,
-                            exerciseId: def.id,
-                            title: `${def.name} · ${labelSuffix}`,
-                            subtitle: t(
-                              `Suivi ${labelSuffix.toLowerCase()} sur la durée`,
-                              `${labelSuffix} tracking over time`,
-                            ),
-                          })
-                        }
-                        className={cn(
-                          'flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left',
-                          pinned
-                            ? 'border-amber-400/35 bg-amber-400/10'
-                            : 'border-white/[0.06] bg-black/40',
-                        )}
-                      >
-                        <span className="text-[13px] font-medium text-white">
-                          {def.name}
-                        </span>
-                        <span
-                          className={cn(
-                            'rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                            pinned
-                              ? 'bg-amber-300 text-black'
-                              : 'bg-white/[0.08] text-zinc-300',
-                          )}
-                        >
-                          {pinned ? t('Épinglé', 'Pinned') : t('Ajouter', 'Add')}
-                        </span>
-                      </button>
+          <section className="space-y-2.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+              {t('Par exercice', 'By exercise')}
+            </p>
+            <div className="flex gap-1.5">
+              {[
+                { id: 'exercise-1rm', label: t('1RM Estimé', 'Estimated 1RM') },
+                { id: 'exercise-volume', label: 'Volume' },
+                { id: 'exercise-rep-max', label: 'Rep Maxes' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() =>
+                    setSelectedExKind(
+                      tab.id as
+                        | 'exercise-1rm'
+                        | 'exercise-volume'
+                        | 'exercise-rep-max',
                     )
-                  })}
-                </div>
-              </section>
+                  }
+                  className={cn(
+                    'rounded-full border px-3 py-1 text-[11px] font-medium',
+                    selectedExKind === tab.id
+                      ? 'border-white bg-white text-black'
+                      : 'border-white/[0.08] bg-black/40 text-zinc-400',
+                  )}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
-          </Drawer.Content>
-        </AppDrawerPortal>
-      </Drawer.Root>
+
+            <div className="bento-surface flex items-center gap-2 rounded-full px-3 py-2">
+              <Search className="h-3.5 w-3.5 text-zinc-400" />
+              <input
+                type="text"
+                value={exSearch}
+                onChange={(e) => setExSearch(e.target.value)}
+                placeholder={t('Filtrer un exercice…', 'Filter an exercise…')}
+                className="w-full bg-transparent text-xs text-white outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              {filteredExercises.map((ex) => {
+                const def = getExerciseById(ex.id)!
+                const pinned = isGraphPinned(selectedExKind, def.id)
+                const labelSuffix = exerciseKindSuffix(selectedExKind)
+
+                return (
+                  <button
+                    key={def.id}
+                    type="button"
+                    onClick={() =>
+                      togglePinGraph({
+                        kind: selectedExKind,
+                        exerciseId: def.id,
+                        title: `${def.name} · ${labelSuffix}`,
+                        subtitle: t(
+                          `Suivi ${labelSuffix.toLowerCase()} sur la durée`,
+                          `${labelSuffix} tracking over time`,
+                        ),
+                      })
+                    }
+                    className={cn(
+                      'flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left',
+                      pinned
+                        ? 'border-amber-400/35 bg-amber-400/10'
+                        : 'border-white/[0.06] bg-black/40',
+                    )}
+                  >
+                    <span className="text-[13px] font-medium text-white">
+                      {def.name}
+                    </span>
+                    <span
+                      className={cn(
+                        'rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                        pinned
+                          ? 'bg-amber-300 text-black'
+                          : 'bg-white/[0.08] text-zinc-300',
+                      )}
+                    >
+                      {pinned ? t('Épinglé', 'Pinned') : t('Ajouter', 'Add')}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        </div>
+      </Sheet>
     </div>
   )
 }

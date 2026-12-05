@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ChevronRight, Search, Trophy, X } from 'lucide-react'
+import { ChevronRight, Search, Trophy, X } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
 import {
   getAllExercises,
@@ -8,6 +8,7 @@ import {
 import { useI18n } from '@/lib/i18n'
 import { computeExerciseStats } from '@/lib/statsEngine'
 import { useAppData } from '@/store/AppDataContext'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 interface My1RMsViewProps {
   onBack: () => void
@@ -47,26 +48,17 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('Retour', 'Back')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-[21px] font-bold tracking-tight text-white">
-            {t('Mes 1RM', 'My 1RMs')}
-          </h1>
-          <p className="text-xs text-zinc-500">
+      <PageHeader
+        title={t('Mes 1RM', 'My 1RMs')}
+        subtitle={
+          <>
             {t('Formule :', 'Formula:')}{' '}
             {settings.oneRmFormula === 'brzycki' ? 'Brzycki' : 'Epley'} ·{' '}
             {t('référence manuelle éditable', 'editable manual override')}
-          </p>
-        </div>
-      </header>
+          </>
+        }
+        onBack={onBack}
+      />
 
       <div className="bento-surface flex items-center gap-2 rounded-full px-3.5 py-2.5">
         <Search className="h-4 w-4 text-zinc-400" />

@@ -25,8 +25,6 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Drawer } from 'vaul'
-import { AppDrawerPortal } from '@/components/layout/AppDrawerPortal'
 import { PlateCalculatorDrawer } from '@/components/tools/PlateCalculatorDrawer'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
@@ -56,6 +54,7 @@ import { toDateTimeInputValue, toLocalIso } from '@/lib/clock'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { ActiveExerciseDraft, SetType } from '@/types/workout'
+import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 
 function formatHHMMSS(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec))
@@ -1525,194 +1524,163 @@ export function ActiveWorkoutView({
       )}
 
       {/* Tiroir Réglages rapides de la séance */}
-      <Drawer.Root open={workoutConfigOpen} onOpenChange={setWorkoutConfigOpen}>
-        <AppDrawerPortal>
-          <Drawer.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs" />
-          <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-w-md flex-col rounded-t-[30px] border-t border-white/10 bg-[#0d0d10] px-4 pt-3 pb-safe outline-none">
-            <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-white/20" />
-            <div className="mb-3 flex items-center justify-between">
-              <Drawer.Title className="text-[17px] font-bold text-white">
-                {t('Réglages de la séance', 'Workout settings')}
-              </Drawer.Title>
-              <button
-                type="button"
-                onClick={() => setWorkoutConfigOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <Drawer.Description className="sr-only">
-              {t('Paramètres de la séance en cours', 'Settings for the current workout')}
-            </Drawer.Description>
+      <Sheet open={workoutConfigOpen} onOpenChange={setWorkoutConfigOpen}>
+        <SheetHeader
+          title={t('Réglages de la séance', 'Workout settings')}
+          description={t('Paramètres de la séance en cours', 'Settings for the current workout')}
+        />
 
-            <div className="space-y-4 pb-6 text-xs">
-              <label className="block space-y-1">
-                <span className="text-zinc-400">{t('Nom de la séance', 'Workout name')}</span>
-                <input
-                  type="text"
-                  value={activeSession.title}
-                  onChange={(e) =>
-                    updateActiveSessionMeta({ title: e.target.value })
-                  }
-                  className="w-full rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-2.5 text-sm font-semibold text-white outline-none"
-                />
-              </label>
+        <div className="space-y-4 pb-6 text-xs">
+          <label className="block space-y-1">
+            <span className="text-zinc-400">{t('Nom de la séance', 'Workout name')}</span>
+            <input
+              type="text"
+              value={activeSession.title}
+              onChange={(e) =>
+                updateActiveSessionMeta({ title: e.target.value })
+              }
+              className="w-full rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-2.5 text-sm font-semibold text-white outline-none"
+            />
+          </label>
 
-              <div className="space-y-1.5">
-                <span className="text-zinc-400">{t('Couleur attribuée au workout', 'Workout color')}</span>
-                <div className="grid grid-cols-8 gap-2">
-                  {WORKOUT_COLORS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => updateActiveSessionMeta({ colorId: c.id })}
-                      aria-label={getWorkoutColor(c.id).defaultTag}
-                      className={cn(
-                        'flex h-8 w-full items-center justify-center rounded-lg border',
-                        activeSession.colorId === c.id
-                          ? 'scale-105 border-white ring-2 ring-white/25'
-                          : 'border-white/10 opacity-75',
-                      )}
-                      style={{ backgroundColor: c.hex }}
-                    >
-                      {activeSession.colorId === c.id && (
-                        <Check className="h-3.5 w-3.5 text-black" strokeWidth={3} />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <label className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-2.5">
-                <span className="text-zinc-300">{t("Date d'enregistrement", 'Log date')}</span>
-                <input
-                  type="date"
-                  value={
-                    dateOverride || activeSession.startedAtIso.slice(0, 10)
-                  }
-                  onChange={(e) => setDateOverride(e.target.value)}
-                  className="bg-transparent font-semibold text-white outline-none"
-                />
-              </label>
-
-              <div className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-2.5">
-                <span className="text-zinc-300">
-                  {t("Afficher RIR en en-tête d'exercice", 'Show RIR in exercise header')}
-                </span>
-                <ToggleSwitch
-                  checked={settings.showRirInExerciseHeader}
-                  ariaLabel={t("Afficher RIR en en-tête d'exercice", 'Show RIR in exercise header')}
-                  onChange={(checked) =>
-                    updateSettings({ showRirInExerciseHeader: checked })
-                  }
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const createdTpl = saveActiveSessionAsTemplate()
-                  if (createdTpl) {
-                    toast.success(
-                      t(
-                        `Modèle « ${createdTpl.name} » enregistré dans Mes workouts`,
-                        `Template "${createdTpl.name}" saved to My workouts`,
-                      ),
-                    )
-                    setWorkoutConfigOpen(false)
-                  } else {
-                    toast.error(t('Ajoute au moins un exercice pour créer un modèle', 'Add at least one exercise to create a template'))
-                  }
-                }}
-                className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/15 py-3 text-xs font-semibold text-emerald-300 active:scale-[0.98]"
-              >
-                <BookmarkPlus className="h-3.5 w-3.5" />
-                {t('Enregistrer ce workout comme modèle', 'Save this workout as a template')}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setWorkoutConfigOpen(false)
-                  setActiveSessionOpen(false)
-                  onOpenGlobalSettings()
-                }}
-                className="flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] py-3 text-xs font-semibold text-white"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                {t('Ouvrir les paramètres globaux', 'Open global settings')}
-              </button>
-            </div>
-          </Drawer.Content>
-        </AppDrawerPortal>
-      </Drawer.Root>
-
-      {/* Sélecteur d'exercice (Ajout / Remplacement) */}
-      <Drawer.Root
-        open={pickerState.open}
-        onOpenChange={(open) => setPickerState({ open })}
-      >
-        <AppDrawerPortal>
-          <Drawer.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs" />
-          <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(82dvh,calc(100%-3.25rem))] max-w-md flex-col rounded-t-[30px] border-t border-white/10 bg-[#0d0d10] px-4 pt-3 pb-safe outline-none">
-            <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-white/20" />
-            <div className="mb-3 flex items-center justify-between">
-              <Drawer.Title className="text-[17px] font-bold text-white">
-                {pickerState.replacingExerciseId
-                  ? t('Remplacer par…', 'Replace with…')
-                  : t('Ajouter un exercice', 'Add an exercise')}
-              </Drawer.Title>
-              <button
-                type="button"
-                onClick={() => setPickerState({ open: false })}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <Drawer.Description className="sr-only">
-              {t('Rechercher un exercice du catalogue', 'Search the exercise catalog')}
-            </Drawer.Description>
-
-            <div className="bento-surface mb-3 flex items-center gap-2 rounded-full px-3.5 py-2">
-              <Search className="h-4 w-4 text-zinc-400" />
-              <input
-                type="text"
-                value={exSearch}
-                onChange={(e) => setExSearch(e.target.value)}
-                placeholder={t('Rechercher…', 'Search…')}
-                className="w-full bg-transparent text-sm text-white outline-none"
-                autoFocus
-              />
-            </div>
-
-            <div className="no-scrollbar flex-1 space-y-1.5 overflow-y-auto pb-4">
-              {filteredCatalog.map((ex) => (
+          <div className="space-y-1.5">
+            <span className="text-zinc-400">{t('Couleur attribuée au workout', 'Workout color')}</span>
+            <div className="grid grid-cols-8 gap-2">
+              {WORKOUT_COLORS.map((c) => (
                 <button
-                  key={ex.id}
+                  key={c.id}
                   type="button"
-                  onClick={() => {
-                    if (pickerState.replacingExerciseId) {
-                      replaceActiveExercise(
-                        pickerState.replacingExerciseId,
-                        ex.id,
-                      )
-                    } else {
-                      addExerciseToActiveSession(ex.id)
-                    }
-                    setPickerState({ open: false })
-                  }}
-                  className="flex w-full items-center justify-between rounded-2xl border border-white/[0.06] bg-black/40 px-3.5 py-2.5 text-left text-xs text-white hover:bg-white/[0.06]"
+                  onClick={() => updateActiveSessionMeta({ colorId: c.id })}
+                  aria-label={getWorkoutColor(c.id).defaultTag}
+                  className={cn(
+                    'flex h-8 w-full items-center justify-center rounded-lg border',
+                    activeSession.colorId === c.id
+                      ? 'scale-105 border-white ring-2 ring-white/25'
+                      : 'border-white/10 opacity-75',
+                  )}
+                  style={{ backgroundColor: c.hex }}
                 >
-                  <span>{ex.name}</span>
-                  <Plus className="h-4 w-4 text-zinc-400" />
+                  {activeSession.colorId === c.id && (
+                    <Check className="h-3.5 w-3.5 text-black" strokeWidth={3} />
+                  )}
                 </button>
               ))}
             </div>
-          </Drawer.Content>
-        </AppDrawerPortal>
-      </Drawer.Root>
+          </div>
+
+          <label className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-2.5">
+            <span className="text-zinc-300">{t("Date d'enregistrement", 'Log date')}</span>
+            <input
+              type="date"
+              value={
+                dateOverride || activeSession.startedAtIso.slice(0, 10)
+              }
+              onChange={(e) => setDateOverride(e.target.value)}
+              className="bg-transparent font-semibold text-white outline-none"
+            />
+          </label>
+
+          <div className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-2.5">
+            <span className="text-zinc-300">
+              {t("Afficher RIR en en-tête d'exercice", 'Show RIR in exercise header')}
+            </span>
+            <ToggleSwitch
+              checked={settings.showRirInExerciseHeader}
+              ariaLabel={t("Afficher RIR en en-tête d'exercice", 'Show RIR in exercise header')}
+              onChange={(checked) =>
+                updateSettings({ showRirInExerciseHeader: checked })
+              }
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const createdTpl = saveActiveSessionAsTemplate()
+              if (createdTpl) {
+                toast.success(
+                  t(
+                    `Modèle « ${createdTpl.name} » enregistré dans Mes workouts`,
+                    `Template "${createdTpl.name}" saved to My workouts`,
+                  ),
+                )
+                setWorkoutConfigOpen(false)
+              } else {
+                toast.error(t('Ajoute au moins un exercice pour créer un modèle', 'Add at least one exercise to create a template'))
+              }
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/15 py-3 text-xs font-semibold text-emerald-300 active:scale-[0.98]"
+          >
+            <BookmarkPlus className="h-3.5 w-3.5" />
+            {t('Enregistrer ce workout comme modèle', 'Save this workout as a template')}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setWorkoutConfigOpen(false)
+              setActiveSessionOpen(false)
+              onOpenGlobalSettings()
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] py-3 text-xs font-semibold text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            {t('Ouvrir les paramètres globaux', 'Open global settings')}
+          </button>
+        </div>
+      </Sheet>
+
+      {/* Sélecteur d'exercice (Ajout / Remplacement) */}
+      <Sheet
+        open={pickerState.open}
+        onOpenChange={(open) => setPickerState({ open })}
+        maxHeight="min(82dvh,calc(100% - 3.25rem))"
+      >
+        <SheetHeader
+          title={
+            pickerState.replacingExerciseId
+              ? t('Remplacer par…', 'Replace with…')
+              : t('Ajouter un exercice', 'Add an exercise')
+          }
+          description={t('Rechercher un exercice du catalogue', 'Search the exercise catalog')}
+        />
+
+        <div className="bento-surface mb-3 flex items-center gap-2 rounded-full px-3.5 py-2">
+          <Search className="h-4 w-4 text-zinc-400" />
+          <input
+            type="text"
+            value={exSearch}
+            onChange={(e) => setExSearch(e.target.value)}
+            placeholder={t('Rechercher…', 'Search…')}
+            className="w-full bg-transparent text-sm text-white outline-none"
+            autoFocus
+          />
+        </div>
+
+        <div className="no-scrollbar flex-1 space-y-1.5 overflow-y-auto pb-4">
+          {filteredCatalog.map((ex) => (
+            <button
+              key={ex.id}
+              type="button"
+              onClick={() => {
+                if (pickerState.replacingExerciseId) {
+                  replaceActiveExercise(
+                    pickerState.replacingExerciseId,
+                    ex.id,
+                  )
+                } else {
+                  addExerciseToActiveSession(ex.id)
+                }
+                setPickerState({ open: false })
+              }}
+              className="flex w-full items-center justify-between rounded-2xl border border-white/[0.06] bg-black/40 px-3.5 py-2.5 text-left text-xs text-white hover:bg-white/[0.06]"
+            >
+              <span>{ex.name}</span>
+              <Plus className="h-4 w-4 text-zinc-400" />
+            </button>
+          ))}
+        </div>
+      </Sheet>
 
       {/* Calculateur de disques branché sur la série */}
       {plateCalcTarget && (

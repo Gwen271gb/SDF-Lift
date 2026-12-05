@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
   ArrowDownAZ,
-  ArrowLeft,
   Copy,
   Dumbbell,
   HelpCircle,
@@ -17,8 +16,6 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Drawer } from 'vaul'
-import { AppDrawerPortal } from '@/components/layout/AppDrawerPortal'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import {
@@ -44,6 +41,9 @@ import type {
   ExerciseDefinition,
   MovementPattern,
 } from '@/types/workout'
+import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { IconButton } from '@/components/ui/IconButton'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 interface MyExercisesViewProps {
   onBack: () => void
@@ -313,39 +313,26 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
   return (
     <div className="space-y-3.5 pb-4">
       {/* Header épuré */}
-      <header className="flex items-center justify-between pt-2">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={t('Retour', 'Back')}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#16161a] text-white active:scale-95"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div>
-            <h1 className="text-[21px] font-bold tracking-tight text-white">
-              {t('Mes exercices', 'My Exercises')}
-            </h1>
-            <p className="text-xs text-zinc-500 tabular-nums">
-              {list.length}{' '}
-              {t(
-                `exercice${list.length > 1 ? 's' : ''}`,
-                `exercise${list.length > 1 ? 's' : ''}`,
-              )}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => openCreate()}
-          aria-label={t('Créer un exercice', 'Create an exercise')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.1] bg-[#16161a] text-white active:scale-90"
-        >
-          <Plus className="h-5 w-5" />
-        </button>
-      </header>
+      <PageHeader
+        title={t('Mes exercices', 'My Exercises')}
+        subtitle={
+          <span className="tabular-nums">
+            {list.length}{' '}
+            {t(
+              `exercice${list.length > 1 ? 's' : ''}`,
+              `exercise${list.length > 1 ? 's' : ''}`,
+            )}
+          </span>
+        }
+        onBack={onBack}
+        actions={
+          <IconButton
+            icon={Plus}
+            label={t('Créer un exercice', 'Create an exercise')}
+            onClick={() => openCreate()}
+          />
+        }
+      />
 
       {/* Barre recherche + silhouette anatomique + filtres + tri AZ/123 */}
       <div className="flex items-center gap-1.5">
@@ -737,162 +724,145 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
       )}
 
       {/* Tiroir Création / Édition Exercice */}
-      <Drawer.Root open={editorOpen} onOpenChange={setEditorOpen}>
-        <AppDrawerPortal>
-          <Drawer.Overlay className="fixed inset-0 z-40 bg-black/80 backdrop-blur-xs" />
-          <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(92dvh,calc(100%-3.25rem))] max-w-md flex-col rounded-t-[30px] border-t border-white/10 bg-[#0d0d10] px-4 pt-3 pb-safe outline-none">
-            <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-white/20" />
-            <div className="mb-3 flex items-center justify-between">
-              <Drawer.Title className="text-[18px] font-bold text-white">
-                {editing ? t("Modifier l'exercice", 'Edit exercise') : t('Nouvel exercice', 'New exercise')}
-              </Drawer.Title>
-              <button
-                type="button"
-                onClick={() => setEditorOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <Drawer.Description className="sr-only">
-              {t('Définir nom, catégorie et muscles sollicités', 'Set name, category and muscles worked')}
-            </Drawer.Description>
+      <Sheet open={editorOpen} onOpenChange={setEditorOpen} maxHeight="min(92dvh,calc(100% - 3.25rem))">
+        <SheetHeader
+          title={editing ? t("Modifier l'exercice", 'Edit exercise') : t('Nouvel exercice', 'New exercise')}
+          description={t('Définir nom, catégorie et muscles sollicités', 'Set name, category and muscles worked')}
+        />
 
-            <div className="no-scrollbar flex-1 space-y-4 overflow-y-auto pb-4 text-xs">
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t('Nom (ex: Belt Squat, Pendulum Squat…)', 'Name (e.g. Belt Squat, Pendulum Squat…)')}
-                className="w-full rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-3 text-sm font-semibold text-white outline-none"
+        <div className="no-scrollbar flex-1 space-y-4 overflow-y-auto pb-4 text-xs">
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t('Nom (ex: Belt Squat, Pendulum Squat…)', 'Name (e.g. Belt Squat, Pendulum Squat…)')}
+            className="w-full rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-3 text-sm font-semibold text-white outline-none"
+          />
+
+          <div className="space-y-1.5">
+            <p className="font-semibold text-zinc-400">{t('Équipement', 'Equipment')}</p>
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c.value}
+                  type="button"
+                  onClick={() => setCategory(c.value)}
+                  className={cn(
+                    'shrink-0 rounded-full border px-3 py-1.5 font-medium',
+                    category === c.value
+                      ? 'border-white bg-white text-black'
+                      : 'border-white/[0.08] bg-black/40 text-zinc-300',
+                  )}
+                >
+                  {isEn ? c.labelEn : c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="font-semibold text-zinc-400">{t('Mouvement', 'Movement')}</p>
+            <div className="grid grid-cols-4 gap-1.5">
+              {PATTERNS.map((p) => (
+                <button
+                  key={p.value}
+                  type="button"
+                  onClick={() => setPattern(p.value)}
+                  className={cn(
+                    'rounded-full border py-1.5 font-medium',
+                    pattern === p.value
+                      ? 'border-white bg-white text-black'
+                      : 'border-white/[0.08] bg-black/40 text-zinc-300',
+                  )}
+                >
+                  {isEn ? p.labelEn : p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <SegmentedControl
+              layoutId="custom-ex-muscle-role"
+              value={muscleRoleTab}
+              onChange={setMuscleRoleTab}
+              options={[
+                {
+                  value: 'primary',
+                  label: t(`Principaux (${primaryMuscles.length})`, `Primary (${primaryMuscles.length})`),
+                },
+                {
+                  value: 'secondary',
+                  label: t(`Secondaires (${secondaryMuscles.length})`, `Secondary (${secondaryMuscles.length})`),
+                },
+              ]}
+            />
+
+            <div className="grid grid-cols-2 items-center gap-2 rounded-[20px] border border-white/[0.05] bg-[#1c1c20] px-3 py-3">
+              <StrengthLogBodySvg
+                side="front"
+                getMuscleFill={(m) =>
+                  primaryMuscles.includes(m)
+                    ? '#df423a'
+                    : secondaryMuscles.includes(m)
+                      ? '#f2b8b5'
+                      : '#9ca2ae'
+                }
+                selectedMuscle={null}
+                onSelectMuscle={toggleMuscle}
+                className="mx-auto w-[75%]"
               />
-
-              <div className="space-y-1.5">
-                <p className="font-semibold text-zinc-400">{t('Équipement', 'Equipment')}</p>
-                <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
-                  {CATEGORIES.map((c) => (
-                    <button
-                      key={c.value}
-                      type="button"
-                      onClick={() => setCategory(c.value)}
-                      className={cn(
-                        'shrink-0 rounded-full border px-3 py-1.5 font-medium',
-                        category === c.value
-                          ? 'border-white bg-white text-black'
-                          : 'border-white/[0.08] bg-black/40 text-zinc-300',
-                      )}
-                    >
-                      {isEn ? c.labelEn : c.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="font-semibold text-zinc-400">{t('Mouvement', 'Movement')}</p>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {PATTERNS.map((p) => (
-                    <button
-                      key={p.value}
-                      type="button"
-                      onClick={() => setPattern(p.value)}
-                      className={cn(
-                        'rounded-full border py-1.5 font-medium',
-                        pattern === p.value
-                          ? 'border-white bg-white text-black'
-                          : 'border-white/[0.08] bg-black/40 text-zinc-300',
-                      )}
-                    >
-                      {isEn ? p.labelEn : p.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2.5">
-                <SegmentedControl
-                  layoutId="custom-ex-muscle-role"
-                  value={muscleRoleTab}
-                  onChange={setMuscleRoleTab}
-                  options={[
-                    {
-                      value: 'primary',
-                      label: t(`Principaux (${primaryMuscles.length})`, `Primary (${primaryMuscles.length})`),
-                    },
-                    {
-                      value: 'secondary',
-                      label: t(`Secondaires (${secondaryMuscles.length})`, `Secondary (${secondaryMuscles.length})`),
-                    },
-                  ]}
-                />
-
-                <div className="grid grid-cols-2 items-center gap-2 rounded-[20px] border border-white/[0.05] bg-[#1c1c20] px-3 py-3">
-                  <StrengthLogBodySvg
-                    side="front"
-                    getMuscleFill={(m) =>
-                      primaryMuscles.includes(m)
-                        ? '#df423a'
-                        : secondaryMuscles.includes(m)
-                          ? '#f2b8b5'
-                          : '#9ca2ae'
-                    }
-                    selectedMuscle={null}
-                    onSelectMuscle={toggleMuscle}
-                    className="mx-auto w-[75%]"
-                  />
-                  <StrengthLogBodySvg
-                    side="back"
-                    getMuscleFill={(m) =>
-                      primaryMuscles.includes(m)
-                        ? '#df423a'
-                        : secondaryMuscles.includes(m)
-                          ? '#f2b8b5'
-                          : '#9ca2ae'
-                    }
-                    selectedMuscle={null}
-                    onSelectMuscle={toggleMuscle}
-                    className="mx-auto w-[75%]"
-                  />
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {ALL_MUSCLES.map((m) => {
-                    const isPrimary = primaryMuscles.includes(m)
-                    const isSecondary = secondaryMuscles.includes(m)
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => toggleMuscle(m)}
-                        className={cn(
-                          'rounded-full border px-2.5 py-1 text-[11px] font-medium',
-                          isPrimary
-                            ? 'border-[#df423a] bg-[#df423a]/25 text-[#fca5a5]'
-                            : isSecondary
-                              ? 'border-[#f2b8b5]/50 bg-[#f2b8b5]/15 text-zinc-200'
-                              : 'border-white/[0.08] bg-black/40 text-zinc-400',
-                        )}
-                      >
-                        {getMuscleLabel(m, lang)}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
+              <StrengthLogBodySvg
+                side="back"
+                getMuscleFill={(m) =>
+                  primaryMuscles.includes(m)
+                    ? '#df423a'
+                    : secondaryMuscles.includes(m)
+                      ? '#f2b8b5'
+                      : '#9ca2ae'
+                }
+                selectedMuscle={null}
+                onSelectMuscle={toggleMuscle}
+                className="mx-auto w-[75%]"
+              />
             </div>
 
-            <div className="pt-2 pb-4">
-              <button
-                type="button"
-                onClick={handleSave}
-                className="flex h-12 w-full items-center justify-center rounded-full bg-white text-sm font-semibold text-black"
-              >
-                {editing ? t('Enregistrer', 'Save') : t("Créer l'exercice", 'Create exercise')}
-              </button>
+            <div className="flex flex-wrap gap-1.5">
+              {ALL_MUSCLES.map((m) => {
+                const isPrimary = primaryMuscles.includes(m)
+                const isSecondary = secondaryMuscles.includes(m)
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => toggleMuscle(m)}
+                    className={cn(
+                      'rounded-full border px-2.5 py-1 text-[11px] font-medium',
+                      isPrimary
+                        ? 'border-[#df423a] bg-[#df423a]/25 text-[#fca5a5]'
+                        : isSecondary
+                          ? 'border-[#f2b8b5]/50 bg-[#f2b8b5]/15 text-zinc-200'
+                          : 'border-white/[0.08] bg-black/40 text-zinc-400',
+                    )}
+                  >
+                    {getMuscleLabel(m, lang)}
+                  </button>
+                )
+              })}
             </div>
-          </Drawer.Content>
-        </AppDrawerPortal>
-      </Drawer.Root>
+          </div>
+        </div>
+
+        <div className="pt-2 pb-4">
+          <button
+            type="button"
+            onClick={handleSave}
+            className="flex h-12 w-full items-center justify-center rounded-full bg-white text-sm font-semibold text-black"
+          >
+            {editing ? t('Enregistrer', 'Save') : t("Créer l'exercice", 'Create exercise')}
+          </button>
+        </div>
+      </Sheet>
     </div>
   )
 }

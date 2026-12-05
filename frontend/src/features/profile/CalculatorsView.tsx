@@ -1,6 +1,5 @@
 import { useMemo, useState, type ElementType } from 'react'
 import {
-  ArrowLeft,
   Award,
   BarChart3,
   ChevronRight,
@@ -25,6 +24,7 @@ import {
   computeWarmupRamp,
 } from '@/lib/workoutTools'
 import { useAppData } from '@/store/AppDataContext'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 interface CalculatorsViewProps {
   onBack: () => void
@@ -251,30 +251,17 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
 
   return (
     <div className="space-y-4 pb-4">
-      <header className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={() => (page === 'hub' ? onBack() : setPage('hub'))}
-          aria-label={t('Retour', 'Back')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#16161a] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div className="min-w-0">
-          <h1 className="truncate text-[21px] font-bold tracking-tight text-white">
-            {currentMeta
-              ? isEn
-                ? currentMeta.labelEn
-                : currentMeta.label
-              : t('Calculateurs', 'Calculators')}
-          </h1>
-          {currentMeta && (
-            <p className="truncate text-xs text-zinc-500">
-              {isEn ? currentMeta.subtitleEn : currentMeta.subtitle}
-            </p>
-          )}
-        </div>
-      </header>
+      <PageHeader
+        title={
+          currentMeta
+            ? isEn
+              ? currentMeta.labelEn
+              : currentMeta.label
+            : t('Calculateurs', 'Calculators')
+        }
+        subtitle={currentMeta && (isEn ? currentMeta.subtitleEn : currentMeta.subtitle)}
+        onBack={() => (page === 'hub' ? onBack() : setPage('hub'))}
+      />
 
       {/* Hub épuré façon StrengthLog (04-calculateurs-hub.png) */}
       {page === 'hub' && (

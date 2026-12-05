@@ -1,9 +1,7 @@
 import { useI18n } from '@/lib/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Download, Share2, Sparkles, X } from 'lucide-react'
+import { Download, Share2, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
-import { Drawer } from 'vaul'
-import { AppDrawerPortal } from '@/components/layout/AppDrawerPortal'
 import { getWorkoutColor } from '@/data/workoutColors'
 import {
   computeMuscleBreakdown,
@@ -14,6 +12,7 @@ import {
 import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout } from '@/types/workout'
+import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 
 interface ShareWorkoutCardDrawerProps {
   open: boolean
@@ -233,63 +232,43 @@ export function ShareWorkoutCardDrawer({
   }
 
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange}>
-      <AppDrawerPortal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs" />
-        <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(90dvh,calc(100%-3.25rem))] max-w-md flex-col rounded-t-[30px] border-t border-white/10 bg-[#0d0d10] px-4 pt-3 pb-safe outline-none">
-          <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-white/20" />
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-zinc-200" />
-              <Drawer.Title className="text-[17px] font-bold text-white">
-                {t('Partager le résumé', 'Share summary')}
-              </Drawer.Title>
-            </div>
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              aria-label={t('Fermer', 'Close')}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <Drawer.Description className="sr-only">
-            {t('Aperçu de la carte PNG de séance à partager', 'Preview of the workout PNG card to share')}
-          </Drawer.Description>
+    <Sheet open={open} onOpenChange={onOpenChange} maxHeight="min(90dvh,calc(100% - 3.25rem))">
+      <SheetHeader
+        icon={Sparkles}
+        title={t('Partager le résumé', 'Share summary')}
+        description={t('Aperçu de la carte PNG de séance à partager', 'Preview of the workout PNG card to share')}
+      />
 
-          <canvas ref={canvasRef} className="hidden" />
+      <canvas ref={canvasRef} className="hidden" />
 
-          <div className="no-scrollbar flex-1 overflow-y-auto pb-4">
-            {previewUrl && (
-              <img
-                src={previewUrl}
-                alt={t('Aperçu carte de séance', 'Workout card preview')}
-                className="mx-auto w-full max-w-[300px] rounded-[24px] border border-white/10 shadow-2xl"
-              />
-            )}
-          </div>
+      <div className="no-scrollbar flex-1 overflow-y-auto pb-4">
+        {previewUrl && (
+          <img
+            src={previewUrl}
+            alt={t('Aperçu carte de séance', 'Workout card preview')}
+            className="mx-auto w-full max-w-[300px] rounded-[24px] border border-white/10 shadow-2xl"
+          />
+        )}
+      </div>
 
-          <div className="grid grid-cols-2 gap-2.5 pt-2 pb-4">
-            <button
-              type="button"
-              onClick={handleDownload}
-              className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] text-sm font-semibold text-white active:scale-95"
-            >
-              <Download className="h-4 w-4" />
-              PNG
-            </button>
-            <button
-              type="button"
-              onClick={handleNativeShare}
-              className="flex h-12 items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-black active:scale-95"
-            >
-              <Share2 className="h-4 w-4" />
-              {t('Partager', 'Share')}
-            </button>
-          </div>
-        </Drawer.Content>
-      </AppDrawerPortal>
-    </Drawer.Root>
+      <div className="grid grid-cols-2 gap-2.5 pt-2 pb-4">
+        <button
+          type="button"
+          onClick={handleDownload}
+          className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] text-sm font-semibold text-white active:scale-95"
+        >
+          <Download className="h-4 w-4" />
+          PNG
+        </button>
+        <button
+          type="button"
+          onClick={handleNativeShare}
+          className="flex h-12 items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-black active:scale-95"
+        >
+          <Share2 className="h-4 w-4" />
+          {t('Partager', 'Share')}
+        </button>
+      </div>
+    </Sheet>
   )
 }

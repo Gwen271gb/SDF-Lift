@@ -1,6 +1,6 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo, useState } from 'react'
-import { AlertCircle, ArrowLeft, ChevronDown } from 'lucide-react'
+import { AlertCircle, ChevronDown } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
@@ -15,6 +15,7 @@ import {
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { StatsPeriod } from '@/types/workout'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 interface MuscleGroupsStatsViewProps {
   period: StatsPeriod
@@ -77,24 +78,16 @@ export function MuscleGroupsStatsView({
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('Retour aux statistiques', 'Back to stats')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-[21px] font-bold tracking-tight text-white">
-            {t('Groupes musculaires', 'Muscle groups')}
-          </h1>
-          <p className="text-xs text-zinc-500">
+      <PageHeader
+        title={t('Groupes musculaires', 'Muscle groups')}
+        subtitle={
+          <>
             {getStatsPeriodLabel(period)} · {t('Volume & équilibre', 'Volume & balance')}
-          </p>
-        </div>
-      </header>
+          </>
+        }
+        onBack={onBack}
+        backLabel={t('Retour aux statistiques', 'Back to stats')}
+      />
 
       <MuscleHeatmapCard initialScope="week" showPin />
 

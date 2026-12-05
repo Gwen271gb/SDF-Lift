@@ -1,6 +1,6 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo, useState } from 'react'
-import { ArrowLeft, Award, Trophy } from 'lucide-react'
+import { Award, Trophy } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import {
@@ -13,6 +13,7 @@ import {
 } from '@/lib/statsEngine'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 type ReportMode = 'month' | 'year'
 
@@ -98,28 +99,20 @@ export function TrainingReportView({ onBack }: TrainingReportViewProps) {
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('Retour aux statistiques', 'Back to stats')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-[21px] font-bold tracking-tight text-white">
-            {mode === 'month'
-              ? t('Rapport mensuel', 'Monthly report')
-              : t('Rapport annuel', 'Yearly report')}
-          </h1>
-          <p className="text-xs text-zinc-500">
-            {mode === 'month'
-              ? t('Comparatif vs mois précédent & temps forts', 'Comparison vs previous month & highlights')
-              : t('Comparatif vs année précédente & temps forts', 'Comparison vs previous year & highlights')}
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title={
+          mode === 'month'
+            ? t('Rapport mensuel', 'Monthly report')
+            : t('Rapport annuel', 'Yearly report')
+        }
+        subtitle={
+          mode === 'month'
+            ? t('Comparatif vs mois précédent & temps forts', 'Comparison vs previous month & highlights')
+            : t('Comparatif vs année précédente & temps forts', 'Comparison vs previous year & highlights')
+        }
+        onBack={onBack}
+        backLabel={t('Retour aux statistiques', 'Back to stats')}
+      />
 
       <SegmentedControl
         options={[

@@ -1,6 +1,5 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
 import { BentoLineChart } from '@/components/charts/BentoLineChart'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
@@ -18,6 +17,7 @@ import {
 import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { StatsPeriod } from '@/types/workout'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 interface AllTrainingViewProps {
   period: StatsPeriod
@@ -82,24 +82,12 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('Retour aux statistiques', 'Back to stats')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-[21px] font-bold tracking-tight text-white">
-            {t('Tout mon historique', 'All my training')}
-          </h1>
-          <p className="text-xs text-zinc-500">
-            {t('Tendances hebdomadaires, régularité & types de séances', 'Weekly trends, consistency & workout types')}
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title={t('Tout mon historique', 'All my training')}
+        subtitle={t('Tendances hebdomadaires, régularité & types de séances', 'Weekly trends, consistency & workout types')}
+        onBack={onBack}
+        backLabel={t('Retour aux statistiques', 'Back to stats')}
+      />
 
       <BentoBox span={2} className="space-y-3 p-4">
         <div className="flex items-start justify-between gap-2">

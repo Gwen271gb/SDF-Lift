@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import {
-  ArrowLeft,
   Check,
   Clock,
   Flame,
@@ -32,6 +31,8 @@ import {
 import { formatFrenchNumber, cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, WorkoutColorToken } from '@/types/workout'
+import { IconButton } from '@/components/ui/IconButton'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 interface WorkoutDetailViewProps {
   workout: LoggedWorkout
@@ -132,55 +133,43 @@ export function WorkoutDetailView({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <header className="flex items-center justify-between gap-2 pt-2">
-        <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={t('Retour au journal', 'Back to log')}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div className="min-w-0">
-            <h1 className="truncate text-[19px] font-bold tracking-tight text-white">
-              {liveWorkout.title}
-            </h1>
-            <p className="text-xs text-zinc-500">{formattedDate}</p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShareOpen(true)}
-            aria-label={t('Partager la séance', 'Share workout')}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-zinc-300 hover:text-white active:scale-95"
-          >
-            <Share2 className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setEditingColor((v) => !v)}
-            aria-label={t(`Couleur : ${colorMeta.defaultTag}`, `Color: ${colorMeta.defaultTag}`)}
-            title={t(`Couleur : ${colorMeta.defaultTag}`, `Color: ${colorMeta.defaultTag}`)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#16161a] active:scale-95"
-          >
-            <span
-              className="h-3.5 w-3.5 rounded-full"
-              style={{ backgroundColor: colorMeta.hex }}
+      <PageHeader
+        title={liveWorkout.title}
+        subtitle={formattedDate}
+        size="sm"
+        onBack={onBack}
+        backLabel={t('Retour au journal', 'Back to log')}
+        actions={
+          <>
+            <IconButton
+              icon={Share2}
+              label={t('Partager la séance', 'Share workout')}
+              size="md"
+              className="text-zinc-300 hover:text-white"
+              onClick={() => setShareOpen(true)}
             />
-          </button>
-          <button
-            type="button"
-            onClick={handleDelete}
-            aria-label={t('Supprimer la séance', 'Delete workout')}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-zinc-400 hover:text-rose-400 active:scale-95"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-      </header>
+            <button
+              type="button"
+              onClick={() => setEditingColor((v) => !v)}
+              aria-label={t(`Couleur : ${colorMeta.defaultTag}`, `Color: ${colorMeta.defaultTag}`)}
+              title={t(`Couleur : ${colorMeta.defaultTag}`, `Color: ${colorMeta.defaultTag}`)}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] active:scale-95"
+            >
+              <span
+                className="h-3.5 w-3.5 rounded-full"
+                style={{ backgroundColor: colorMeta.hex }}
+              />
+            </button>
+            <IconButton
+              icon={Trash2}
+              label={t('Supprimer la séance', 'Delete workout')}
+              size="md"
+              className="text-zinc-400 hover:text-rose-400"
+              onClick={handleDelete}
+            />
+          </>
+        }
+      />
 
       {/* Sélecteur rapide de couleur */}
       {editingColor && (

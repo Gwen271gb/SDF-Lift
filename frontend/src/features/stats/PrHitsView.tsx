@@ -1,11 +1,12 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo, useState } from 'react'
-import { ArrowLeft, Search, Sparkles, X } from 'lucide-react'
+import { Search, Sparkles, X } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { getWorkoutColorHex } from '@/data/workoutColors'
 import { computeAllPrHits } from '@/lib/statsEngine'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 interface PrHitsViewProps {
   onBack: () => void
@@ -43,24 +44,11 @@ export function PrHitsView({ onBack, onSelectExercise }: PrHitsViewProps) {
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('Retour', 'Back')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-[21px] font-bold tracking-tight text-white">
-            PR Hits
-          </h1>
-          <p className="text-xs text-zinc-500">
-            {t('Répertoire chronologique de tous tes records personnels', 'Chronological list of all your personal records')}
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title="PR Hits"
+        subtitle={t('Répertoire chronologique de tous tes records personnels', 'Chronological list of all your personal records')}
+        onBack={onBack}
+      />
 
       <div className="bento-surface flex items-center gap-2 rounded-full px-3.5 py-2.5">
         <Search className="h-4 w-4 text-zinc-400" />

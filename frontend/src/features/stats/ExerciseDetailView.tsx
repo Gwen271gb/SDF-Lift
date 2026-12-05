@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, LineChart, Trophy } from 'lucide-react'
+import { LineChart, Trophy } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
 import { BentoLineChart } from '@/components/charts/BentoLineChart'
 import {
@@ -29,6 +29,7 @@ import {
 } from '@/lib/statsEngine'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 export type ExerciseDetailTab = 'about' | 'records' | 'stats' | 'history'
 type RecordMode = 'weight' | 'reps'
@@ -91,28 +92,19 @@ export function ExerciseDetailView({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <header className="flex items-center justify-between gap-2 pt-2">
-        <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={t('Retour', 'Back')}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <h1 className="truncate text-[19px] font-bold tracking-tight text-white">
-            {def.name}
-          </h1>
-        </div>
-
-        <ChartPinButton
-          kind="exercise-1rm"
-          exerciseId={def.id}
-          title={`${def.name} · ${t('1RM estimé', 'Estimated 1RM')}`}
-          subtitle={t('Progression du 1RM estimé (Epley)', 'Estimated 1RM progression (Epley)')}
-        />
-      </header>
+      <PageHeader
+        title={def.name}
+        size="sm"
+        onBack={onBack}
+        actions={
+          <ChartPinButton
+            kind="exercise-1rm"
+            exerciseId={def.id}
+            title={`${def.name} · ${t('1RM estimé', 'Estimated 1RM')}`}
+            subtitle={t('Progression du 1RM estimé (Epley)', 'Estimated 1RM progression (Epley)')}
+          />
+        }
+      />
 
       {/* Onglets horizontaux fidèles à pasted-image-14-17-19 */}
       <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
