@@ -85,6 +85,7 @@ import { SearchField } from '@/components/ui/SearchField'
 import { Chip } from '@/components/ui/Chip'
 import { SectionTitle } from '@/components/ui/SectionTitle'
 import { AppUpdateSection } from '@/features/profile/AppUpdateSection'
+import { HapticDiagnosticsPanel } from '@/features/profile/HapticDiagnosticsPanel'
 
 export type SettingsSubPage =
   | 'root'
@@ -1117,7 +1118,7 @@ export function SettingsView({
               size="sm"
               icon={Vibrate}
               data-haptic="none"
-              onClick={() => previewHaptic(strength, duration)}
+              onClick={() => previewHaptic(strength, duration, 'success')}
             >
               {t('Tester', 'Test')}
             </Button>
@@ -1154,6 +1155,8 @@ export function SettingsView({
             )}
           </p>
         </section>
+
+        <HapticDiagnosticsPanel />
       </div>
     )
   }
