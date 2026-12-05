@@ -362,8 +362,8 @@ export function MuscleHeatmapCard({
                     className={cn(
                       'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums',
                       ex.role === 'primary'
-                        ? 'bg-error/20 text-error'
-                        : 'bg-on-surface/[0.06] text-on-surface-variant',
+                        ? 'bg-primary-container text-on-primary-container'
+                        : 'bg-surface-container-highest text-on-surface-variant',
                     )}
                   >
                     {ex.role === 'primary' ? t('Princ.', 'Prim.') : 'Sec.'} · {ex.sets} {t('s.', 'sets')}
@@ -379,40 +379,38 @@ export function MuscleHeatmapCard({
         </div>
       )}
 
-      <div className="space-y-2 border-t border-outline-variant/50 pt-3">
-        <div className="flex items-center justify-between text-label-small">
-          <span className="font-medium text-on-surface-variant">{t('Répartition', 'Split')}</span>
-          <div className="flex items-center gap-3 text-on-surface-variant tabular-nums">
-            <span>
-              {t('Haut', 'Upper')} <strong className="text-on-surface">{balance.upperPct}%</strong>
-            </span>
-            <span>
-              {t('Bas', 'Lower')} <strong className="text-on-surface">{balance.lowerPct}%</strong>
-            </span>
-            <span>
-              {t('Tronc', 'Core')} <strong className="text-on-surface">{balance.corePct}%</strong>
-            </span>
-          </div>
+      {/* Upper / lower / core split: segmented pill bar in theme colors */}
+      <div className="space-y-3 rounded-[24px] bg-surface-container-high p-4">
+        <p className="text-title-medium-emphasized text-on-surface">{t('Répartition', 'Split')}</p>
+        <div className="flex h-4 w-full gap-[3px]">
+          {[
+            { pct: balance.upperPct, cls: 'bg-primary' },
+            { pct: balance.lowerPct, cls: 'bg-tertiary' },
+            { pct: balance.corePct, cls: 'bg-secondary' },
+          ]
+            .filter((seg) => seg.pct > 0)
+            .map((seg) => (
+              <div
+                key={seg.cls}
+                className={cn('h-full rounded-full transition-all duration-300', seg.cls)}
+                style={{ flexGrow: seg.pct, flexBasis: 0 }}
+              />
+            ))}
         </div>
-        <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-on-surface/[0.08]">
-          {balance.upperPct > 0 && (
-            <div
-              className="h-full bg-error transition-all duration-300"
-              style={{ width: `${balance.upperPct}%` }}
-            />
-          )}
-          {balance.lowerPct > 0 && (
-            <div
-              className="h-full bg-error transition-all duration-300"
-              style={{ width: `${balance.lowerPct}%` }}
-            />
-          )}
-          {balance.corePct > 0 && (
-            <div
-              className="h-full bg-error transition-all duration-300"
-              style={{ width: `${balance.corePct}%` }}
-            />
-          )}
+        <div className="grid grid-cols-3 gap-2 tabular-nums">
+          {[
+            { label: t('Haut', 'Upper'), pct: balance.upperPct, dot: 'bg-primary' },
+            { label: t('Bas', 'Lower'), pct: balance.lowerPct, dot: 'bg-tertiary' },
+            { label: t('Tronc', 'Core'), pct: balance.corePct, dot: 'bg-secondary' },
+          ].map((item) => (
+            <div key={item.dot}>
+              <span className="flex items-center gap-1.5 text-label-large text-on-surface-variant">
+                <span className={cn('h-2.5 w-2.5 rounded-full', item.dot)} />
+                {item.label}
+              </span>
+              <span className="text-headline-small-emphasized text-on-surface">{item.pct}%</span>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -427,14 +425,14 @@ export function MuscleHeatmapCard({
               type="button"
               onClick={() => handleToggleMuscle(entry.muscle)}
               className={cn(
-                'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-label-small font-medium transition-colors',
+                'state-layer flex h-9 items-center gap-2 rounded-full px-3.5 text-label-large transition-colors',
                 isSelected
-                  ? 'border-outline bg-on-surface/15 text-on-surface'
-                  : 'border-outline-variant/50 bg-surface-container-lowest/40 text-on-surface-variant hover:border-outline',
+                  ? 'bg-secondary-container text-on-secondary-container'
+                  : 'bg-surface-container-high text-on-surface',
               )}
             >
               <span
-                className="h-2 w-2 rounded-full"
+                className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: tierColor }}
               />
               <span>{entry.label}</span>

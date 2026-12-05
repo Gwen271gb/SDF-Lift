@@ -27,11 +27,11 @@ export function FloatingNavBar({
         <ActiveWorkoutBar onOpenTimerSettings={onOpenTimerSettings} />
 
         <div className="flex items-center gap-3">
-          {/* M3 Expressive flexible navigation bar: the active destination expands
-              into a horizontal item (icon + label) inside a colored pill. */}
+          {/* Icon-only M3 Expressive navigation bar: a wide pill indicator slides
+              (spring) to the active destination; labels stay for screen readers. */}
           <nav
             aria-label={t('Navigation principale', 'Main navigation')}
-            className="flex h-[72px] flex-1 items-center gap-1 rounded-full bg-surface-container-high px-2 shadow-[0_4px_12px_rgb(0_0_0/0.35)]"
+            className="flex h-[72px] flex-1 items-center rounded-full bg-surface-container-high px-1.5 shadow-[0_4px_12px_rgb(0_0_0/0.35)]"
           >
             {NAV_TABS.map(({ id, label: labelFr, labelEn, icon: Icon }) => {
               const label = isEn ? labelEn : labelFr
@@ -39,41 +39,29 @@ export function FloatingNavBar({
               return (
                 <motion.button
                   key={id}
-                  layout
                   type="button"
                   onClick={() => onTabChange(id)}
                   aria-label={label}
+                  title={label}
                   aria-current={isActive ? 'page' : undefined}
-                  transition={springs.defaultSpatial}
+                  whileTap={{ scale: 0.9 }}
+                  transition={springs.fastSpatial}
                   className={cn(
-                    'relative flex h-14 min-w-0 items-center justify-center rounded-full',
-                    isActive ? 'flex-[2.2] text-on-primary' : 'flex-1 text-on-surface-variant',
+                    'relative flex h-14 flex-1 items-center justify-center',
+                    isActive ? 'text-on-primary' : 'text-on-surface-variant',
                   )}
                 >
                   {isActive && (
                     <motion.span
                       layoutId="floating-nav-pill"
                       transition={springs.defaultSpatial}
-                      className="absolute inset-0 rounded-full bg-primary"
+                      className="absolute inset-x-1 inset-y-0 rounded-full bg-primary"
                     />
                   )}
-                  <motion.span
-                    layout="position"
-                    transition={springs.defaultSpatial}
-                    className="relative z-10 flex items-center gap-2 px-3"
-                  >
-                    <Icon className="h-6 w-6 shrink-0" strokeWidth={isActive ? 2.4 : 1.9} />
-                    {isActive && (
-                      <motion.span
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={springs.defaultEffects}
-                        className="truncate text-label-large-emphasized"
-                      >
-                        {label}
-                      </motion.span>
-                    )}
-                  </motion.span>
+                  <Icon
+                    className="relative z-10 h-6 w-6 shrink-0"
+                    strokeWidth={isActive ? 2.4 : 1.9}
+                  />
                 </motion.button>
               )
             })}

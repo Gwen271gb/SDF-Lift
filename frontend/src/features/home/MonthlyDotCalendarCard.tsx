@@ -7,9 +7,10 @@ import {
   X,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ProgressRing } from '@/components/bento/ProgressRing'
+import { MaterialShape } from '@/components/ui/MaterialShape'
+import { WavyProgress } from '@/components/ui/WavyProgress'
+import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
 import { BentoBox } from '@/components/ui/BentoBox'
-import { getWorkoutColorHex } from '@/data/workoutColors'
 import {
   computeMonthlyDotCalendars,
   filterLogsByPeriod,
@@ -158,7 +159,42 @@ export function MonthlyDotCalendarCard({
   const expandedMonth = expandedIndex !== null ? months[expandedIndex] : null
 
   return (
-    <BentoBox span={2} className="space-y-4 p-4">
+    <BentoBox span={2} className="space-y-3 rounded-[32px] p-4">
+      {/* Hero: this month's count vs the monthly goal (derived from the weekly goal) */}
+      <button
+        type="button"
+        onClick={onOpenLogbook}
+        className="state-layer -m-1 block w-[calc(100%+0.5rem)] rounded-[24px] p-1 text-left"
+      >
+        <span className="flex items-end justify-between gap-3">
+          <span className="min-w-0">
+            <span className="block text-title-medium-emphasized text-primary">
+              {currentMonth?.label ?? t('Activité', 'Activity')}
+            </span>
+            <span className="flex items-baseline gap-2 tabular-nums">
+              <span className="text-display-medium-emphasized leading-none text-on-surface">
+                {currentMonth?.workoutsCount ?? 0}
+              </span>
+              <span className="text-title-medium text-on-surface-variant">
+                / {monthlyTarget} {t('séances', 'workouts')}
+              </span>
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            <span className="rounded-full bg-secondary-container px-3 py-1.5 text-label-large-emphasized text-on-secondary-container tabular-nums">
+              {weekWorkoutsCount} {t('sur 7 j', 'in 7 d')}
+            </span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-container-highest text-on-surface">
+              <ChevronRight className="h-5 w-5" />
+            </span>
+          </span>
+        </span>
+        <WavyProgress
+          progress={Math.min(1, (currentMonth?.workoutsCount ?? 0) / Math.max(1, monthlyTarget))}
+          className="mt-3"
+        />
+      </button>
+
       <AnimatePresence mode="wait" initial={false}>
         {expandedMonth ? (
           <motion.div
@@ -191,17 +227,28 @@ export function MonthlyDotCalendarCard({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.97 }}
             transition={{ duration: 0.18 }}
-            className="grid grid-cols-3 gap-2"
+            className="grid grid-cols-3 gap-[3px]"
           >
             {compactMonths.map((month, idx) => (
-              <div key={month.monthKey} className="flex flex-col items-center gap-2">
+              <div
+                key={month.monthKey}
+                className={cn(
+                  'flex flex-col items-center gap-2 bg-surface-container-high px-1 pt-2 pb-2.5',
+                  idx === 0 && 'rounded-l-[24px] rounded-r-[6px]',
+                  idx === 1 && 'rounded-[6px]',
+                  idx === compactMonths.length - 1 && 'rounded-l-[6px] rounded-r-[24px]',
+                )}
+              >
                 <button
                   type="button"
                   onClick={() =>
                     setExpandedIndex(months.length - COMPACT_MONTHS + idx)
                   }
                   aria-label={t(`Agrandir ${month.label}`, `Expand ${month.label}`)}
-                  className="rounded-full px-2 py-0.5 text-[11px] font-medium tracking-wide text-on-surface-variant transition-colors active:bg-on-surface/10 active:text-on-surface"
+                  className={cn(
+                    'state-layer rounded-full px-2.5 py-1 text-label-large-emphasized',
+                    idx === compactMonths.length - 1 ? 'text-primary' : 'text-on-surface-variant',
+                  )}
                 >
                   {month.label}
                 </button>
@@ -221,8 +268,8 @@ export function MonthlyDotCalendarCard({
                         key={weekKey}
                         data-week-key={weekKey}
                         className={cn(
-                          'grid grid-cols-7 gap-x-[6px] rounded-full px-[5px] py-[3px] transition-colors duration-150',
-                          isSelected && 'bg-on-surface/[0.12]',
+                          'grid grid-cols-7 gap-x-[4px] rounded-full px-[4px] py-[3px] transition-colors duration-150',
+                          isSelected && 'bg-primary-container',
                         )}
                       >
                         {week.map((cell) => {
@@ -231,14 +278,11 @@ export function MonthlyDotCalendarCard({
                             <span
                               key={cell.dateKey}
                               className={cn(
-                                'h-[6px] w-[6px] rounded-full',
-                                !cell.inMonth && 'bg-on-surface/[0.04]',
-                                cell.inMonth && !isTrained && 'bg-on-surface/[0.14]',
-                                isTrained &&
-                                  'bg-primary',
-                                cell.isToday &&
-                                  !isTrained &&
-                                  'ring-1 ring-outline ring-offset-1 ring-offset-[#141416]',
+                                'h-[7px] w-[7px] rounded-full',
+                                !cell.inMonth && 'bg-transparent',
+                                cell.inMonth && !isTrained && 'bg-on-surface/[0.16]',
+                                isTrained && 'bg-primary',
+                                cell.isToday && !isTrained && 'bg-tertiary',
                               )}
                             />
                           )
@@ -280,32 +324,6 @@ export function MonthlyDotCalendarCard({
         )}
       </AnimatePresence>
 
-      {/* Pied de carte : anneau = objectif mensuel dérivé de l'objectif hebdo */}
-      <button
-        type="button"
-        onClick={onOpenLogbook}
-        className="flex w-full items-center justify-between gap-3 border-t border-outline-variant/50 pt-3 text-left transition-opacity active:opacity-80"
-      >
-        <div className="flex items-center gap-3">
-          <ProgressRing
-            value={currentMonth?.workoutsCount ?? 0}
-            max={monthlyTarget}
-            label={currentMonth?.workoutsCount ?? 0}
-            size={40}
-            strokeWidth={2.5}
-          />
-          <div>
-            <p className="text-[14px] font-semibold leading-snug text-on-surface">
-              {currentMonth?.label ?? t('Activité', 'Activity')}
-            </p>
-            <p className="mt-0.5 text-[11px] text-outline tabular-nums">
-              {currentMonth?.workoutsCount ?? 0} / {monthlyTarget}{' '}
-              {t('ce mois', 'this month')} · {weekWorkoutsCount} / {t('7j', '7d')}
-            </p>
-          </div>
-        </div>
-        <ChevronRight className="h-4 w-4 text-outline" />
-      </button>
     </BentoBox>
   )
 }
@@ -361,7 +379,7 @@ function ExpandedMonth({
             onClick={onPrev}
             disabled={!canGoPrev}
           />
-          <p className="min-w-[8.5rem] text-center text-[15px] font-semibold text-on-surface">
+          <p className="min-w-[8.5rem] text-center text-title-large-emphasized text-on-surface">
             {month.label} {month.year}
           </p>
           <IconButton
@@ -374,11 +392,12 @@ function ExpandedMonth({
           />
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-outline tabular-nums">
-            {month.workoutsCount} {t('séances', 'workouts')}
+          <span className="rounded-full bg-secondary-container px-2.5 py-1 text-label-large-emphasized text-on-secondary-container tabular-nums">
+            {month.workoutsCount}
           </span>
           <IconButton
             size="sm"
+            variant="tonal"
             icon={Minimize2}
             label={t('Réduire le calendrier', 'Collapse calendar')}
             onClick={onCollapse}
@@ -386,7 +405,7 @@ function ExpandedMonth({
         </div>
       </div>
 
-      <div className="grid grid-cols-7 px-1.5 text-center text-[10px] font-medium text-outline-variant">
+      <div className="grid grid-cols-7 px-1.5 text-center text-label-medium text-on-surface-variant">
         {weekdayInitials.map((d, i) => (
           <span key={i}>{d}</span>
         ))}
@@ -401,22 +420,33 @@ function ExpandedMonth({
               key={weekKey}
               data-week-key={weekKey}
               className={cn(
-                'grid grid-cols-7 rounded-2xl px-1.5 py-1 transition-colors duration-150',
-                isSelected && 'bg-on-surface/[0.1]',
+                'grid grid-cols-7 rounded-full px-1.5 py-1 transition-colors duration-150',
+                isSelected && 'bg-surface-container-highest',
               )}
             >
               {week.map((cell) => {
                 const isTrained = cell.inMonth && cell.level === 2
+                if (isTrained) {
+                  return (
+                    <MaterialShape
+                      key={cell.dateKey}
+                      shape="cookie9"
+                      fill="fill-primary"
+                      rotate={(cell.dayNumber * 23) % 40}
+                      className="mx-auto h-9 w-9 text-label-large-emphasized text-on-primary tabular-nums"
+                    >
+                      {cell.dayNumber}
+                    </MaterialShape>
+                  )
+                }
                 return (
                   <span
                     key={cell.dateKey}
                     className={cn(
-                      'mx-auto flex h-8 w-8 items-center justify-center rounded-full text-[12px] tabular-nums',
+                      'mx-auto flex h-9 w-9 items-center justify-center rounded-full text-label-large tabular-nums',
                       !cell.inMonth && 'text-transparent',
-                      cell.inMonth && !isTrained && 'text-outline',
-                      isTrained &&
-                        'bg-primary font-semibold text-on-primary',
-                      cell.isToday && !isTrained && 'ring-1 ring-outline text-on-surface',
+                      cell.inMonth && 'text-on-surface-variant',
+                      cell.isToday && 'bg-tertiary-container text-on-tertiary-container',
                     )}
                   >
                     {cell.dayNumber}
@@ -480,28 +510,28 @@ function WeekSummaryPanel({
   const count = summary.workouts.length
 
   return (
-    <div className="rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/40 p-3">
+    <div data-week-summary="true" className="space-y-3 pt-1">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 pl-1">
-          <p className="truncate text-[13px] font-semibold text-on-surface">
+          <p className="truncate text-title-medium-emphasized text-on-surface">
             {formatWeekRange(summary, locale, isEn)}
           </p>
-          <p className="mt-0.5 text-[11px] text-outline tabular-nums">
+          <p className="mt-0.5 text-body-medium text-on-surface-variant tabular-nums">
             {count === 0
               ? t('Semaine de repos', 'Rest week')
               : `${count} ${count > 1 ? t('séances', 'workouts') : t('séance', 'workout')} · ${summary.sets} ${t('séries', 'sets')} · ${formatVolume(summary.liftedKg)}`}
           </p>
         </div>
-        <div className="flex shrink-0 items-center">
+        <div className="flex shrink-0 items-center gap-1">
           <IconButton
-            variant="standard"
+            variant="tonal"
             size="sm"
             icon={ChevronLeft}
             label={t('Semaine précédente', 'Previous week')}
             onClick={onPrev}
           />
           <IconButton
-            variant="standard"
+            variant="tonal"
             size="sm"
             icon={ChevronRight}
             label={t('Semaine suivante', 'Next week')}
@@ -519,11 +549,11 @@ function WeekSummaryPanel({
       </div>
 
       {count > 0 && (
-        <div className="mt-2 space-y-0.5">
+        <div className="m3-list m3-list-high">
           {summary.workouts.map((w) => {
             const date = new Date(w.startedAt)
             const weekday = date
-              .toLocaleDateString(locale, { weekday: 'short' })
+              .toLocaleDateString(locale, { weekday: 'long' })
               .replace('.', '')
             const dayLabel = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${date.getDate()}`
             const hasPr = prWorkoutIds.has(w.id)
@@ -532,28 +562,23 @@ function WeekSummaryPanel({
                 key={w.id}
                 type="button"
                 onClick={() => onSelectWorkout(w)}
-                className="flex w-full items-center gap-3 rounded-xl px-1 py-2 text-left transition-colors active:bg-on-surface/[0.05]"
+                className="state-layer flex min-h-[64px] w-full items-center gap-3 px-3 py-2 text-left"
               >
-                <span
-                  className="h-7 w-1 shrink-0 rounded-full"
-                  style={{ backgroundColor: getWorkoutColorHex(w.colorId) }}
-                />
-                <span className="w-12 shrink-0 text-[11px] text-outline tabular-nums">
-                  {dayLabel}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-on-surface">
-                  {w.title}
+                <WorkoutAvatar shapeKey={w.templateId ?? w.title} name={w.title} colorId={w.colorId} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-title-small-emphasized text-on-surface">{w.title}</span>
+                  <span className="block text-body-small text-on-surface-variant">{dayLabel}</span>
                 </span>
                 {hasPr && (
                   <span
-                    className="flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-warning"
+                    className="flex shrink-0 items-center gap-1 rounded-full bg-tertiary-container px-2.5 py-1 text-label-medium-emphasized text-on-tertiary-container"
                     aria-label={t('Record battu', 'PR hit')}
                   >
-                    <Sparkles className="h-3 w-3" />
+                    <Sparkles className="h-3.5 w-3.5" />
                     PR
                   </span>
                 )}
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-outline-variant" />
+                <ChevronRight className="h-5 w-5 shrink-0 text-on-surface-variant" />
               </button>
             )
           })}

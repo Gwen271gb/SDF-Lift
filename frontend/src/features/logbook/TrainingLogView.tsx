@@ -18,6 +18,8 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { IconButton } from '@/components/ui/IconButton'
 import { SearchField } from '@/components/ui/SearchField'
 import { Chip } from '@/components/ui/Chip'
+import { Button } from '@/components/ui/Button'
+import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
 
 interface ColorBreakdownPopup {
   title: string
@@ -301,57 +303,160 @@ export function TrainingLogView({
     )
   }
 
+  /** Compact lifted weight: 820 kg, 13,3 t, 171 t (fits the narrow stat tiles). */
+  const tonnage = (kg: number): { value: string; unit: string } =>
+    kg < 1000
+      ? { value: formatFrenchNumber(Math.round(kg)), unit: 'kg' }
+      : kg < 100000
+        ? { value: formatFrenchNumber(Math.round(kg / 100) / 10), unit: 't' }
+        : { value: formatFrenchNumber(Math.round(kg / 1000)), unit: 't' }
+
   const renderWorkoutCard = (item: EnrichedWorkout) => {
-    const colorHex = getWorkoutColor(item.workout.colorId).hex
+    const stats = [
+      { key: 'heaviest', label: t('Plus lourd', 'Heaviest'), value: item.totals.heaviestKg, unit: 'kg' },
+      { key: 'sets', label: t('Séries', 'Sets'), value: item.totals.sets },
+      { key: 'reps', label: 'Reps', value: item.totals.reps },
+      { key: 'lifted', label: t('Soulevé', 'Lifted'), ...tonnage(item.totals.liftedKg) },
+    ]
     return (
-      <div key={item.workout.id} className="space-y-1.5">
-        <p className="px-1 text-body-medium font-semibold text-on-surface-variant">
-          {item.dateLabel}
-        </p>
-        <BentoBox
-          span={2}
-          accentColor={colorHex}
-          onClick={() => setSelectedWorkoutId(item.workout.id)}
-          className="space-y-3 py-3.5 pr-4 pl-5"
-        >
-          <div>
-            <h3 className="text-body-large font-bold leading-snug text-on-surface">
+      <BentoBox
+        key={item.workout.id}
+        span={2}
+        onClick={() => setSelectedWorkoutId(item.workout.id)}
+        className="state-layer space-y-3 rounded-[28px] p-4"
+      >
+        <div className="flex items-start gap-3.5">
+          <WorkoutAvatar
+            shapeKey={item.workout.templateId ?? item.workout.title}
+            name={item.workout.title}
+            colorId={item.workout.colorId}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-label-large text-on-surface-variant">{item.dateLabel}</p>
+            <h3 className="text-title-large-emphasized leading-tight text-on-surface">
               {item.workout.title}
             </h3>
-            <p className="mt-1 line-clamp-2 text-body-small leading-relaxed text-on-surface-variant">
-              {item.exerciseNames.join(', ')}
-            </p>
           </div>
+        </div>
+        <p className="line-clamp-2 text-body-medium text-on-surface-variant">
+          {item.exerciseNames.join(', ')}
+        </p>
+        <div className="grid grid-cols-4 gap-[3px] tabular-nums">
+          {stats.map((stat, i) => (
+            <div
+              key={stat.key}
+              className={cn(
+                'min-w-0 bg-surface-container-high px-2.5 py-2',
+                i === 0 ? 'rounded-l-[18px] rounded-r-[4px]' : i === stats.length - 1 ? 'rounded-l-[4px] rounded-r-[18px]' : 'rounded-[4px]',
+              )}
+            >
+              <p className="truncate text-title-medium-emphasized text-on-surface">
+                {stat.value}
+                {stat.unit && <span className="text-label-medium text-on-surface-variant"> {stat.unit}</span>}
+              </p>
+              <p className="truncate text-label-small text-on-surface-variant">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+      </BentoBox>
+    )
+  }
 
-          <div className="grid grid-cols-4 gap-2 border-t border-outline-variant/50 pt-2.5 tabular-nums">
-            <div>
-              <p className="text-[10px] text-outline">{t('Plus lourd', 'Heaviest')}</p>
-              <p className="mt-0.5 text-body-medium font-semibold text-on-surface">
-                {item.totals.heaviestKg}{' '}
-                <span className="text-label-small font-normal text-on-surface-variant">kg</span>
-              </p>
-            </div>
-            <div>
-              <p className="text-[10px] text-outline">{t('Séries', 'Sets')}</p>
-              <p className="mt-0.5 text-body-medium font-semibold text-on-surface">
-                {item.totals.sets}
-              </p>
-            </div>
-            <div>
-              <p className="text-[10px] text-outline">Reps</p>
-              <p className="mt-0.5 text-body-medium font-semibold text-on-surface">
-                {item.totals.reps}
-              </p>
-            </div>
-            <div>
-              <p className="text-[10px] text-outline">{t('Poids soulevé', 'Weight lifted')}</p>
-              <p className="mt-0.5 text-body-medium font-semibold text-on-surface">
-                {formatFrenchNumber(item.totals.liftedKg)}{' '}
-                <span className="text-label-small font-normal text-on-surface-variant">kg</span>
-              </p>
-            </div>
-          </div>
-        </BentoBox>
+  /** Year / month summary: big label, toggle, color breakdown and 4 key figures. */
+  const renderGroupHeader = ({
+    level,
+    label,
+    open,
+    onToggle,
+    colorList,
+    onColors,
+    colorsLabel,
+    figures,
+    filtered,
+  }: {
+    level: 'year' | 'month'
+    label: string
+    open: boolean
+    onToggle: () => void
+    colorList: WorkoutColorToken[]
+    onColors: () => void
+    colorsLabel: string
+    figures: { workouts: number; sets: number; liftedKg: number; reps: number }
+    filtered?: boolean
+  }) => {
+    const isYear = level === 'year'
+    const items = [
+      { key: 'w', value: formatFrenchNumber(figures.workouts), label: t('séances', 'workouts') },
+      { key: 's', value: formatFrenchNumber(figures.sets), label: t('séries', 'sets') },
+      {
+        key: 'kg',
+        value: `${tonnage(figures.liftedKg).value} ${tonnage(figures.liftedKg).unit}`,
+        label: t('soulevés', 'lifted'),
+      },
+      { key: 'r', value: formatFrenchNumber(figures.reps), label: 'reps' },
+    ]
+    return (
+      <div
+        className={cn(
+          'rounded-[32px] p-4 pb-3',
+          isYear ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container-high text-on-surface',
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" onClick={onToggle} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+            <span
+              className={cn(
+                'truncate tabular-nums',
+                isYear ? 'text-display-small-emphasized' : 'text-headline-small-emphasized',
+              )}
+            >
+              {label}
+            </span>
+            {filtered && (
+              <span className="rounded-full bg-tertiary-container px-2.5 py-0.5 text-label-medium-emphasized text-on-tertiary-container">
+                {t('Filtré', 'Filtered')}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={onColors}
+            aria-label={colorsLabel}
+            className={cn(
+              'state-layer flex h-9 items-center gap-1 rounded-full px-3',
+              isYear ? 'bg-on-primary-container/10' : 'bg-surface-container-highest',
+            )}
+          >
+            {colorList.map((colorId) => (
+              <span
+                key={colorId}
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: getWorkoutColor(colorId).hex }}
+              />
+            ))}
+          </button>
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label={isYear ? t("Déplier l'année", 'Expand year') : t('Déplier le mois', 'Expand month')}
+            className={cn(
+              'state-layer flex h-10 w-10 items-center justify-center rounded-full',
+              isYear ? 'bg-primary text-on-primary' : 'bg-secondary-container text-on-secondary-container',
+            )}
+          >
+            <ChevronDown className={cn('h-5 w-5 transition-transform', open && 'rotate-180')} />
+          </button>
+        </div>
+        <button type="button" onClick={onToggle} className="mt-2 grid w-full grid-cols-4 gap-2 text-left tabular-nums">
+          {items.map((it) => (
+            <span key={it.key} className="min-w-0">
+              <span className="block truncate text-title-large-emphasized">{it.value}</span>
+              <span className={cn('block truncate text-label-medium', isYear ? 'opacity-80' : 'text-on-surface-variant')}>
+                {it.label}
+              </span>
+            </span>
+          ))}
+        </button>
       </div>
     )
   }
@@ -363,14 +468,9 @@ export function TrainingLogView({
         title={t('Journal', 'Training Log')}
         onBack={onBack}
         actions={
-          <button
-            type="button"
-            onClick={cycleSort}
-            className="bento-surface flex items-center gap-1.5 rounded-full px-3 py-1.5 text-body-small font-medium text-on-surface active:scale-95"
-          >
-            <ArrowUpDown className="h-3.5 w-3.5 text-on-surface-variant" />
-            <span>{currentSortLabel}</span>
-          </button>
+          <Button size="sm" variant="tonal" icon={ArrowUpDown} onClick={cycleSort}>
+            {currentSortLabel}
+          </Button>
         }
       />
 
@@ -393,26 +493,19 @@ export function TrainingLogView({
         {colorCounts.map((c) => {
           const active = selectedColors.includes(c.id)
           return (
-            <button
+            <Chip
               key={c.id}
-              type="button"
+              selected={active}
+              showCheck={false}
               onClick={() => toggleColorFilter(c.id)}
-              className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-body-small font-medium transition-all active:scale-95',
-                active
-                  ? 'border-outline bg-on-surface/[0.12] text-on-surface'
-                  : 'border-outline-variant/50 bg-surface-container text-on-surface-variant hover:border-outline',
-              )}
             >
               <span
-                className="h-2.5 w-2.5 rounded-full"
+                className="h-3 w-3 rounded-full"
                 style={{ backgroundColor: c.hex }}
               />
               <span>{getWorkoutColor(c.id).defaultTag}</span>
-              <span className="text-label-small text-outline tabular-nums">
-                {c.count}
-              </span>
-            </button>
+              <span className="tabular-nums opacity-70">{c.count}</span>
+            </Chip>
           )
         })}
       </div>
@@ -434,32 +527,28 @@ export function TrainingLogView({
         <div className="space-y-4">
           {groupedByColor.map((group) => (
             <div key={group.color.id} className="space-y-2.5">
-              <BentoBox
-                span={2}
-                accentColor={group.color.hex}
-                className="flex items-center justify-between py-3 pr-4 pl-5"
-              >
-                <div className="flex items-center gap-2.5">
+              <div className="flex items-center justify-between gap-3 rounded-[28px] bg-surface-container-high px-4 py-3">
+                <div className="flex items-center gap-3">
                   <span
-                    className="h-3 w-3 rounded-full"
+                    className="h-6 w-6 rounded-full"
                     style={{ backgroundColor: group.color.hex }}
                   />
                   <div>
-                    <p className="text-body-large font-bold text-on-surface">
+                    <p className="text-title-large-emphasized text-on-surface">
                       {getWorkoutColor(group.color.id).defaultTag}
                     </p>
-                    <p className="text-body-small text-on-surface-variant">
+                    <p className="text-body-medium text-on-surface-variant">
                       {lang === 'en'
                         ? `${group.items.length} workout${group.items.length > 1 ? 's' : ''}`
                         : `${group.items.length} séance${group.items.length > 1 ? 's' : ''}`}
                     </p>
                   </div>
                 </div>
-                <p className="text-body-medium font-semibold text-on-surface tabular-nums">
+                <p className="text-title-medium-emphasized text-on-surface tabular-nums">
                   {formatFrenchNumber(group.totalVolume)} kg
                 </p>
-              </BentoBox>
-              <div className="space-y-3 pl-2">
+              </div>
+              <div className="space-y-3">
                 {group.items.map(renderWorkoutCard)}
               </div>
             </div>
@@ -476,126 +565,44 @@ export function TrainingLogView({
 
             return (
               <div key={yearGroup.year} className="space-y-3">
-                <BentoBox span={2} className="p-0">
-                  <div className="flex items-center justify-between border-b border-outline-variant/50 px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenYears((prev) => ({
-                          ...prev,
-                          [yearGroup.year]: !yearOpen,
-                        }))
-                      }
-                      className="flex flex-1 items-center gap-2 text-left"
-                    >
-                      <span className="text-title-medium font-bold text-on-surface tabular-nums">
-                        {yearGroup.year}
-                      </span>
-                      {hasFilter && (
-                        <span className="rounded-full bg-on-surface/[0.08] px-2 py-0.5 text-[10px] font-medium text-on-surface-variant">
-                          {t('Filtré', 'Filtered')}
-                        </span>
-                      )}
-                    </button>
-                    <div className="flex items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const allItems = yearGroup.months.flatMap((m) => m.items)
-                          const counts = new Map<WorkoutColorToken, number>()
-                          for (const it of allItems) {
-                            counts.set(
-                              it.workout.colorId,
-                              (counts.get(it.workout.colorId) ?? 0) + 1,
-                            )
-                          }
-                          setColorPopup({
-                            title: `${t('Séances', 'Workouts')} · ${yearGroup.year}`,
-                            rows: WORKOUT_COLORS.filter((c) => counts.has(c.id)).map(
-                              (c) => ({
-                                colorId: c.id,
-                                hex: c.hex,
-                                label: getWorkoutColor(c.id).defaultTag,
-                                count: counts.get(c.id)!,
-                              }),
-                            ),
-                          })
-                        }}
-                        aria-label={t(`Répartition couleurs ${yearGroup.year}`, `Color breakdown ${yearGroup.year}`)}
-                        className="flex items-center gap-1 rounded-full bg-on-surface/[0.07] px-2.5 py-1.5 transition-colors hover:bg-on-surface/[0.12] active:scale-95"
-                      >
-                        {yearGroup.colorList.map((colorId) => (
-                          <span
-                            key={colorId}
-                            className="h-2 w-2 rounded-full"
-                            style={{
-                              backgroundColor: getWorkoutColor(colorId).hex,
-                            }}
-                          />
-                        ))}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenYears((prev) => ({
-                            ...prev,
-                            [yearGroup.year]: !yearOpen,
-                          }))
-                        }
-                        aria-label={t("Déplier l'année", 'Expand year')}
-                        className="p-0.5"
-                      >
-                        <ChevronDown
-                          className={cn(
-                            'h-4 w-4 text-on-surface-variant transition-transform',
-                            yearOpen && 'rotate-180',
-                          )}
-                        />
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setOpenYears((prev) => ({
-                        ...prev,
-                        [yearGroup.year]: !yearOpen,
-                      }))
+                {renderGroupHeader({
+                  level: 'year',
+                  label: String(yearGroup.year),
+                  open: yearOpen,
+                  filtered: hasFilter,
+                  onToggle: () =>
+                    setOpenYears((prev) => ({
+                      ...prev,
+                      [yearGroup.year]: !yearOpen,
+                    })),
+                  colorList: yearGroup.colorList,
+                  colorsLabel: t(`Répartition couleurs ${yearGroup.year}`, `Color breakdown ${yearGroup.year}`),
+                  onColors: () => {
+                    const allItems = yearGroup.months.flatMap((m) => m.items)
+                    const counts = new Map<WorkoutColorToken, number>()
+                    for (const it of allItems) {
+                      counts.set(it.workout.colorId, (counts.get(it.workout.colorId) ?? 0) + 1)
                     }
-                    className="w-full text-left"
-                  >
-                    <div className="grid grid-cols-2 gap-y-1.5 px-4 py-3 text-body-medium tabular-nums">
-                      <p className="text-on-surface">
-                        <strong className="font-semibold">
-                          {formatFrenchNumber(yearGroup.workoutsCount)}
-                        </strong>{' '}
-                        <span className="text-body-small text-on-surface-variant">{t('séances', 'workouts')}</span>
-                      </p>
-                      <p className="text-on-surface">
-                        <strong className="font-semibold">
-                          {formatFrenchNumber(yearGroup.sets)}
-                        </strong>{' '}
-                        <span className="text-body-small text-on-surface-variant">{t('séries', 'sets')}</span>
-                      </p>
-                      <p className="text-on-surface">
-                        <strong className="font-semibold">
-                          {formatFrenchNumber(yearGroup.liftedKg)}
-                        </strong>{' '}
-                        <span className="text-body-small text-on-surface-variant">kg</span>
-                      </p>
-                      <p className="text-on-surface">
-                        <strong className="font-semibold">
-                          {formatFrenchNumber(yearGroup.reps)}
-                        </strong>{' '}
-                        <span className="text-body-small text-on-surface-variant">reps</span>
-                      </p>
-                    </div>
-                  </button>
-                </BentoBox>
+                    setColorPopup({
+                      title: `${t('Séances', 'Workouts')} · ${yearGroup.year}`,
+                      rows: WORKOUT_COLORS.filter((c) => counts.has(c.id)).map((c) => ({
+                        colorId: c.id,
+                        hex: c.hex,
+                        label: getWorkoutColor(c.id).defaultTag,
+                        count: counts.get(c.id)!,
+                      })),
+                    })
+                  },
+                  figures: {
+                    workouts: yearGroup.workoutsCount,
+                    sets: yearGroup.sets,
+                    liftedKg: yearGroup.liftedKg,
+                    reps: yearGroup.reps,
+                  },
+                })}
 
                 {yearOpen && (
-                  <div className="space-y-3 pl-2">
+                  <div className="space-y-3">
                     {yearGroup.months.map((month) => {
                       const monthOpen = hasFilter
                         ? true
@@ -603,129 +610,39 @@ export function TrainingLogView({
 
                       return (
                         <div key={month.id} className="space-y-3">
-                          <BentoBox span={2} className="p-0">
-                            <div className="flex items-center justify-between border-b border-outline-variant/50 px-4 py-3">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setOpenMonths((prev) => ({
-                                    ...prev,
-                                    [month.id]: !monthOpen,
-                                  }))
-                                }
-                                className="flex-1 text-left"
-                              >
-                                <span className="text-body-large font-semibold text-on-surface">
-                                  {month.label}
-                                </span>
-                              </button>
-                              <div className="flex items-center gap-2.5">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const counts = new Map<
-                                      WorkoutColorToken,
-                                      number
-                                    >()
-                                    for (const it of month.items) {
-                                      counts.set(
-                                        it.workout.colorId,
-                                        (counts.get(it.workout.colorId) ?? 0) + 1,
-                                      )
-                                    }
-                                    setColorPopup({
-                                      title: `${t('Séances', 'Workouts')} · ${month.label}`,
-                                      rows: WORKOUT_COLORS.filter((c) =>
-                                        counts.has(c.id),
-                                      ).map((c) => ({
-                                        colorId: c.id,
-                                        hex: c.hex,
-                                        label: getWorkoutColor(c.id).defaultTag,
-                                        count: counts.get(c.id)!,
-                                      })),
-                                    })
-                                  }}
-                                  aria-label={t(`Répartition couleurs ${month.label}`, `Color breakdown ${month.label}`)}
-                                  className="flex items-center gap-1 rounded-full bg-on-surface/[0.07] px-2.5 py-1.5 transition-colors hover:bg-on-surface/[0.12] active:scale-95"
-                                >
-                                  {month.colorList.map((colorId) => (
-                                    <span
-                                      key={colorId}
-                                      className="h-2 w-2 rounded-full"
-                                      style={{
-                                        backgroundColor:
-                                          getWorkoutColor(colorId).hex,
-                                      }}
-                                    />
-                                  ))}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setOpenMonths((prev) => ({
-                                      ...prev,
-                                      [month.id]: !monthOpen,
-                                    }))
-                                  }
-                                  aria-label={t('Déplier le mois', 'Expand month')}
-                                  className="p-0.5"
-                                >
-                                  <ChevronDown
-                                    className={cn(
-                                      'h-4 w-4 text-on-surface-variant transition-transform',
-                                      monthOpen && 'rotate-180',
-                                    )}
-                                  />
-                                </button>
-                              </div>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setOpenMonths((prev) => ({
-                                  ...prev,
-                                  [month.id]: !monthOpen,
-                                }))
+                          {renderGroupHeader({
+                            level: 'month',
+                            label: month.label,
+                            open: monthOpen,
+                            onToggle: () =>
+                              setOpenMonths((prev) => ({
+                                ...prev,
+                                [month.id]: !monthOpen,
+                              })),
+                            colorList: month.colorList,
+                            colorsLabel: t(`Répartition couleurs ${month.label}`, `Color breakdown ${month.label}`),
+                            onColors: () => {
+                              const counts = new Map<WorkoutColorToken, number>()
+                              for (const it of month.items) {
+                                counts.set(it.workout.colorId, (counts.get(it.workout.colorId) ?? 0) + 1)
                               }
-                              className="w-full text-left"
-                            >
-                              <div className="grid grid-cols-2 gap-y-1.5 px-4 py-3 text-body-medium tabular-nums">
-                                <p className="text-on-surface">
-                                  <strong className="font-semibold">
-                                    {formatFrenchNumber(month.workoutsCount)}
-                                  </strong>{' '}
-                                  <span className="text-body-small text-on-surface-variant">
-                                    {t('séances', 'workouts')}
-                                  </span>
-                                </p>
-                                <p className="text-on-surface">
-                                  <strong className="font-semibold">
-                                    {formatFrenchNumber(month.sets)}
-                                  </strong>{' '}
-                                  <span className="text-body-small text-on-surface-variant">
-                                    {t('séries', 'sets')}
-                                  </span>
-                                </p>
-                                <p className="text-on-surface">
-                                  <strong className="font-semibold">
-                                    {formatFrenchNumber(month.liftedKg)}
-                                  </strong>{' '}
-                                  <span className="text-body-small text-on-surface-variant">
-                                    kg
-                                  </span>
-                                </p>
-                                <p className="text-on-surface">
-                                  <strong className="font-semibold">
-                                    {formatFrenchNumber(month.reps)}
-                                  </strong>{' '}
-                                  <span className="text-body-small text-on-surface-variant">
-                                    reps
-                                  </span>
-                                </p>
-                              </div>
-                            </button>
-                          </BentoBox>
+                              setColorPopup({
+                                title: `${t('Séances', 'Workouts')} · ${month.label}`,
+                                rows: WORKOUT_COLORS.filter((c) => counts.has(c.id)).map((c) => ({
+                                  colorId: c.id,
+                                  hex: c.hex,
+                                  label: getWorkoutColor(c.id).defaultTag,
+                                  count: counts.get(c.id)!,
+                                })),
+                              })
+                            },
+                            figures: {
+                              workouts: month.workoutsCount,
+                              sets: month.sets,
+                              liftedKg: month.liftedKg,
+                              reps: month.reps,
+                            },
+                          })}
 
                           {monthOpen && (
                             <div className="space-y-3">
@@ -749,10 +666,10 @@ export function TrainingLogView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bento-surface w-full max-w-md space-y-3 rounded-[24px] p-5"
+            className="w-full max-w-md space-y-4 rounded-[28px] bg-surface-container-high p-5"
           >
             <div className="flex items-center justify-between">
-              <p className="text-body-large font-bold text-on-surface">
+              <p className="text-title-large-emphasized text-on-surface">
                 {colorPopup.title}
               </p>
               <IconButton

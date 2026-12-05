@@ -18,6 +18,8 @@ import {
   QUICK_PROGRAMS,
   type ProgramSummary,
 } from '@/data/seedWorkouts'
+import { motion } from 'motion/react'
+import { springs } from '@/theme'
 import { MaterialShape } from '@/components/ui/MaterialShape'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
@@ -222,7 +224,7 @@ export function WorkoutLauncherDrawer({
           })()}
         </div>
       ) : (
-      <div className="no-scrollbar flex-1 space-y-6 overflow-y-auto px-4 pt-2 pb-6">
+      <div className="no-scrollbar flex-1 space-y-6 overflow-y-auto px-4 pt-2 pb-safe">
         <div>
           <Drawer.Title className="text-headline-medium-emphasized text-on-surface">
             {t('Lancer une séance', 'Start a workout')}
@@ -234,6 +236,35 @@ export function WorkoutLauncherDrawer({
             )}
           </Drawer.Description>
         </div>
+
+        {/* Free workout: hero tile instead of a long sticky button */}
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.97 }}
+          transition={springs.fastSpatial}
+          onClick={() => {
+            onOpenChange(false)
+            onStartFreeWorkout()
+          }}
+          aria-label={t('Démarrer une séance libre', 'Start a free workout')}
+          className="state-layer relative flex w-full items-center gap-4 overflow-hidden rounded-[32px] bg-primary-container p-4 pr-5 text-left text-on-primary-container"
+        >
+          <MaterialShape
+            shape="sunny"
+            spin
+            fill="fill-primary"
+            className="h-[72px] w-[72px] shrink-0 text-on-primary"
+          >
+            <Plus className="h-9 w-9" strokeWidth={2.6} />
+          </MaterialShape>
+          <span className="min-w-0 flex-1">
+            <span className="block text-headline-small-emphasized">{t('Séance libre', 'Free workout')}</span>
+            <span className="block text-body-medium opacity-80">
+              {t('Ajoute tes exercices au fur et à mesure', 'Add exercises as you go')}
+            </span>
+          </span>
+          <ChevronRight className="h-6 w-6 shrink-0" />
+        </motion.button>
 
         {/* Programmes rapides */}
         <section className="space-y-3">
@@ -395,22 +426,6 @@ export function WorkoutLauncherDrawer({
       </div>
       )}
 
-      {!previewProgram && (
-      <div className="shrink-0 bg-surface-container-low px-4 pt-3 pb-safe">
-        <Button
-          size="md"
-          fullWidth
-          icon={Plus}
-          className="h-16 text-title-large-emphasized"
-          onClick={() => {
-            onOpenChange(false)
-            onStartFreeWorkout()
-          }}
-        >
-          {t('Démarrer une nouvelle séance', 'Start a new workout')}
-        </Button>
-      </div>
-      )}
     </Sheet>
   )
 }

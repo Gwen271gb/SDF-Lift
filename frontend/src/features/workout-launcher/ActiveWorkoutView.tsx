@@ -684,9 +684,24 @@ export function ActiveWorkoutView({
               {t('Modification', 'Editing')}
             </p>
           ) : (
-            <p className="mt-1 text-[64px] leading-[1] font-[700] tracking-[-0.03em] text-primary tabular-nums">
-              {formatHHMMSS(activeSession.elapsedSeconds)}
-            </p>
+            <>
+              <p className="mt-3 flex items-center gap-2 text-label-large text-on-surface-variant">
+                {t('Durée de la séance', 'Workout time')}
+                {activeSession.paused && (
+                  <span className="rounded-full bg-tertiary-container px-2.5 py-0.5 text-label-medium-emphasized text-on-tertiary-container">
+                    {t('En pause', 'Paused')}
+                  </span>
+                )}
+              </p>
+              <p
+                className={cn(
+                  'text-[64px] leading-[1] font-[700] tracking-[-0.03em] tabular-nums transition-opacity',
+                  activeSession.paused ? 'text-on-surface-variant opacity-60' : 'text-primary',
+                )}
+              >
+                {formatHHMMSS(activeSession.elapsedSeconds)}
+              </p>
+            </>
           )}
           {!isEditing && estFinishLabel && (
             <p className="mt-1 text-body-medium text-on-surface-variant tabular-nums">

@@ -38,7 +38,7 @@
   border: 0;
 }
 .m3-list > * {
-  background: var(--md-sys-color-surface-container);
+  background: var(--m3-list-item-bg, var(--md-sys-color-surface-container));
   border-radius: var(--radius-m3-extra-small);
   overflow: hidden;
 }
@@ -49,6 +49,11 @@
 .m3-list > :last-child {
   border-bottom-left-radius: var(--radius-m3-extra-large);
   border-bottom-right-radius: var(--radius-m3-extra-large);
+}
+
+/* Segmented list placed on a surface-container card: one tone higher. */
+.m3-list-high {
+  --m3-list-item-bg: var(--md-sys-color-surface-container-high);
 }
 
 /* M3 Expressive menu: segmented items on a high container, larger corners. */

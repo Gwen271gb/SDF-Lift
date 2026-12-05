@@ -176,7 +176,7 @@ async function runE2E() {
     const weekSummaryVisible = await page.getByText(/^Semaine du /).first().isVisible()
     const weekSummaryRows = await page
       .getByRole('button', { name: 'Fermer le résumé' })
-      .locator('xpath=ancestor::div[contains(@class,"rounded-2xl")][1]')
+      .locator('xpath=ancestor::div[@data-week-summary][1]')
       .locator('button')
       .count()
     record(
