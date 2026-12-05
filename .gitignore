@@ -50,7 +50,7 @@ npm-debug.log*
 docs/references/
 
 # Data
-data/
+/data/
 backend/data/
 
 # Android / Capacitor build outputs & signing keystores
