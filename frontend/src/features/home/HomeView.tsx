@@ -1,11 +1,15 @@
 import { useMemo, useState } from 'react'
 import {
   BookOpen,
+  CalendarDays,
+  CalendarRange,
   Check,
-  Eye,
-  EyeOff,
+  ChartSpline,
+  LayoutGrid,
+  PersonStanding,
   RotateCcw,
   SlidersHorizontal,
+  type LucideIcon,
 } from 'lucide-react'
 import { SortableList } from '@/components/ui/SortableList'
 import { MonthlyDotCalendarCard } from '@/features/home/MonthlyDotCalendarCard'
@@ -17,9 +21,11 @@ import { SectionHeader } from '@/components/ui/SectionHeader'
 import { MuscleHeatmapCard } from '@/features/stats/MuscleHeatmapCard'
 import { DEFAULT_HOME_WIDGETS, useAppData } from '@/store/AppDataContext'
 import { useI18n } from '@/lib/i18n'
-import { cn } from '@/lib/utils'
 import type { HomeWidgetConfig, LoggedWorkout } from '@/types/workout'
-import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { Sheet, SheetActions, SheetHeader } from '@/components/ui/Sheet'
+import { SortableRow } from '@/components/ui/SortableRow'
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch'
+import type { MaterialShapeName } from '@/components/ui/MaterialShape'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 
@@ -28,6 +34,15 @@ interface HomeViewProps {
   onSelectLoggedWorkout: (workout: LoggedWorkout) => void
   onTrainAgain?: (workout: LoggedWorkout) => void
   onStartWorkout?: () => void
+}
+
+/** Icon and Expressive shape of each home widget in the customize sheet. */
+const WIDGET_VISUALS: Record<string, { icon: LucideIcon; shape: MaterialShapeName }> = {
+  'week-strip': { icon: CalendarDays, shape: 'cookie4' },
+  'monthly-dots': { icon: CalendarRange, shape: 'clamShell' },
+  overview: { icon: ChartSpline, shape: 'sunny' },
+  'muscle-heatmap': { icon: PersonStanding, shape: 'cookie7' },
+  default: { icon: LayoutGrid, shape: 'pentagon' },
 }
 
 export function HomeView({
@@ -223,69 +238,44 @@ export function HomeView({
         />
 
         <SortableList
+          segmented
           items={orderedWidgets}
           onReorder={handleReorder}
-          className="space-y-2"
-          renderItem={(w, _idx, dragHandle, isDragging) => (
-            <div
-              className={cn(
-                'flex items-center justify-between gap-2 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3 py-2.5',
-                isDragging && 'ring-1 ring-outline',
-              )}
-            >
-              <div className="flex items-center gap-2.5">
-                {dragHandle}
-                <span
-                  className={cn(
-                    'text-body-medium font-medium',
-                    w.visible ? 'text-on-surface' : 'text-outline line-through',
-                  )}
-                >
-                  {getWidgetLabel(w)}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleWidget(w.id)}
-                aria-label={
-                  w.visible ? t('Masquer', 'Hide') : t('Afficher', 'Show')
+          renderItem={(w, _idx, dragHandle) => {
+            const { icon, shape } = WIDGET_VISUALS[w.id] ?? WIDGET_VISUALS.default
+            return (
+              <SortableRow
+                icon={icon}
+                shape={shape}
+                label={getWidgetLabel(w)}
+                description={w.visible ? t('Affiché', 'Shown') : t('Masqué', 'Hidden')}
+                muted={!w.visible}
+                dragHandle={dragHandle}
+                trailing={
+                  <ToggleSwitch
+                    checked={w.visible}
+                    onChange={() => toggleWidget(w.id)}
+                    ariaLabel={`${w.visible ? t('Masquer', 'Hide') : t('Afficher', 'Show')} ${getWidgetLabel(w)}`}
+                  />
                 }
-                className={cn(
-                  'flex h-8 w-8 items-center justify-center rounded-xl transition-colors',
-                  w.visible
-                    ? 'bg-success/15 text-success'
-                    : 'bg-on-surface/[0.05] text-outline',
-                )}
-              >
-                {w.visible ? (
-                  <Eye className="h-4 w-4" />
-                ) : (
-                  <EyeOff className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-          )}
+              />
+            )
+          }}
         />
 
-        <div className="mt-4 flex gap-2">
+        <SheetActions>
           <Button
-            variant="outlined"
-            size="sm"
-            className="flex-1"
+            variant="tonal"
+            size="md"
+            icon={RotateCcw}
             onClick={() => saveWidgets(DEFAULT_HOME_WIDGETS)}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            {t('Ordre par défaut', 'Default order')}
+            {t('Par défaut', 'Default')}
           </Button>
-          <Button
-            size="sm"
-            className="flex-1"
-            onClick={() => setCustomizeOpen(false)}
-          >
-            <Check className="h-3.5 w-3.5" />
+          <Button size="md" icon={Check} onClick={() => setCustomizeOpen(false)}>
             {t('Valider', 'Done')}
           </Button>
-        </div>
+        </SheetActions>
       </Sheet>
     </div>
   )

@@ -165,3 +165,11 @@ export function SheetHeader({
     </>
   )
 }
+
+/**
+ * Sheet footer: the sheet's actions side by side, equal width (M3 Expressive
+ * medium buttons). Put the main action last.
+ */
+export function SheetActions({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('mt-6 flex gap-2 [&>*]:flex-1', className)}>{children}</div>
+}
