@@ -7,10 +7,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibrationAttributes;
 import android.os.VibratorManager;
-import android.view.HapticFeedbackConstants;
-import android.view.View;
 import com.getcapacitor.JSArray;
-import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -85,8 +82,8 @@ public class SdfHapticsPlugin extends Plugin {
      * VibratorManagerService) turns short simple vibrations that look like
      * haptic feedback into USAGE_TOUCH, which is muted when "Touch feedback"
      * is off in the phone settings; multi-pulse waveforms escaped that rule.
-     * MEDIA (and ALARM) vibrations are always played. Diagnostic on a Pixel 9
-     * Pro: A1-A4, B1, D*, E1, F1, F2, F4 silent; B2, E2, E3, F3 felt.
+     * MEDIA (and ALARM) vibrations are always played (checked on a Pixel 9 Pro:
+     * one-shots without usage silent, MEDIA/ALARM and multi-pulse felt).
      */
     private void vibrateAsMedia(VibrationEffect effect) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -99,114 +96,6 @@ public class SdfHapticsPlugin extends Plugin {
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build()
             );
-        }
-    }
-
-    // ---------------------------------------------------------------------
-    // Diagnostic (Settings > Haptic feedback > Diagnostic): find which
-    // Android vibration API actually works on a given phone.
-    // ---------------------------------------------------------------------
-
-    /** Device and vibrator capabilities. */
-    @PluginMethod
-    public void info(PluginCall call) {
-        JSObject ret = new JSObject();
-        ret.put("manufacturer", Build.MANUFACTURER);
-        ret.put("model", Build.MODEL);
-        ret.put("sdk", Build.VERSION.SDK_INT);
-        ret.put("hasVibrator", vibrator != null && vibrator.hasVibrator());
-        ret.put("amplitudeControl", vibrator != null && vibrator.hasAmplitudeControl());
-        boolean primitives = false;
-        if (vibrator != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            primitives = vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK);
-        }
-        ret.put("primitiveClick", primitives);
-        call.resolve(ret);
-    }
-
-    /** Plays one vibration with the given method (see hapticDiagnostics.ts). */
-    @PluginMethod
-    public void test(PluginCall call) {
-        String method = call.getString("method", "");
-        int ms = Math.max(1, Math.min(1000, call.getInt("ms", 40)));
-        int amplitude = Math.max(1, Math.min(255, call.getInt("amplitude", 180)));
-        if ("view-virtual-key".equals(method) || "view-confirm".equals(method) || "view-long-press".equals(method)) {
-            final int constant = "view-confirm".equals(method) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-                ? HapticFeedbackConstants.CONFIRM
-                : "view-long-press".equals(method)
-                    ? HapticFeedbackConstants.LONG_PRESS
-                    : HapticFeedbackConstants.VIRTUAL_KEY;
-            getActivity().runOnUiThread(() -> {
-                View view = getBridge().getWebView();
-                boolean done = view != null && view.performHapticFeedback(constant);
-                JSObject ret = new JSObject();
-                ret.put("performed", done);
-                call.resolve(ret);
-            });
-            return;
-        }
-        if (vibrator == null || !vibrator.hasVibrator()) {
-            call.reject("No vibrator");
-            return;
-        }
-        try {
-            VibrationEffect effect;
-            switch (method) {
-                case "oneshot":
-                    effect = VibrationEffect.createOneShot(ms, amplitude);
-                    break;
-                case "oneshot-default":
-                    effect = VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE);
-                    break;
-                case "waveform-1":
-                    effect = VibrationEffect.createWaveform(new long[] { 0, ms }, new int[] { 0, amplitude }, -1);
-                    break;
-                case "waveform-2":
-                    effect = VibrationEffect.createWaveform(
-                        new long[] { 0, ms, 60, Math.round(ms * 1.6) },
-                        new int[] { 0, amplitude, 0, amplitude },
-                        -1
-                    );
-                    break;
-                case "predefined-click":
-                    effect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK);
-                    break;
-                case "predefined-heavy":
-                    effect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK);
-                    break;
-                case "primitive-click":
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-                        call.reject("Android 11+ only");
-                        return;
-                    }
-                    effect = VibrationEffect.startComposition()
-                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, amplitude / 255f)
-                        .compose();
-                    break;
-                case "oneshot-touch":
-                case "oneshot-media":
-                case "oneshot-alarm":
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                        call.reject("Android 13+ only");
-                        return;
-                    }
-                    int usage = "oneshot-touch".equals(method)
-                        ? VibrationAttributes.USAGE_TOUCH
-                        : "oneshot-media".equals(method) ? VibrationAttributes.USAGE_MEDIA : VibrationAttributes.USAGE_ALARM;
-                    vibrator.vibrate(
-                        VibrationEffect.createOneShot(ms, amplitude),
-                        VibrationAttributes.createForUsage(usage)
-                    );
-                    call.resolve();
-                    return;
-                default:
-                    call.reject("Unknown method " + method);
-                    return;
-            }
-            vibrator.vibrate(effect);
-            call.resolve();
-        } catch (Exception e) {
-            call.reject(e.getClass().getSimpleName() + ": " + e.getMessage(), e);
         }
     }
 }
