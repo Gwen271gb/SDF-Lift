@@ -66,8 +66,15 @@ Sur le réseau local, `http://` suffit pour l'app Android. Le HTTPS est utile po
 ### Option A : ton domaine + Caddy (ports à ouvrir)
 1. Un nom de domaine (ex. `lift.mondomaine.fr`) qui pointe vers l'IP publique de ta box (enregistrement DNS A).
 2. Sur la box : redirige les ports **80** et **443** vers l'IP du Pi.
-3. `sudo nano /etc/caddy/conf.d/motion.caddy` : décommente le bloc `lift.example.com { … }` et mets ton domaine.
-4. `sudo systemctl reload caddy`. Caddy obtient et renouvelle seul le certificat Let's Encrypt.
+3. Sur le Pi :
+   ```bash
+   sudo motion-update                                          # récupère le script
+   sudo bash /opt/motion/deploy/enable-https.sh lift.mondomaine.fr
+   ```
+   Le script vérifie le DNS et les ports, ajoute le site HTTPS dans `/etc/caddy/conf.d/motion.caddy`, recharge Caddy et attend le certificat Let's Encrypt (renouvelé automatiquement ensuite).
+4. Dans l'app : `https://lift.mondomaine.fr`. L'adresse locale `http://IP_DU_PI:PORT` continue de marcher.
+
+Pas de domaine ? Un sous-domaine gratuit (ex. DuckDNS) fonctionne aussi ; si ton IP publique change, il faut un client de mise à jour DNS sur le Pi.
 
 ### Option B : Cloudflare Tunnel (aucun port à ouvrir)
 1. Compte Cloudflare gratuit + domaine géré par Cloudflare.
