@@ -41,13 +41,14 @@ export const HAPTIC_CATEGORIES: readonly HapticCategory[] = [
 
 /** Slider bounds and defaults (strength in %, duration in ms). */
 export const HAPTIC_STRENGTH = { min: 10, max: 100, step: 5, default: 70 } as const
-export const HAPTIC_DURATION = { min: 10, max: 100, step: 1, default: 35 } as const
+export const HAPTIC_DURATION = { min: 30, max: 120, step: 1, default: 40 } as const
 
 export interface HapticSettings {
   hapticsEnabled?: boolean
   /** Strength in % (10–100). */
   hapticStrength?: number
-  /** Duration of a simple tap in ms (10–100); other kinds are derived from it. */
+  /** Duration of a simple tap in ms (30–120); other kinds are derived from it.
+   *  Below ~30 ms some phones (Samsung Galaxy S) do not vibrate at all. */
   hapticDurationMs?: number
   /** Legacy (v0.2.1) preset, only read to seed the strength. */
   hapticIntensity?: 'light' | 'medium' | 'strong'
@@ -111,7 +112,7 @@ const DEFAULT_CATEGORY: Record<HapticKind, HapticCategory> = {
  */
 const SHAPES: Record<HapticKind, { pattern: (d: number) => number[]; gain: number }> = {
   tap: { pattern: (d) => [d], gain: 1 },
-  select: { pattern: (d) => [d * 0.85], gain: 0.9 },
+  select: { pattern: (d) => [d], gain: 0.9 },
   toggle: { pattern: (d) => [d * 1.2], gain: 1 },
   confirm: { pattern: (d) => [d * 1.5], gain: 1.1 },
   heavy: { pattern: (d) => [d * 2], gain: 1.25 },

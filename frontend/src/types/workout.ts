@@ -202,7 +202,7 @@ export interface AppSettings {
   hapticsEnabled?: boolean
   /** Haptic strength in % (10–100, default 70). */
   hapticStrength?: number
-  /** Duration of a simple haptic tap in ms (10–100, default 35). */
+  /** Duration of a simple haptic tap in ms (30–120, default 40). */
   hapticDurationMs?: number
   /** Legacy v0.2.1 preset, only read to seed hapticStrength. */
   hapticIntensity?: 'light' | 'medium' | 'strong'
