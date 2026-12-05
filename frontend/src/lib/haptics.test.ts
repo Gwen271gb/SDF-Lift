@@ -21,11 +21,11 @@ describe('haptics settings', () => {
     syncHapticSettings({})
   })
 
-  it('vibrates by default (all categories on, 70 %, 20 ms)', () => {
+  it('vibrates by default (all categories on, 70 %, 35 ms)', () => {
     syncHapticSettings({})
     haptic('tap')
     // web: duration scaled by strength (0.5 + 0.7)
-    expect(vibrate).toHaveBeenCalledWith([24])
+    expect(vibrate).toHaveBeenCalledWith([42])
   })
 
   it('skips a disabled category but keeps the others', () => {
@@ -64,7 +64,7 @@ describe('haptics settings', () => {
     expect(hapticStrengthOf({ hapticIntensity: 'light' })).toBe(40)
     expect(hapticStrengthOf({ hapticIntensity: 'light', hapticStrength: 90 })).toBe(90)
     expect(hapticStrengthOf({ hapticStrength: 500 })).toBe(100)
-    expect(hapticDurationOf({ hapticDurationMs: 1 })).toBe(5)
+    expect(hapticDurationOf({ hapticDurationMs: 1 })).toBe(10)
   })
 
   it('reports category state (missing = on)', () => {

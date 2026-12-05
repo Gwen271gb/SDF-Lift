@@ -41,13 +41,13 @@ export const HAPTIC_CATEGORIES: readonly HapticCategory[] = [
 
 /** Slider bounds and defaults (strength in %, duration in ms). */
 export const HAPTIC_STRENGTH = { min: 10, max: 100, step: 5, default: 70 } as const
-export const HAPTIC_DURATION = { min: 5, max: 60, step: 1, default: 20 } as const
+export const HAPTIC_DURATION = { min: 10, max: 100, step: 1, default: 35 } as const
 
 export interface HapticSettings {
   hapticsEnabled?: boolean
   /** Strength in % (10–100). */
   hapticStrength?: number
-  /** Duration of a simple tap in ms (5–60); other kinds are derived from it. */
+  /** Duration of a simple tap in ms (10–100); other kinds are derived from it. */
   hapticDurationMs?: number
   /** Legacy (v0.2.1) preset, only read to seed the strength. */
   hapticIntensity?: 'light' | 'medium' | 'strong'
@@ -111,7 +111,7 @@ const DEFAULT_CATEGORY: Record<HapticKind, HapticCategory> = {
  */
 const SHAPES: Record<HapticKind, { pattern: (d: number) => number[]; gain: number }> = {
   tap: { pattern: (d) => [d], gain: 1 },
-  select: { pattern: (d) => [d * 0.7], gain: 0.85 },
+  select: { pattern: (d) => [d * 0.85], gain: 0.9 },
   toggle: { pattern: (d) => [d * 1.2], gain: 1 },
   confirm: { pattern: (d) => [d * 1.5], gain: 1.1 },
   heavy: { pattern: (d) => [d * 2], gain: 1.25 },
@@ -165,9 +165,9 @@ let lastPreviewAt = 0
 
 /**
  * Plays a sample with the given values, ignoring the switches (settings
- * preview). Throttled so dragging a slider gives regular ticks.
+ * preview). Defaults to a plain tap so the sample feels exactly like a\n * button. Throttled so dragging a slider gives regular ticks.
  */
-export function previewHaptic(strengthPct: number, baseMs: number, kind: HapticKind = 'confirm'): void {
+export function previewHaptic(strengthPct: number, baseMs: number, kind: HapticKind = 'tap'): void {
   const now = Date.now()
   if (now - lastPreviewAt < 90) return
   lastPreviewAt = now

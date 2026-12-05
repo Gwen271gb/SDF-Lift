@@ -19,6 +19,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "SdfHaptics")
 public class SdfHapticsPlugin extends Plugin {
 
+    private static final long KICK_MS = 6;
+
     private Vibrator vibrator;
 
     @Override
@@ -54,18 +56,43 @@ public class SdfHapticsPlugin extends Plugin {
             call.resolve();
             return;
         }
-        long[] timings = new long[count + 1];
-        int[] amplitudes = new int[count + 1];
-        timings[0] = 0;
-        amplitudes[0] = 0;
+        // Each pulse may become two segments (spin-up kick + body): at most 2 per entry.
+        long[] timings = new long[count * 2 + 1];
+        int[] amplitudes = new int[count * 2 + 1];
+        int n = 0;
+        timings[n] = 0;
+        amplitudes[n++] = 0;
         try {
             for (int i = 0; i < count; i++) {
                 long ms = Math.max(1, Math.min(1000, pattern.getLong(i)));
-                boolean on = i % 2 == 0;
-                timings[i + 1] = on ? Math.max(1, Math.round(ms * durationScale)) : ms;
-                amplitudes[i + 1] = on ? (amplitudeControl ? amplitude : VibrationEffect.DEFAULT_AMPLITUDE) : 0;
+                if (i % 2 == 1) {
+                    timings[n] = ms;
+                    amplitudes[n++] = 0;
+                    continue;
+                }
+                long on = Math.max(1, Math.round(ms * durationScale));
+                if (!amplitudeControl) {
+                    timings[n] = on;
+                    amplitudes[n++] = VibrationEffect.DEFAULT_AMPLITUDE;
+                } else if (on >= 12) {
+                    // Short pulses are often lost while the motor spins up:
+                    // start with a brief stronger kick, then the chosen strength.
+                    timings[n] = KICK_MS;
+                    amplitudes[n++] = Math.min(255, amplitude + 80);
+                    timings[n] = on - KICK_MS;
+                    amplitudes[n++] = amplitude;
+                } else {
+                    timings[n] = on;
+                    amplitudes[n++] = amplitude;
+                }
             }
-            vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1));
+            vibrator.vibrate(
+                VibrationEffect.createWaveform(
+                    java.util.Arrays.copyOf(timings, n),
+                    java.util.Arrays.copyOf(amplitudes, n),
+                    -1
+                )
+            );
             call.resolve();
         } catch (Exception e) {
             call.reject("Vibration failed", e);

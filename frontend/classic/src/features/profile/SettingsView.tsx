@@ -1117,7 +1117,7 @@ export function SettingsView({
               size="sm"
               icon={Vibrate}
               data-haptic="none"
-              onClick={() => previewHaptic(strength, duration, 'success')}
+              onClick={() => previewHaptic(strength, duration)}
             >
               {t('Tester', 'Test')}
             </Button>
