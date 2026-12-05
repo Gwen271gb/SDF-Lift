@@ -26,7 +26,21 @@ import {
   Volume2,
   X,
   Paintbrush,
+  Vibrate,
+  CircleCheck,
+  Flag,
+  MousePointerClick,
+  LayoutGrid,
+  ToggleRight,
+  Trash2,
+  type LucideIcon,
 } from 'lucide-react'
+import {
+  isHapticCategoryOn,
+  previewHaptic,
+  type HapticCategory,
+  type HapticIntensity,
+} from '../../../../src/lib/haptics'
 import { toast } from 'sonner'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
@@ -76,6 +90,71 @@ export type SettingsSubPage =
   | 'warmup-ramp'
   | 'overload'
   | 'colors'
+  | 'haptics'
+
+const HAPTIC_INTENSITY_OPTIONS: Array<{ value: HapticIntensity; fr: string; en: string }> = [
+  { value: 'light', fr: 'Légère', en: 'Light' },
+  { value: 'medium', fr: 'Moyenne', en: 'Medium' },
+  { value: 'strong', fr: 'Forte', en: 'Strong' },
+]
+
+const HAPTIC_CATEGORY_ROWS: Array<{
+  category: HapticCategory
+  icon: LucideIcon
+  fr: string
+  en: string
+  descFr: string
+  descEn: string
+}> = [
+  {
+    category: 'setCheck',
+    icon: CircleCheck,
+    fr: 'Validation d’une série',
+    en: 'Checking a set',
+    descFr: 'Cocher ou décocher une série en séance',
+    descEn: 'Checking or unchecking a set in a workout',
+  },
+  {
+    category: 'workoutFinish',
+    icon: Flag,
+    fr: 'Fin de séance',
+    en: 'Finishing a workout',
+    descFr: 'Bouton Terminer et enregistrement',
+    descEn: 'Finish button and saving',
+  },
+  {
+    category: 'buttons',
+    icon: MousePointerClick,
+    fr: 'Boutons',
+    en: 'Buttons',
+    descFr: 'Appuis sur les boutons, menus et listes',
+    descEn: 'Taps on buttons, menus and lists',
+  },
+  {
+    category: 'navigation',
+    icon: LayoutGrid,
+    fr: 'Navigation & choix',
+    en: 'Navigation & choices',
+    descFr: 'Onglets, puces, sélecteurs',
+    descEn: 'Tabs, chips, selectors',
+  },
+  {
+    category: 'toggles',
+    icon: ToggleRight,
+    fr: 'Interrupteurs',
+    en: 'Switches',
+    descFr: 'Activer ou désactiver une option',
+    descEn: 'Turning an option on or off',
+  },
+  {
+    category: 'destructive',
+    icon: Trash2,
+    fr: 'Actions destructives',
+    en: 'Destructive actions',
+    descFr: 'Suppressions, abandon de séance',
+    descEn: 'Deleting, discarding a workout',
+  },
+]
 
 interface SettingsViewProps {
   initialSubPage?: SettingsSubPage
@@ -963,6 +1042,101 @@ export function SettingsView({
     )
   }
 
+  if (subPage === 'haptics') {
+    const master = settings.hapticsEnabled !== false
+    const intensity = settings.hapticIntensity ?? 'medium'
+    const setCategory = (category: HapticCategory, on: boolean) =>
+      updateSettings({
+        hapticCategories: { ...settings.hapticCategories, [category]: on },
+      })
+
+    return (
+      <div className="space-y-4 pb-6">
+        {renderSubHeader(
+          t('Retours haptiques', 'Haptic feedback'),
+          t('Intensité et types de vibrations', 'Strength and kinds of vibrations'),
+        )}
+
+        <BentoBox span={2} className="p-0">
+          <SwitchRow
+            icon={Vibrate}
+            label={t('Activer les retours haptiques', 'Enable haptic feedback')}
+            description={t('Vibrations légères quand on touche l’écran', 'Light vibrations when tapping the screen')}
+            checked={master}
+            onChange={(checked) => updateSettings({ hapticsEnabled: checked })}
+          />
+        </BentoBox>
+
+        <BentoBox
+          span={2}
+          className={cn('space-y-3 p-4 text-xs', !master && 'pointer-events-none opacity-40')}
+        >
+          <p className="text-[14px] font-semibold text-white">{t('Intensité', 'Strength')}</p>
+          {/* data-haptic none: the preview below replaces the default tap */}
+          <div data-haptic="none">
+            <SegmentedControl
+              layoutId="settings-haptic-intensity"
+              value={intensity}
+              onChange={(val) => {
+                updateSettings({ hapticIntensity: val })
+                previewHaptic(val)
+              }}
+              options={HAPTIC_INTENSITY_OPTIONS.map((o) => ({
+                value: o.value,
+                label: t(o.fr, o.en),
+              }))}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-zinc-500">
+              {t('Touche une intensité pour la ressentir.', 'Tap a strength to feel it.')}
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Vibrate}
+              data-haptic="none"
+              onClick={() => previewHaptic(intensity, 'success')}
+            >
+              {t('Tester', 'Test')}
+            </Button>
+          </div>
+        </BentoBox>
+
+        <section className="space-y-2">
+          <SectionTitle>{t('Quand vibrer', 'When to vibrate')}</SectionTitle>
+          <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+            {HAPTIC_CATEGORY_ROWS.map((row) => (
+              <SwitchRow
+                key={row.category}
+                icon={row.icon}
+                label={t(row.fr, row.en)}
+                description={t(row.descFr, row.descEn)}
+                checked={isHapticCategoryOn(settings, row.category)}
+                disabled={!master}
+                className={cn(!master && 'opacity-40')}
+                onChange={(checked) => setCategory(row.category, checked)}
+              />
+            ))}
+            <SwitchRow
+              icon={Timer}
+              label={t('Fin du repos', 'End of rest')}
+              description={t('Longue vibration quand le chrono se termine', 'Long vibration when the timer ends')}
+              checked={settings.restVibrationEnabled}
+              onChange={(checked) => updateSettings({ restVibrationEnabled: checked })}
+            />
+          </BentoBox>
+          <p className="px-1 text-[11px] text-zinc-500">
+            {t(
+              'La vibration de fin de repos reste indépendante de l’interrupteur général.',
+              'The end-of-rest vibration does not depend on the main switch.',
+            )}
+          </p>
+        </section>
+      </div>
+    )
+  }
+
   if (subPage === 'colors') {
     return (
       <div className="space-y-4">
@@ -1204,6 +1378,22 @@ export function SettingsView({
                 : 'Off'
             }
             onClick={() => setSubPage('overload')}
+          />
+
+          <ListRow
+            icon={Vibrate}
+            label={t('Retours haptiques', 'Haptic feedback')}
+            value={
+              settings.hapticsEnabled === false
+                ? 'Off'
+                : (() => {
+                    const o = HAPTIC_INTENSITY_OPTIONS.find(
+                      (x) => x.value === (settings.hapticIntensity ?? 'medium'),
+                    )
+                    return o ? t(o.fr, o.en) : ''
+                  })()
+            }
+            onClick={() => setSubPage('haptics')}
           />
 
           <SwitchRow

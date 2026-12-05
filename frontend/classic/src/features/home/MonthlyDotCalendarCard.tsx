@@ -30,6 +30,7 @@ import {
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
+import { haptic } from '../../../../src/lib/haptics'
 
 /** Mois calculés (navigation en vue agrandie) ; la vue compacte affiche les 3 derniers. */
 const MONTHS_HISTORY = 12
@@ -49,9 +50,7 @@ function chunkWeeks(cells: MonthlyDotCell[]): MonthlyDotCell[][] {
 }
 
 function lightHaptic() {
-  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-    navigator.vibrate(6)
-  }
+  haptic('select')
 }
 
 /**

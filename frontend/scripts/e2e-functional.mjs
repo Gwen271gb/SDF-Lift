@@ -351,6 +351,18 @@ async function runE2E() {
     })
     await page.getByRole('button', { name: 'Terminer la séance' }).click()
     await waitSettle(page, 350)
+    // Filled-in but unchecked sets: the app asks whether to complete or drop them.
+    const skipUnchecked = page.getByRole('button', { name: 'Terminer sans les enregistrer' })
+    const uncheckedPrompt = await skipUnchecked.isVisible()
+    record(
+      'Finishing with unchecked sets asks to complete or skip them',
+      uncheckedPrompt &&
+        (await page.getByRole('button', { name: /^Valider (la série|les \d+ séries) et terminer$/ }).isVisible()),
+    )
+    if (uncheckedPrompt) {
+      await skipUnchecked.click()
+      await waitSettle(page, 350)
+    }
     // Template-based sessions save instantly; free sessions open a confirm modal.
     const saveBtn = page.getByRole('button', { name: 'Enregistrer', exact: true })
     if (await saveBtn.isVisible()) {

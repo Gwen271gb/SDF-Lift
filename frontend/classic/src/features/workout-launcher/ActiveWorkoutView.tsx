@@ -4,6 +4,7 @@ import {
   BarChart2,
   BookmarkPlus,
   Check,
+  CheckCheck,
   ChevronDown,
   Disc,
   Flame,
@@ -106,6 +107,9 @@ export function ActiveWorkoutView({
   const [cancelConfirm, setCancelConfirm] = useState(false)
   const [finishModalOpen, setFinishModalOpen] = useState(false)
   const [saveAsTplOnFinish, setSaveAsTplOnFinish] = useState(false)
+  // Fin de séance avec des séries non cochées : on demande quoi en faire
+  const [uncheckedPromptOpen, setUncheckedPromptOpen] = useState(false)
+  const [includeUncheckedOnFinish, setIncludeUncheckedOnFinish] = useState(false)
   const [dateOverride, setDateOverride] = useState('')
 
   // Modales contextuelles (fidèles aux captures StrengthLog)
@@ -192,14 +196,14 @@ export function ActiveWorkoutView({
 
   const isEditing = Boolean(activeSession.editingLogId)
 
-  const completeSession = (saveAsTemplate = false) => {
+  const completeSession = (saveAsTemplate = false, includeUnchecked = false) => {
     // Date changée à la main : on garde l'heure réelle de début de séance
     const startTime = activeSession.startedAtIso.slice(10) || 'T12:00:00'
     const overrideIso =
       dateOverride && dateOverride !== activeSession.startedAtIso.slice(0, 10)
         ? `${dateOverride}${startTime}`
         : undefined
-    const created = finishActiveSession(overrideIso, saveAsTemplate)
+    const created = finishActiveSession(overrideIso, saveAsTemplate, includeUnchecked)
     if (!created) {
       toast.error(
         isEditing
@@ -233,24 +237,45 @@ export function ActiveWorkoutView({
     }
   }
 
-  const handleFinish = () => {
-    if (isEditing) {
-      completeSession(false)
-      return
-    }
-    const hasCompletedSet = activeSession.entries.some((e) =>
-      e.sets.some((s) => s.completed && s.reps > 0),
-    )
-    if (!hasCompletedSet) {
-      toast.error(t('Coche au moins une série avec des reps pour enregistrer', 'Check at least one set with reps to save'))
-      return
-    }
+  const hasCompletedSet = activeSession.entries.some((e) =>
+    e.sets.some((s) => s.completed && s.reps > 0),
+  )
+  // Séries non cochées mais remplies (reps > 0), regroupées par exercice
+  const uncheckedByExercise = activeSession.entries
+    .map((e) => ({
+      exerciseId: e.exerciseId,
+      count: e.sets.filter((s) => !s.completed && s.reps > 0).length,
+    }))
+    .filter((e) => e.count > 0)
+  const uncheckedCount = uncheckedByExercise.reduce((acc, e) => acc + e.count, 0)
+
+  const proceedToSave = (includeUnchecked: boolean) => {
+    setUncheckedPromptOpen(false)
+    setIncludeUncheckedOnFinish(includeUnchecked)
     if (!activeSession.templateId) {
       setSaveAsTplOnFinish(false)
       setFinishModalOpen(true)
       return
     }
-    completeSession(false)
+    completeSession(false, includeUnchecked)
+  }
+
+  const handleFinish = () => {
+    if (isEditing) {
+      completeSession(false)
+      return
+    }
+    // L'annulation de la dernière série validée masquerait les boutons du dialogue
+    toast.dismiss('set-completed-undo')
+    if (uncheckedCount > 0) {
+      setUncheckedPromptOpen(true)
+      return
+    }
+    if (!hasCompletedSet) {
+      toast.error(t('Coche au moins une série avec des reps pour enregistrer', 'Check at least one set with reps to save'))
+      return
+    }
+    proceedToSave(false)
   }
 
   const getSetMenuObjects = () => {
@@ -469,6 +494,8 @@ export function ActiveWorkoutView({
                         toast.dismiss('set-completed-undo')
                       }
                     }}
+                    data-haptic={s.completed ? 'select' : 'success'}
+                    data-haptic-category="setCheck"
                     aria-label={
                       s.completed ? t('Décocher la série', 'Uncheck set') : t('Valider la série', 'Complete set')
                     }
@@ -704,6 +731,8 @@ export function ActiveWorkoutView({
 
           <button
             type="button"
+            data-haptic="success"
+            data-haptic-category="workoutFinish"
             onClick={handleFinish}
             aria-label={
               isEditing
@@ -958,9 +987,107 @@ export function ActiveWorkoutView({
               <Button
                 variant="confirm"
                 size="md"
-                onClick={() => completeSession(saveAsTplOnFinish)}
+                data-haptic="success"
+                data-haptic-category="workoutFinish"
+                onClick={() => completeSession(saveAsTplOnFinish, includeUncheckedOnFinish)}
               >
                 {t('Enregistrer', 'Save')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fin de séance avec des séries non cochées : tout valider ou les ignorer */}
+      {uncheckedPromptOpen && (
+        <div
+          onClick={() => setUncheckedPromptOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="unchecked-sets-title"
+            onClick={(e) => e.stopPropagation()}
+            className="bento-surface w-full max-w-sm space-y-4 rounded-[26px] p-5 text-xs"
+          >
+            <div className="flex items-center justify-between">
+              <p id="unchecked-sets-title" className="text-[16px] font-bold text-white">
+                {t('Séries non validées', 'Unchecked sets')}
+              </p>
+              <IconButton
+                variant="subtle"
+                size="xs"
+                icon={X}
+                iconClassName="h-4 w-4"
+                label={t('Fermer', 'Close')}
+                onClick={() => setUncheckedPromptOpen(false)}
+              />
+            </div>
+
+            <p className="text-zinc-400">
+              {t(
+                `${uncheckedCount} série${uncheckedCount > 1 ? 's' : ''} remplie${uncheckedCount > 1 ? 's' : ''} mais pas cochée${uncheckedCount > 1 ? 's' : ''}. Que veux-tu en faire ?`,
+                `${uncheckedCount} set${uncheckedCount > 1 ? 's are' : ' is'} filled in but not checked. What should we do with ${uncheckedCount > 1 ? 'them' : 'it'}?`,
+              )}
+            </p>
+
+            <div className="no-scrollbar max-h-[34dvh] divide-y divide-white/[0.06] overflow-y-auto rounded-2xl border border-white/[0.08] bg-black/45">
+              {uncheckedByExercise.map((item) => (
+                <div
+                  key={item.exerciseId}
+                  className="flex items-center justify-between gap-3 px-3 py-2.5"
+                >
+                  <span className="truncate text-[13px] font-medium text-white">
+                    {getExerciseById(item.exerciseId)?.name ?? item.exerciseId}
+                  </span>
+                  <span className="shrink-0 rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-200 tabular-nums">
+                    {item.count} {t(item.count > 1 ? 'séries' : 'série', item.count > 1 ? 'sets' : 'set')}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <Button
+                variant="confirm"
+                size="md"
+                fullWidth
+                icon={CheckCheck}
+                data-haptic="success"
+                data-haptic-category="workoutFinish"
+                onClick={() => proceedToSave(true)}
+              >
+                {t(
+                  `Valider ${uncheckedCount > 1 ? `les ${uncheckedCount} séries` : 'la série'} et terminer`,
+                  `Complete ${uncheckedCount > 1 ? `all ${uncheckedCount} sets` : 'the set'} and finish`,
+                )}
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                fullWidth
+                disabled={!hasCompletedSet}
+                data-haptic-category="workoutFinish"
+                onClick={() => proceedToSave(false)}
+              >
+                {t('Terminer sans les enregistrer', 'Finish without them')}
+              </Button>
+              {!hasCompletedSet && (
+                <p className="px-2 text-center text-[11px] text-zinc-500">
+                  {t(
+                    'Aucune série cochée : sans les valider, il n’y aurait rien à enregistrer.',
+                    'No set is checked: without them there would be nothing to save.',
+                  )}
+                </p>
+              )}
+              <Button
+                variant="outline"
+                size="md"
+                fullWidth
+                onClick={() => setUncheckedPromptOpen(false)}
+              >
+                {t('Revenir à la séance', 'Back to workout')}
               </Button>
             </div>
           </div>

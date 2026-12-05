@@ -186,6 +186,11 @@ async function main() {
     await pageA.getByRole('button', { name: /Valider la série/i }).first().click()
     await pageA.getByRole('button', { name: 'Terminer la séance' }).click()
     await sleep(400)
+    const skipUnchecked = pageA.getByRole('button', { name: 'Terminer sans les enregistrer' })
+    if (await skipUnchecked.isVisible()) {
+      await skipUnchecked.click()
+      await sleep(400)
+    }
     const saveBtn = pageA.getByRole('button', { name: 'Enregistrer', exact: true })
     if (await saveBtn.isVisible()) await saveBtn.click()
     const localLogs = await pageA.evaluate(

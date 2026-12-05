@@ -1,4 +1,4 @@
-import { syncHapticsEnabled } from '@/lib/haptics'
+import { syncHapticSettings } from '@/lib/haptics'
 import {
   createContext,
   useCallback,
@@ -377,9 +377,11 @@ interface AppDataContextValue {
     >,
   ) => void
   cancelActiveSession: () => void
+  /** `includeUncheckedSets`: also save the sets left unchecked (if they have reps). */
   finishActiveSession: (
     overrideDateIso?: string,
     saveAsTemplate?: boolean,
+    includeUncheckedSets?: boolean,
   ) => LoggedWorkout | null
   saveActiveSessionAsTemplate: () => WorkoutTemplate | null
   addExerciseToActiveSession: (exerciseId: string) => void
@@ -537,7 +539,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   syncOneRmFormula(state.settings.oneRmFormula)
   syncWeekStartsOn(state.settings.weekStartsOn)
   syncSecondaryMuscleWeight(state.settings.secondaryMuscleWeight)
-  syncHapticsEnabled(state.settings.hapticsEnabled)
+  syncHapticSettings(state.settings)
   syncCatalogLanguage(state.settings.language ?? 'fr')
 
   useEffect(() => {
@@ -1333,15 +1335,17 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const finishActiveSession = (
       overrideDateIso?: string,
       saveAsTemplate = false,
+      includeUncheckedSets = false,
     ): LoggedWorkout | null => {
       const session = state.activeSession
       if (!session) return null
+      const keepUnchecked = Boolean(session.editingLogId) || includeUncheckedSets
 
       const cleanEntries: LoggedExerciseEntry[] = session.entries
         .map((e) => {
-          // En modification, toute série avec des reps est conservée (pas besoin de cocher)
+          // En modification (ou si on valide tout à la fin), toute série avec des reps est conservée
           const validSets = e.sets
-            .filter((s) => (session.editingLogId || s.completed) && s.reps > 0)
+            .filter((s) => (keepUnchecked || s.completed) && s.reps > 0)
             .map(({ completed: _c, ...rest }) => ({
               ...rest,
               isWarmup: rest.setType === 'warmup',

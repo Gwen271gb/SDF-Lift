@@ -4,7 +4,9 @@ import {
   BarChart2,
   BookmarkPlus,
   Check,
+  CheckCheck,
   ChevronDown,
+  ListChecks,
   Disc,
   Flame,
   HelpCircle,
@@ -109,6 +111,9 @@ export function ActiveWorkoutView({
   const [cancelConfirm, setCancelConfirm] = useState(false)
   const [finishModalOpen, setFinishModalOpen] = useState(false)
   const [saveAsTplOnFinish, setSaveAsTplOnFinish] = useState(false)
+  // Fin de séance avec des séries non cochées : on demande quoi en faire
+  const [uncheckedPromptOpen, setUncheckedPromptOpen] = useState(false)
+  const [includeUncheckedOnFinish, setIncludeUncheckedOnFinish] = useState(false)
   const [dateOverride, setDateOverride] = useState('')
 
   // Modales contextuelles (fidèles aux captures StrengthLog)
@@ -195,14 +200,14 @@ export function ActiveWorkoutView({
 
   const isEditing = Boolean(activeSession.editingLogId)
 
-  const completeSession = (saveAsTemplate = false) => {
+  const completeSession = (saveAsTemplate = false, includeUnchecked = false) => {
     // Date changée à la main : on garde l'heure réelle de début de séance
     const startTime = activeSession.startedAtIso.slice(10) || 'T12:00:00'
     const overrideIso =
       dateOverride && dateOverride !== activeSession.startedAtIso.slice(0, 10)
         ? `${dateOverride}${startTime}`
         : undefined
-    const created = finishActiveSession(overrideIso, saveAsTemplate)
+    const created = finishActiveSession(overrideIso, saveAsTemplate, includeUnchecked)
     if (!created) {
       toast.error(
         isEditing
@@ -236,24 +241,45 @@ export function ActiveWorkoutView({
     }
   }
 
-  const handleFinish = () => {
-    if (isEditing) {
-      completeSession(false)
-      return
-    }
-    const hasCompletedSet = activeSession.entries.some((e) =>
-      e.sets.some((s) => s.completed && s.reps > 0),
-    )
-    if (!hasCompletedSet) {
-      toast.error(t('Coche au moins une série avec des reps pour enregistrer', 'Check at least one set with reps to save'))
-      return
-    }
+  const hasCompletedSet = activeSession.entries.some((e) =>
+    e.sets.some((s) => s.completed && s.reps > 0),
+  )
+  // Séries non cochées mais remplies (reps > 0), regroupées par exercice
+  const uncheckedByExercise = activeSession.entries
+    .map((e) => ({
+      exerciseId: e.exerciseId,
+      count: e.sets.filter((s) => !s.completed && s.reps > 0).length,
+    }))
+    .filter((e) => e.count > 0)
+  const uncheckedCount = uncheckedByExercise.reduce((acc, e) => acc + e.count, 0)
+
+  const proceedToSave = (includeUnchecked: boolean) => {
+    setUncheckedPromptOpen(false)
+    setIncludeUncheckedOnFinish(includeUnchecked)
     if (!activeSession.templateId) {
       setSaveAsTplOnFinish(false)
       setFinishModalOpen(true)
       return
     }
-    completeSession(false)
+    completeSession(false, includeUnchecked)
+  }
+
+  const handleFinish = () => {
+    if (isEditing) {
+      completeSession(false)
+      return
+    }
+    // L'annulation de la dernière série validée masquerait les boutons du dialogue
+    toast.dismiss('set-completed-undo')
+    if (uncheckedCount > 0) {
+      setUncheckedPromptOpen(true)
+      return
+    }
+    if (!hasCompletedSet) {
+      toast.error(t('Coche au moins une série avec des reps pour enregistrer', 'Check at least one set with reps to save'))
+      return
+    }
+    proceedToSave(false)
   }
 
   const getSetMenuObjects = () => {
@@ -471,6 +497,7 @@ export function ActiveWorkoutView({
                       }
                     }}
                     data-haptic={s.completed ? 'select' : 'success'}
+                    data-haptic-category="setCheck"
                     aria-label={
                       s.completed ? t('Décocher la série', 'Uncheck set') : t('Valider la série', 'Complete set')
                     }
@@ -727,6 +754,7 @@ export function ActiveWorkoutView({
           <motion.button
             type="button"
             data-haptic="success"
+            data-haptic-category="workoutFinish"
             onClick={handleFinish}
             whileTap={{ scale: 0.92, rotate: 30 }}
             transition={springs.fastSpatial}
@@ -985,7 +1013,9 @@ export function ActiveWorkoutView({
               <Button
                 variant="success"
                 size="sm"
-                onClick={() => completeSession(saveAsTplOnFinish)}
+                data-haptic="success"
+                data-haptic-category="workoutFinish"
+                onClick={() => completeSession(saveAsTplOnFinish, includeUncheckedOnFinish)}
               >
                 {t('Enregistrer', 'Save')}
               </Button>
@@ -993,6 +1023,78 @@ export function ActiveWorkoutView({
           </div>
         </div>
       )}
+
+      {/* Fin de séance avec des séries non cochées : tout valider ou les ignorer */}
+      <Sheet open={uncheckedPromptOpen} onOpenChange={setUncheckedPromptOpen}>
+        <SheetHeader
+          icon={ListChecks}
+          title={t('Séries non validées', 'Unchecked sets')}
+          description={t(
+            `${uncheckedCount} série${uncheckedCount > 1 ? 's' : ''} remplie${uncheckedCount > 1 ? 's' : ''} mais pas cochée${uncheckedCount > 1 ? 's' : ''}. Que veux-tu en faire ?`,
+            `${uncheckedCount} set${uncheckedCount > 1 ? 's are' : ' is'} filled in but not checked. What should we do with ${uncheckedCount > 1 ? 'them' : 'it'}?`,
+          )}
+          showDescription
+        />
+
+        <div className="no-scrollbar m3-list mb-4 max-h-[34dvh] overflow-y-auto rounded-m3-large bg-surface-container">
+          {uncheckedByExercise.map((item) => (
+            <div
+              key={item.exerciseId}
+              className="flex items-center justify-between gap-3 px-4 py-3"
+            >
+              <span className="truncate text-body-large text-on-surface">
+                {getExerciseById(item.exerciseId)?.name ?? item.exerciseId}
+              </span>
+              <span className="shrink-0 rounded-full bg-secondary-container px-2.5 py-0.5 text-label-large text-on-secondary-container tabular-nums">
+                {item.count} {t(item.count > 1 ? 'séries' : 'série', item.count > 1 ? 'sets' : 'set')}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-2 pb-4">
+          <Button
+            variant="success"
+            size="md"
+            fullWidth
+            icon={CheckCheck}
+            data-haptic="success"
+            data-haptic-category="workoutFinish"
+            onClick={() => proceedToSave(true)}
+          >
+            {t(
+              `Valider ${uncheckedCount > 1 ? `les ${uncheckedCount} séries` : 'la série'} et terminer`,
+              `Complete ${uncheckedCount > 1 ? `all ${uncheckedCount} sets` : 'the set'} and finish`,
+            )}
+          </Button>
+          <Button
+            variant="tonal"
+            size="md"
+            fullWidth
+            disabled={!hasCompletedSet}
+            data-haptic-category="workoutFinish"
+            onClick={() => proceedToSave(false)}
+          >
+            {t('Terminer sans les enregistrer', 'Finish without them')}
+          </Button>
+          {!hasCompletedSet && (
+            <p className="px-2 text-center text-body-small text-on-surface-variant">
+              {t(
+                'Aucune série cochée : sans les valider, il n’y aurait rien à enregistrer.',
+                'No set is checked: without them there would be nothing to save.',
+              )}
+            </p>
+          )}
+          <Button
+            variant="text"
+            size="md"
+            fullWidth
+            onClick={() => setUncheckedPromptOpen(false)}
+          >
+            {t('Revenir à la séance', 'Back to workout')}
+          </Button>
+        </div>
+      </Sheet>
 
       {/* Menu contextuel Série ⋮ (pasted-image-15-01-28 & 15-01-29) */}
       {setMenuTarget && setMenuData && (

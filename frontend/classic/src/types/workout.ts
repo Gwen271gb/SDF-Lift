@@ -64,7 +64,7 @@ export interface SetLog {
 
 export interface LoggedExerciseEntry {
   exerciseId: string
-  /** Exercices consécutifs partageant le même id = superset. */
+  /** Exercices consÃ©cutifs partageant le mÃªme id = superset. */
   supersetId?: string
   note?: string
   sets: SetLog[]
@@ -86,7 +86,7 @@ export interface WorkoutTemplate {
   exerciseIds: string[]
   targetSetsPerExercise: Record<string, number>
   overloadByExercise?: Record<string, ProgressiveOverloadRule>
-  /** exerciseId -> supersetId (exercices consécutifs liés). */
+  /** exerciseId -> supersetId (exercices consÃ©cutifs liÃ©s). */
   supersetByExercise?: Record<string, string>
   notes?: string
   lastDoneAt?: string
@@ -198,6 +198,14 @@ export interface AppSettings {
   showEstimatedFinishTime: boolean
   largeActiveWorkoutBar: boolean
   secondaryMuscleWeight: 0 | 0.5 | 1
+  /** Short vibrations on taps (default on). Shared with the Material interface. */
+  hapticsEnabled?: boolean
+  /** Strength of every haptic feedback (default medium). */
+  hapticIntensity?: 'light' | 'medium' | 'strong'
+  /** Per-category switches (missing = on). Keys: see HapticCategory in src/lib/haptics. */
+  hapticCategories?: Partial<
+    Record<'buttons' | 'navigation' | 'toggles' | 'setCheck' | 'workoutFinish' | 'destructive', boolean>
+  >
 }
 
 export interface ActiveSetDraft extends SetLog {
