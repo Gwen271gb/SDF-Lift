@@ -8,6 +8,44 @@ const SLOP_PX = 8
 /** Mouse events the browser emulates after a touch arrive within this delay. */
 const EMULATED_MOUSE_MS = 800
 
+/** Charts on screen, for the page-wide filter of emulated mouse events. */
+const charts = new Set<HTMLElement>()
+let lastTouchAt = -Infinity
+let filterInstalled = false
+
+/** Touch-only screen (phone): no real mouse can exist. */
+function touchOnly(): boolean {
+  return window.matchMedia?.('(hover: none)').matches ?? false
+}
+
+function touchesChart(node: EventTarget | null): boolean {
+  if (!(node instanceof Node)) return false
+  for (const el of charts) if (el.contains(node)) return true
+  return false
+}
+
+/**
+ * After a tap, the browser fires emulated mouse events (mouseout from the
+ * previously "hovered" element, mouseover, mousemove...). React turns a
+ * mouseout whose relatedTarget is the chart into onMouseEnter on the chart,
+ * which opened the tooltip and left it open. They are stopped page-wide, at
+ * capture, before React sees them; only our own (untrusted) events go through.
+ */
+function installMouseFilter() {
+  if (filterInstalled) return
+  filterInstalled = true
+  window.addEventListener('touchstart', () => (lastTouchAt = performance.now()), { capture: true, passive: true })
+  window.addEventListener('touchend', () => (lastTouchAt = performance.now()), { capture: true, passive: true })
+  const filter = (e: MouseEvent) => {
+    if (!e.isTrusted) return
+    if (!touchOnly() && performance.now() - lastTouchAt > EMULATED_MOUSE_MS) return
+    if (touchesChart(e.target) || touchesChart(e.relatedTarget)) e.stopPropagation()
+  }
+  for (const type of ['mouseover', 'mouseout', 'mousemove', 'mouseenter', 'mouseleave'] as const) {
+    window.addEventListener(type, filter, { capture: true })
+  }
+}
+
 /**
  * Chart container with touch "press and hold" for the tooltip: it shows while
  * the finger is held on the chart (or slides sideways on it), follows the
@@ -39,7 +77,8 @@ export function ChartFrame({
     let startY = 0
     let lastX = 0
     let lastY = 0
-    let lastTouchAt = -Infinity
+    charts.add(el)
+    installMouseFilter()
 
     const target = () => el.querySelector<HTMLElement>('.recharts-wrapper')
     const send = (type: 'mousemove' | 'mouseout', x: number, y: number) => {
@@ -66,14 +105,12 @@ export function ChartFrame({
     const end = () => {
       window.clearTimeout(timer)
       tracking = false
-      lastTouchAt = performance.now()
       if (revealed) send('mouseout', lastX, lastY)
       revealed = false
     }
 
     const onTouchStart = (e: TouchEvent) => {
       e.stopPropagation()
-      lastTouchAt = performance.now()
       if (e.touches.length !== 1) return end()
       const t = e.touches[0]
       startX = lastX = t.clientX
@@ -107,12 +144,6 @@ export function ChartFrame({
       e.stopPropagation()
       end()
     }
-    // Mouse events emulated after a touch would reopen the tooltip and leave it.
-    const onMouse = (e: MouseEvent) => {
-      if (e.isTrusted && performance.now() - lastTouchAt < EMULATED_MOUSE_MS) {
-        e.stopPropagation()
-      }
-    }
     // No context menu / text selection on long press.
     const onContextMenu = (e: Event) => e.preventDefault()
 
@@ -120,8 +151,6 @@ export function ChartFrame({
     el.addEventListener('touchmove', onTouchMove, { passive: false })
     el.addEventListener('touchend', onTouchEnd)
     el.addEventListener('touchcancel', onTouchEnd)
-    el.addEventListener('mousemove', onMouse)
-    el.addEventListener('mouseover', onMouse)
     el.addEventListener('contextmenu', onContextMenu)
     return () => {
       window.clearTimeout(timer)
@@ -129,8 +158,7 @@ export function ChartFrame({
       el.removeEventListener('touchmove', onTouchMove)
       el.removeEventListener('touchend', onTouchEnd)
       el.removeEventListener('touchcancel', onTouchEnd)
-      el.removeEventListener('mousemove', onMouse)
-      el.removeEventListener('mouseover', onMouse)
+      charts.delete(el)
       el.removeEventListener('contextmenu', onContextMenu)
     }
   }, [])

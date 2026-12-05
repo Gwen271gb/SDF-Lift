@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
+import type { TooltipContentProps, TooltipValueType } from 'recharts'
 import { themeColor } from '@/theme/cssColor'
 
 /** Shared Material 3 Expressive styling for recharts (axes, grid, tooltip). */
@@ -77,4 +78,23 @@ export function ChartTooltipRow({
       </div>
     </div>
   )
+}
+
+type TooltipRender = (props: TooltipContentProps<TooltipValueType, string | number>) => ReactNode
+
+/**
+ * Stable `content` for a Recharts `<Tooltip>`. Recharts renders a function
+ * `content` as a component: an inline arrow is a new component type on every
+ * render, so the callout was unmounted and mounted again (replaying its pop-in)
+ * each time the chart re-rendered, e.g. every second during a workout.
+ */
+export function useTooltipContent(render: TooltipRender) {
+  const latest = useRef(render)
+  latest.current = render
+  return useMemo(() => {
+    function ChartTooltipContent(props: TooltipContentProps<TooltipValueType, string | number>) {
+      return <>{latest.current(props)}</>
+    }
+    return ChartTooltipContent
+  }, [])
 }

@@ -12,7 +12,7 @@ import {
 } from 'recharts'
 import { themeColor } from '@/theme/cssColor'
 import { ChartFrame } from '@/components/charts/ChartFrame'
-import { chartCursor, chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow, chartTooltipProps } from '@/components/charts/chartTheme'
+import { chartCursor, chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow, chartTooltipProps, useTooltipContent } from '@/components/charts/chartTheme'
 
 export interface BentoLineDatum {
   label: string
@@ -89,6 +89,31 @@ export function BentoLineChart({
 
   const lastIndex = data.length - 1
 
+  const tooltipContent = useTooltipContent(({ active, payload, label }) => {
+    if (!active || !payload || payload.length === 0) return null
+    const primaryItem = payload.find((p) => p.dataKey === 'current')
+    const secItem = payload.find((p) => p.dataKey === 'secondary')
+    return (
+      <ChartTooltipBox title={String(label)}>
+        {primaryItem && typeof primaryItem.value === 'number' && (
+          <ChartTooltipRow
+            color={color}
+            label={primaryLabel}
+            value={formatTooltip(primaryItem.value)}
+          />
+        )}
+        {secItem && typeof secItem.value === 'number' && (
+          <ChartTooltipRow
+            color={secondaryColor}
+            label={secLabel}
+            value={formatTooltip(secItem.value)}
+            muted
+          />
+        )}
+      </ChartTooltipBox>
+    )
+  })
+
   return (
     <ChartFrame height={height}>
       <ResponsiveContainer width="100%" height="100%">
@@ -130,30 +155,7 @@ export function BentoLineChart({
           <Tooltip
             {...chartTooltipProps}
             cursor={chartCursor}
-            content={({ active, payload, label }) => {
-              if (!active || !payload || payload.length === 0) return null
-              const primaryItem = payload.find((p) => p.dataKey === 'current')
-              const secItem = payload.find((p) => p.dataKey === 'secondary')
-              return (
-                <ChartTooltipBox title={String(label)}>
-                  {primaryItem && typeof primaryItem.value === 'number' && (
-                    <ChartTooltipRow
-                      color={color}
-                      label={primaryLabel}
-                      value={formatTooltip(primaryItem.value)}
-                    />
-                  )}
-                  {secItem && typeof secItem.value === 'number' && (
-                    <ChartTooltipRow
-                      color={secondaryColor}
-                      label={secLabel}
-                      value={formatTooltip(secItem.value)}
-                      muted
-                    />
-                  )}
-                </ChartTooltipBox>
-              )
-            }}
+            content={tooltipContent}
           />
           {hasSecondary && (
             <Line

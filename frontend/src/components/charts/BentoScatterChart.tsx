@@ -12,7 +12,7 @@ import {
 import type { ExerciseScatterPoint } from '@/lib/statsEngine'
 import { themeColor } from '@/theme/cssColor'
 import { ChartFrame } from '@/components/charts/ChartFrame'
-import { ChartTooltipBox, ChartTooltipRow, chartTooltipProps } from '@/components/charts/chartTheme'
+import { ChartTooltipBox, ChartTooltipRow, chartTooltipProps, useTooltipContent } from '@/components/charts/chartTheme'
 import { chartColors } from '@/theme/dataColors'
 
 interface BentoScatterChartProps {
@@ -27,6 +27,20 @@ export function BentoScatterChart({
   const { t } = useI18n()
   const recentPoints = points.filter((p) => p.isRecent)
   const olderPoints = points.filter((p) => !p.isRecent)
+
+  const tooltipContent = useTooltipContent(({ active, payload }) => {
+    if (!active || !payload || payload.length === 0) return null
+    const pt = payload[0].payload as ExerciseScatterPoint
+    return (
+      <ChartTooltipBox title={pt.dateLabel}>
+        <ChartTooltipRow
+          color={pt.isRecent ? chartColors.primary : themeColor('on-surface', 0.28)}
+          label={pt.isRecent ? t('28 derniers jours', 'Last 28 days') : t('Historique', 'History')}
+          value={`${pt.weightKg} kg × ${pt.reps}`}
+        />
+      </ChartTooltipBox>
+    )
+  })
 
   return (
     <ChartFrame height={height}>
@@ -61,19 +75,7 @@ export function BentoScatterChart({
           <Tooltip
             {...chartTooltipProps}
             cursor={{ strokeDasharray: '3 3', stroke: themeColor('on-surface', 0.2) }}
-            content={({ active, payload }) => {
-              if (!active || !payload || payload.length === 0) return null
-              const pt = payload[0].payload as ExerciseScatterPoint
-              return (
-                <ChartTooltipBox title={pt.dateLabel}>
-                  <ChartTooltipRow
-                    color={pt.isRecent ? chartColors.primary : themeColor('on-surface', 0.28)}
-                    label={pt.isRecent ? t('28 derniers jours', 'Last 28 days') : t('Historique', 'History')}
-                    value={`${pt.weightKg} kg × ${pt.reps}`}
-                  />
-                </ChartTooltipBox>
-              )
-            }}
+            content={tooltipContent}
           />
           {olderPoints.length > 0 && (
             <Scatter

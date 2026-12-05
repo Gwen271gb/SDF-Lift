@@ -10,7 +10,7 @@ import {
 } from 'recharts'
 import { themeColor } from '@/theme/cssColor'
 import { ChartFrame } from '@/components/charts/ChartFrame'
-import { chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow, chartTooltipProps } from '@/components/charts/chartTheme'
+import { chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow, chartTooltipProps, useTooltipContent } from '@/components/charts/chartTheme'
 
 export interface BarSeriesConfig {
   key: string
@@ -45,6 +45,34 @@ export function BentoBarChart({
 }: BentoBarChartProps) {
   const angled = xTickAngle !== 0
   const resolvedHeight = xAxisHeight ?? (angled ? 52 : 24)
+
+  const tooltipContent = useTooltipContent(({ active, payload, label }) => {
+    if (!active || !payload || payload.length === 0) return null
+    const visible = payload.filter(
+      (p) => typeof p.value === 'number' && p.value > 0,
+    )
+    if (visible.length === 0) return null
+    const row = payload[0]?.payload as
+      | Record<string, string | number>
+      | undefined
+    const displayTitle =
+      row && typeof row.fullLabel === 'string'
+        ? row.fullLabel
+        : String(label)
+
+    return (
+      <ChartTooltipBox title={displayTitle}>
+        {visible.map((item) => (
+          <ChartTooltipRow
+            key={String(item.dataKey)}
+            color={String(item.color)}
+            label={item.name}
+            value={formatTooltip(Number(item.value))}
+          />
+        ))}
+      </ChartTooltipBox>
+    )
+  })
 
   return (
     <ChartFrame height={height}>
@@ -86,33 +114,7 @@ export function BentoBarChart({
           <Tooltip
             {...chartTooltipProps}
             cursor={{ fill: themeColor('on-surface', 0.06), radius: 12 } as object}
-            content={({ active, payload, label }) => {
-              if (!active || !payload || payload.length === 0) return null
-              const visible = payload.filter(
-                (p) => typeof p.value === 'number' && p.value > 0,
-              )
-              if (visible.length === 0) return null
-              const row = payload[0]?.payload as
-                | Record<string, string | number>
-                | undefined
-              const displayTitle =
-                row && typeof row.fullLabel === 'string'
-                  ? row.fullLabel
-                  : String(label)
-
-              return (
-                <ChartTooltipBox title={displayTitle}>
-                  {visible.map((item) => (
-                    <ChartTooltipRow
-                      key={String(item.dataKey)}
-                      color={String(item.color)}
-                      label={item.name}
-                      value={formatTooltip(Number(item.value))}
-                    />
-                  ))}
-                </ChartTooltipBox>
-              )
-            }}
+            content={tooltipContent}
           />
           {series.map((s) => (
             <Bar

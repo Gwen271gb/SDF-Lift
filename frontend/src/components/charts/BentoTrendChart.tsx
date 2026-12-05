@@ -13,7 +13,7 @@ import type { VolumeTrendPoint } from '@/lib/statsEngine'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { themeColor } from '@/theme/cssColor'
 import { ChartFrame } from '@/components/charts/ChartFrame'
-import { chartCursor, chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow, chartTooltipProps } from '@/components/charts/chartTheme'
+import { chartCursor, chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow, chartTooltipProps, useTooltipContent } from '@/components/charts/chartTheme'
 
 interface BentoTrendChartProps {
   data: VolumeTrendPoint[]
@@ -34,6 +34,31 @@ export function BentoTrendChart({
   const { t } = useI18n()
   const [showDataPoints, setShowDataPoints] = useState(true)
   const [showTrendLine, setShowTrendLine] = useState(true)
+
+  const tooltipContent = useTooltipContent(({ active, payload }) => {
+    if (!active || !payload || payload.length === 0) return null
+    const pt = payload[0].payload as VolumeTrendPoint
+    return (
+      <ChartTooltipBox title={pt.fullDateLabel}>
+        {pt.workoutTitles.length > 0 && (
+          <p className="-mt-1 line-clamp-2 text-body-small text-on-surface-variant">
+            {pt.workoutTitles.join(', ')}
+          </p>
+        )}
+        <ChartTooltipRow
+          color={pointColor}
+          label={t('Volume', 'Volume')}
+          value={`${formatFrenchNumber(pt.dataPointKg)} kg`}
+        />
+        <ChartTooltipRow
+          muted
+          color={accentColor}
+          label={t('Tendance', 'Trend')}
+          value={`${formatFrenchNumber(pt.trendLineKg)} kg`}
+        />
+      </ChartTooltipBox>
+    )
+  })
 
   return (
     <div className="space-y-2.5">
@@ -96,30 +121,7 @@ export function BentoTrendChart({
             <Tooltip
             {...chartTooltipProps}
               cursor={chartCursor}
-              content={({ active, payload }) => {
-                if (!active || !payload || payload.length === 0) return null
-                const pt = payload[0].payload as VolumeTrendPoint
-                return (
-                  <ChartTooltipBox title={pt.fullDateLabel}>
-                    {pt.workoutTitles.length > 0 && (
-                      <p className="-mt-1 line-clamp-2 text-body-small text-on-surface-variant">
-                        {pt.workoutTitles.join(', ')}
-                      </p>
-                    )}
-                    <ChartTooltipRow
-                      color={pointColor}
-                      label={t('Volume', 'Volume')}
-                      value={`${formatFrenchNumber(pt.dataPointKg)} kg`}
-                    />
-                    <ChartTooltipRow
-                      muted
-                      color={accentColor}
-                      label={t('Tendance', 'Trend')}
-                      value={`${formatFrenchNumber(pt.trendLineKg)} kg`}
-                    />
-                  </ChartTooltipBox>
-                )
-              }}
+              content={tooltipContent}
             />
             {showDataPoints && (
               <Line
