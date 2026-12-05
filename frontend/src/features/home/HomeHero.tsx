@@ -112,7 +112,15 @@ export function HomeHero({ onStartWorkout, onTrainAgain, onSelectLoggedWorkout }
             <button
               type="button"
               onClick={() => onSelectLoggedWorkout(data.last!)}
-              className="mt-4 block max-w-full text-left"
+              aria-label={`${t('Voir la dernière séance', 'View last workout')} : ${data.last.title}`}
+              className={
+                // Stretched over the whole card (its padding included), so the
+                // card opens the last workout; the action buttons sit above it.
+                'mt-4 block max-w-full text-left outline-none ' +
+                'after:absolute after:-inset-6 after:rounded-[40px] after:transition-colors after:duration-m3-short-4 ' +
+                'hover:after:bg-on-primary-container/[0.06] active:after:bg-on-primary-container/10 ' +
+                'focus-visible:after:outline-2 focus-visible:after:outline-offset-[-4px] focus-visible:after:outline-on-primary-container'
+              }
             >
               <span className="block text-body-medium opacity-80">
                 {t('Dernière séance', 'Last workout')} · {agoLabel}
@@ -125,7 +133,7 @@ export function HomeHero({ onStartWorkout, onTrainAgain, onSelectLoggedWorkout }
             </p>
           )}
 
-          <div className="mt-5 flex items-center gap-2">
+          <div className="relative z-10 mt-5 flex items-center gap-2">
             {onStartWorkout && (
               <Button
                 size="md"
