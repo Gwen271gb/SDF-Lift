@@ -133,6 +133,30 @@ describe('applyPull', () => {
     expect(plan.docs.map((d) => d.id)).not.toContain('l1')
   })
 
+  it('first sync with preferLocal: the phone wins conflicts and tombstones, server-only docs merge in', () => {
+    const local = snap({ logs: [log('l1'), log('same'), log('gone-on-server')] })
+    const r = applyPull(
+      local,
+      [
+        remoteLog('l1', { title: 'server' }),
+        remoteLog('same'),
+        remoteLog('server-only'),
+        { kind: 'workout_log', id: 'gone-on-server', updated_at: 9, deleted: true, data: null },
+      ],
+      emptyMeta('u'),
+      true,
+    )
+    const byId = new Map(r.snapshot.logs.map((l) => [l.id, l]))
+    expect(byId.get('l1')?.title).toBe(log('l1').title)
+    expect(byId.has('gone-on-server')).toBe(true)
+    expect(byId.has('server-only')).toBe(true)
+    const plan = computePush(r.snapshot, { ...emptyMeta('u'), hashes: r.hashes }, 1)
+    const pushed = plan.docs.map((d) => d.id)
+    expect(pushed).toEqual(expect.arrayContaining(['l1', 'gone-on-server']))
+    expect(pushed).not.toContain('same') // identical on both sides: nothing to send
+    expect(pushed).not.toContain('server-only')
+  })
+
   it('applies settings doc and template order', () => {
     const local = snap({ templates: [tpl('a'), tpl('b')] })
     const remote: SyncDocWire = {

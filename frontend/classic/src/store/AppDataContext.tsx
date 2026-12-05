@@ -23,6 +23,7 @@ import {
   apiLogin,
   apiRegister,
   clearAuth,
+  clearServerKey,
   loadAuth,
   saveAuth,
   type AuthState,
@@ -429,7 +430,7 @@ interface AppDataContextValue {
   lastSyncedAt: number | null
   /** Rejects with ApiError / TypeError (network) on failure. */
   login: (username: string, password: string) => Promise<void>
-  register: (username: string, password: string, inviteCode: string) => Promise<void>
+  register: (username: string, password: string) => Promise<void>
   /** Local data is kept. */
   logout: () => void
   syncNow: () => void
@@ -732,17 +733,17 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const getSnapshot = useCallback(() => snapshotRef.current, [])
 
   const applyRemote = useCallback(
-    (docs: SyncDocWire[], meta: SyncMeta): Record<string, string> => {
+    (docs: SyncDocWire[], meta: SyncMeta, preferLocal: boolean): Record<string, string> => {
       const box: { r?: ApplyResult } = {}
       // flushSync : l'état est appliqué avant que le moteur ne calcule le push.
       flushSync(() =>
         setState((prev) => {
-          const r = applyPull(snapshotOf(prev), docs, meta)
+          const r = applyPull(snapshotOf(prev), docs, meta, preferLocal)
           box.r = r
           return r.changed ? { ...prev, ...r.snapshot } : prev
         }),
       )
-      return (box.r ?? applyPull(snapshotRef.current, docs, meta)).hashes
+      return (box.r ?? applyPull(snapshotRef.current, docs, meta, preferLocal)).hashes
     },
     [],
   )
@@ -752,14 +753,24 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setAuth(null)
   }, [])
 
-  const onUnauthorized = useCallback(() => {
-    logout()
-    toast.error(
-      settingsRef.current.language === 'en'
-        ? 'Session expired, please sign in again'
-        : 'Session expirée, reconnecte-toi',
-    )
-  }, [logout])
+  const onUnauthorized = useCallback(
+    (reason: 'expired' | 'key-changed') => {
+      const en = settingsRef.current.language === 'en'
+      logout()
+      if (reason === 'key-changed') {
+        // Les données locales sont gardées : elles repartent au serveur après reconnexion.
+        clearServerKey()
+        toast.error(
+          en
+            ? 'The server key changed: enter the new key to sign in again'
+            : 'La clé du serveur a changé : saisis la nouvelle clé pour te reconnecter',
+        )
+        return
+      }
+      toast.error(en ? 'Session expired, please sign in again' : 'Session expirée, reconnecte-toi')
+    },
+    [logout],
+  )
 
   const engine = useSyncEngine({
     auth,
@@ -800,8 +811,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   )
 
   const register = useCallback(
-    async (username: string, password: string, inviteCode: string) => {
-      completeAuth(await apiRegister(username, password, inviteCode))
+    async (username: string, password: string) => {
+      completeAuth(await apiRegister(username, password))
     },
     [completeAuth],
   )
@@ -1818,6 +1829,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem(STORAGE_KEY_V1)
       // Sinon les ids disparus deviendraient des suppressions envoyées au serveur
       clearAuth()
+      clearServerKey()
       clearSyncMeta()
       resetSync()
       setAuth(null)

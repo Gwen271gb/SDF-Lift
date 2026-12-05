@@ -280,15 +280,21 @@ function applyOne(snap: SyncSnapshot, d: SyncDocWire): SyncSnapshot | null {
 }
 
 /**
- * Apply pulled docs. A remote doc is skipped only when the local copy was
+ * Apply pulled docs. A remote doc is skipped when the local copy was
  * edited/deleted since the last sync of that doc (it will be pushed instead and
- * wins as the more recent write). Docs never synced on this device (first login /
- * merge) take the remote version; local-only docs are untouched and get pushed.
+ * wins as the more recent write). Local-only docs are untouched and get pushed.
+ *
+ * `preferLocal` (first sync of this account on this device): the phone wins.
+ * A doc that exists both here and on the server keeps the local version (pushed
+ * right after), and a server tombstone does not delete a local doc. Docs only on
+ * the server are still downloaded (merge). Otherwise, never-synced docs take the
+ * remote version (e.g. after a rejected push).
  */
 export function applyPull(
   snap: SyncSnapshot,
   remote: SyncDocWire[],
   meta: SyncMeta,
+  preferLocal = false,
 ): ApplyResult {
   const before = buildLocalDocs(snap)
   const hashes = { ...meta.hashes }
@@ -303,6 +309,13 @@ export function applyPull(
     const localDoc = before.get(key)
     const localHash = localDoc ? hashData(localDoc.data) : null
     if (known && localHash !== meta.hashes[key]) continue // local edit pending: it wins
+
+    if (preferLocal && !known && localDoc) {
+      // Same content: record it as in sync (nothing to push). Otherwise keep ours;
+      // no hash recorded, so computePush sends it with a newer updated_at.
+      if (!d.deleted && d.data && localHash === hashData(d.data)) hashes[key] = localHash
+      continue
+    }
 
     if (d.deleted) {
       delete hashes[key]

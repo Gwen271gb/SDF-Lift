@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError, apiPull, apiPush, getApiBaseUrl, type AuthState } from '@/lib/api'
+import {
+  ApiError,
+  apiPull,
+  apiPush,
+  getApiBaseUrl,
+  isServerKeyChanged,
+  type AuthState,
+} from '@/lib/api'
 import {
   chunkDocs,
   clearSyncMeta,
   computePush,
   emptyMeta,
+  isSnapshotEmpty,
   loadSyncMeta,
   saveSyncMeta,
   type SyncDocWire,
@@ -22,8 +30,9 @@ interface Options {
   snapshot: SyncSnapshot
   getSnapshot: () => SyncSnapshot
   /** Applies pulled docs to app state synchronously; returns the new hashes. */
-  applyRemote: (docs: SyncDocWire[], meta: SyncMeta) => Record<string, string>
-  onUnauthorized: () => void
+  applyRemote: (docs: SyncDocWire[], meta: SyncMeta, preferLocal: boolean) => Record<string, string>
+  /** 'key-changed': the server key was changed, every session is revoked. */
+  onUnauthorized: (reason: 'expired' | 'key-changed') => void
 }
 
 const DEBOUNCE_MS = 3000
@@ -67,10 +76,14 @@ export function useSyncEngine(opts: Options) {
         saveSyncMeta(next)
       }
 
+      // First sync of this account on this device with data already on the phone:
+      // the phone wins over the server (see applyPull). An empty phone takes everything.
+      const firstSync = meta.lastSyncedAt === null && meta.lastServerTime === 0
+      const preferLocal = firstSync && !isSnapshotEmpty(getSnapshot())
       const pull = await apiPull(a.token, meta.lastServerTime)
       commit({
         ...meta,
-        hashes: applyRemote(pull.docs, meta),
+        hashes: applyRemote(pull.docs, meta, preferLocal),
         lastServerTime: pull.server_time,
       })
 
@@ -96,7 +109,11 @@ export function useSyncEngine(opts: Options) {
       }
       if (needRepull) {
         const again = await apiPull(a.token, 0)
-        commit({ ...meta, hashes: applyRemote(again.docs, meta), lastServerTime: again.server_time })
+        commit({
+          ...meta,
+          hashes: applyRemote(again.docs, meta, false),
+          lastServerTime: again.server_time,
+        })
       }
 
       const now = Date.now()
@@ -106,7 +123,7 @@ export function useSyncEngine(opts: Options) {
       return true
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        onUnauthorized()
+        onUnauthorized(isServerKeyChanged(err) ? 'key-changed' : 'expired')
         setStatus('off')
       } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         setStatus('offline')

@@ -121,7 +121,7 @@ async function main() {
   const env = {
     ...process.env,
     JWT_SECRET: 'e2e-test-secret-at-least-32-characters-long',
-    INVITE_CODE: 'test',
+    SERVER_KEY: 'test',
     RATE_LIMIT_ENABLED: 'false',
     DATABASE_URL: `sqlite:///${path.join(tmp, 'e2e.db').replace(/\\/g, '/')}`,
   }
@@ -129,11 +129,14 @@ async function main() {
   const mig = spawnSync(py, ['-m', 'alembic', 'upgrade', 'head'], { cwd: BACKEND_DIR, env, encoding: 'utf8' })
   if (mig.status !== 0) throw new Error(`alembic failed: ${mig.stderr}`)
 
-  const api = spawn(py, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(API_PORT)], {
-    cwd: BACKEND_DIR,
-    env,
-    stdio: 'ignore',
-  })
+  const startApi = (apiEnv) =>
+    spawn(py, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(API_PORT)], {
+      cwd: BACKEND_DIR,
+      env: apiEnv,
+      stdio: 'ignore',
+    })
+  let api = startApi(env)
+  let apiRestarting = false
   const viteBin = path.join(FRONTEND_DIR, 'node_modules', 'vite', 'bin', 'vite.js')
   const web = spawn(
     process.execPath,
@@ -151,8 +154,17 @@ async function main() {
     })
     const ctxOpts = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
     const errorsOf = (page, bag) => {
-      page.on('console', (m) => m.type() === 'error' && bag.push(m.text()))
+      // 401/403 are expected here (wrong key, revoked tokens): the browser logs them.
+      page.on(
+        'console',
+        (m) =>
+          m.type() === 'error' &&
+          !/status of (401|403)/.test(m.text()) &&
+          !(apiRestarting && /status of 50\d/.test(m.text())) &&
+          bag.push(m.text()),
+      )
       page.on('pageerror', (e) => bag.push(String(e)))
+      page.on('response', (r) => r.status() >= 500 && !apiRestarting && bag.push(`${r.status()} ${r.url()}`))
     }
 
     // ---------- Device A: real local data -> register -> log a workout ----------
@@ -169,10 +181,18 @@ async function main() {
     await pageA.goto(BASE_URL, { waitUntil: 'networkidle' })
     await pageA.getByRole('button', { name: 'Profil' }).click()
     await pageA.getByRole('button', { name: 'Se connecter', exact: true }).click()
+    // Step 2 (web: the server is this page): server key, wrong then right.
+    await pageA.locator('#auth-key').fill('wrong-key')
+    await pageA.getByRole('button', { name: 'Valider la clé' }).click()
+    record(
+      'Wrong server key is refused',
+      Boolean(await pollUntil(async () => (await pageA.getByText('Clé incorrecte.').count()) > 0, 5000)),
+    )
+    await pageA.locator('#auth-key').fill('test')
+    await pageA.getByRole('button', { name: 'Valider la clé' }).click()
     await pageA.getByRole('button', { name: 'Créer un compte', exact: true }).click()
     await pageA.locator('input[autocomplete="username"]').fill('e2euser')
     await pageA.locator('input[autocomplete="new-password"]').fill('password123')
-    await pageA.getByPlaceholder("Code d'invitation").fill('test')
     await pageA.getByRole('button', { name: 'Créer mon compte' }).click()
     const synced = await pollUntil(async () =>
       /Synchronisé/.test((await pageA.getByTestId('sync-status').textContent().catch(() => '')) || ''),
@@ -202,7 +222,7 @@ async function main() {
     // Reaches the server (debounced ~3 s)
     const tokenRes = await fetch(`${API_URL}/api/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Server-Key': 'test' },
       body: JSON.stringify({ username: 'e2euser', password: 'password123' }),
     })
     const { access_token } = await tokenRes.json()
@@ -228,6 +248,8 @@ async function main() {
     errorsOf(pageB, errB)
     await pageB.goto(BASE_URL, { waitUntil: 'networkidle' })
     await pageB.getByRole('button', { name: "J'ai déjà un compte" }).click()
+    await pageB.locator('#auth-key').fill('test')
+    await pageB.getByRole('button', { name: 'Valider la clé' }).click()
     await pageB.locator('input[autocomplete="username"]').fill('e2euser')
     await pageB.locator('input[autocomplete="current-password"]').fill('password123')
     await pageB.getByRole('button', { name: 'Se connecter', exact: true }).last().click()
@@ -245,12 +267,57 @@ async function main() {
       bState.dataMode === 'real' && bState.templates.some((t) => t.id === 'tpl-seed'),
     )
 
+    // ---------- Device C: phone data wins over the server on first login ----------
+    const errC = []
+    const ctxC = await browser.newContext(ctxOpts)
+    const phoneSeed = {
+      ...SEED,
+      templates: [],
+      logs: [{ ...SEED.logs[0], title: 'Phone Title' }],
+    }
+    await ctxC.addInitScript(
+      ([key, seed]) => {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(seed))
+      },
+      [STATE_KEY, phoneSeed],
+    )
+    const pageC = await ctxC.newPage()
+    errorsOf(pageC, errC)
+    await pageC.goto(BASE_URL, { waitUntil: 'networkidle' })
+    await pageC.getByRole('button', { name: 'Profil' }).click()
+    await pageC.getByRole('button', { name: 'Se connecter', exact: true }).click()
+    await pageC.locator('#auth-key').fill('test')
+    await pageC.getByRole('button', { name: 'Valider la clé' }).click()
+    await pageC.locator('input[autocomplete="username"]').fill('e2euser')
+    await pageC.locator('input[autocomplete="current-password"]').fill('password123')
+    await pageC.getByRole('button', { name: 'Se connecter', exact: true }).last().click()
+    const cState = await pollUntil(async () => {
+      const s = await pageC.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY)
+      return s.logs.length === 2 ? s : null
+    }, 20000)
+    record(
+      'Device C keeps its own version and merges the server-only workout',
+      Boolean(cState) &&
+        cState.logs.find((l) => l.id === 'log-seed')?.title === 'Phone Title' &&
+        cState.templates.some((t) => t.id === 'tpl-seed'),
+    )
+    const phoneWonOnServer = await pollUntil(async () => {
+      const r = await fetch(`${API_URL}/api/sync?since=0`, {
+        headers: { Authorization: `Bearer ${access_token}` },
+      })
+      const j = await r.json()
+      return j.docs.some((d) => d.id === 'log-seed' && d.data?.title === 'Phone Title')
+    }, 15000)
+    record('The phone version replaces the server version', Boolean(phoneWonOnServer))
+    await ctxC.close()
+
     // ---------- Friends: user B (API only) shares a workout, user A sees it ----------
     const jpost = async (url, body, token, method = 'POST') => {
       const r = await fetch(`${API_URL}${url}`, {
         method,
         headers: {
           'Content-Type': 'application/json',
+          'X-Server-Key': 'test',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify(body),
@@ -260,7 +327,6 @@ async function main() {
     const reg = await jpost('/api/auth/register', {
       username: 'friendb',
       password: 'password123',
-      invite_code: 'test',
     })
     const tokB = reg.json.access_token
     await jpost('/api/me', { display_name: 'Bobby' }, tokB, 'PATCH')
@@ -335,10 +401,41 @@ async function main() {
     const oldLogin = await jpost('/api/auth/login', { username: 'e2euser', password: 'password123' })
     record('Password change works (new password logs in, old one rejected)', newLogin.status === 200 && oldLogin.status === 401)
 
+    // ---------- Server key changed: everybody is signed out, local data kept ----------
+    // While the API restarts, the preview proxy answers 500: expected, not an app error.
+    apiRestarting = true
+    killTree(api)
+    await sleep(500)
+    api = startApi({ ...env, SERVER_KEY: 'test-rotated' })
+    await waitForHttp(`${API_URL}/api/health`)
+    await pageA.reload({ waitUntil: 'networkidle' })
+    apiRestarting = false
+    const signedOut = await pollUntil(
+      async () =>
+        pageA.evaluate(
+          () => !localStorage.getItem('sdf_lift_auth_v1') && !localStorage.getItem('sdf_lift_server_key_v1'),
+        ),
+      15000,
+    )
+    const keptLogs = await pageA.evaluate((k) => JSON.parse(localStorage.getItem(k)).logs.length, STATE_KEY)
+    record('Key change signs device A out and forgets the key', Boolean(signedOut))
+    record('Local data is kept after the key change', keptLogs >= 2, `logs=${keptLogs}`)
+    await pageA.getByRole('button', { name: 'Profil' }).click()
+    await pageA.getByRole('button', { name: 'Se connecter', exact: true }).click()
+    await pageA.locator('#auth-key').fill('test-rotated')
+    await pageA.getByRole('button', { name: 'Valider la clé' }).click()
+    await pageA.locator('input[autocomplete="username"]').fill('e2euser')
+    await pageA.locator('input[autocomplete="current-password"]').fill('newpassword456')
+    await pageA.getByRole('button', { name: 'Se connecter', exact: true }).last().click()
+    const resynced = await pollUntil(async () =>
+      /Synchronisé/.test((await pageA.getByTestId('sync-status').textContent().catch(() => '')) || ''),
+    )
+    record('Re-login with the new key syncs again', Boolean(resynced))
+
     record(
       'No console errors / page errors on either device',
-      errA.length === 0 && errB.length === 0,
-      [...errA, ...errB].join(' | ').slice(0, 300),
+      errA.length === 0 && errB.length === 0 && errC.length === 0,
+      [...errA, ...errB, ...errC].join(' | ').slice(0, 300),
     )
   } finally {
     if (browser) await browser.close().catch(() => {})

@@ -1,4 +1,4 @@
-import { ApiError, getApiBaseUrl, loadAuth, type TokenOut } from '@/lib/api'
+import { apiRequest, loadAuth, type TokenOut } from '@/lib/api'
 import type { SetType, WorkoutColorToken } from '@/types/workout'
 
 /** Account + friends endpoints. They read the stored token; they throw if logged out. */
@@ -28,32 +28,10 @@ export interface FeedWorkout {
   exercises: { exerciseId: string; sets: { weightKg: number; reps: number; type?: SetType }[] }[]
 }
 
-async function call<T>(
-  path: string,
-  init: { method?: string; body?: unknown } = {},
-): Promise<T> {
+function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const auth = loadAuth()
-  if (!auth) throw new Error('not-authenticated')
-  const baseUrl = getApiBaseUrl()
-  if (!baseUrl) throw new ApiError(0, 'no-server')
-  const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), 20_000)
-  try {
-    const res = await fetch(`${baseUrl}${path}`, {
-      method: init.method ?? 'GET',
-      headers: {
-        Authorization: `Bearer ${auth.token}`,
-        ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      },
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-      signal: controller.signal,
-    })
-    if (!res.ok) throw new ApiError(res.status, `HTTP ${res.status}`)
-    if (res.status === 204) return undefined as T
-    return (await res.json()) as T
-  } finally {
-    window.clearTimeout(timer)
-  }
+  if (!auth) return Promise.reject(new Error('not-authenticated'))
+  return apiRequest<T>(path, { ...init, token: auth.token })
 }
 
 export const apiGetMe = () => call<MeOut>('/me')

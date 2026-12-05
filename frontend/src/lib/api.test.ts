@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  clearServerKey,
+  loadServerKey,
+  saveServerKey,
+  withScheme,
   getApiBaseUrl,
   loadServerUrl,
   saveServerUrl,
@@ -118,5 +122,31 @@ describe('server URL validation and API base resolution', () => {
     expect(saveServerUrl('')).toBeNull()
     expect(memoryStorage.has(SERVER_URL_KEY)).toBe(false)
     expect(getApiBaseUrl(true)).toBeNull()
+  })
+
+  it('allows HTTP for LAN host names and Tailscale addresses', () => {
+    expect(validateServerUrl('http://raspberrypi:8088').ok).toBe(true)
+    expect(validateServerUrl('http://tarte.local:8088').ok).toBe(true)
+    expect(validateServerUrl('http://100.101.102.103:8088').ok).toBe(true)
+    expect(validateServerUrl('http://100.200.0.1').ok).toBe(false)
+  })
+
+  it('adds the scheme people omit', () => {
+    expect(withScheme('192.168.1.6:8088')).toBe('http://192.168.1.6:8088')
+    expect(withScheme('lift.example.com')).toBe('https://lift.example.com')
+    expect(withScheme('https://lift.example.com')).toBe('https://lift.example.com')
+    expect(withScheme('  ')).toBe('')
+  })
+
+  it('stores the server key per server', () => {
+    saveServerUrl('http://192.168.1.6:8088')
+    saveServerKey('  secret-key ')
+    expect(loadServerKey()).toBe('secret-key')
+    saveServerUrl('http://192.168.1.7:8088')
+    expect(loadServerKey()).toBeNull() // another server: key must be entered again
+    saveServerUrl('http://192.168.1.6:8088')
+    expect(loadServerKey()).toBe('secret-key')
+    clearServerKey()
+    expect(loadServerKey()).toBeNull()
   })
 })

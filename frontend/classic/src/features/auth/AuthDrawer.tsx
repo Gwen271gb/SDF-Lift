@@ -1,18 +1,12 @@
-import { useEffect, useState } from 'react'
-import { ChevronDown, Globe, Loader2, UserRound } from 'lucide-react'
+import { Check, Eye, EyeOff, Globe, KeyRound, Loader2, UserRound } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import {
-  ApiError,
-  isNativeApp,
-  loadServerUrl,
-  saveServerUrl,
-  validateServerUrl,
-} from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
+import { useServerAuthFlow, type AuthStep } from './useServerAuthFlow'
 
 interface AuthDrawerProps {
   open: boolean
@@ -22,138 +16,80 @@ interface AuthDrawerProps {
   onSuccess?: () => void
 }
 
-const inputClass =
-  'h-14 w-full rounded-2xl border border-white/[0.08] bg-black/40 px-4 text-[16px] text-white outline-none placeholder:text-zinc-600 focus:border-white/30'
+// Classic (Bento) copy of src/features/auth/AuthDrawer.tsx: only the classes differ.
+const ui = {
+  input:
+    'h-14 w-full rounded-2xl border border-white/[0.08] bg-black/40 px-4 text-[16px] text-white outline-none placeholder:text-zinc-600 focus:border-white/30',
+  label: 'block px-1 text-[12px] font-medium text-zinc-400',
+  hint: 'px-1 text-[11px] leading-relaxed text-zinc-500',
+  error: 'px-1 text-[13px] text-red-400',
+  link: 'text-[12px] font-medium text-white underline-offset-2 hover:underline active:opacity-70',
+  tabs: 'flex rounded-full border border-white/[0.08] bg-white/[0.03] p-1 text-[13px] font-semibold',
+  tabOn: 'bg-white text-black',
+  tabOff: 'text-zinc-400',
+  stepDone: 'bg-white text-black',
+  stepCurrent: 'border-2 border-white text-white',
+  stepTodo: 'border border-white/15 text-zinc-600',
+  stepLabelOn: 'text-white',
+  stepLabelOff: 'text-zinc-600',
+  stepBar: 'bg-white/10',
+  summary:
+    'flex items-center justify-between gap-2 rounded-2xl bg-white/[0.04] px-4 py-2.5 text-[12px] text-zinc-400',
+  warning:
+    'rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-[12px] leading-relaxed text-amber-200',
+  footer: 'px-2 text-center text-[11px] leading-relaxed text-zinc-600',
+  iconButton: 'absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-2 text-zinc-500 active:opacity-70',
+  buttonSize: 'xl' as const,
+}
+
+const STEPS: AuthStep[] = ['server', 'key', 'account']
 
 export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: AuthDrawerProps) {
   const { login, register } = useAppData()
   const { t } = useI18n()
-  const native = isNativeApp()
-  const [tab, setTab] = useState<'login' | 'register'>('login')
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [inviteCode, setInviteCode] = useState('')
-  const [serverUrl, setServerUrl] = useState(() => loadServerUrl() ?? '')
-  const [showAdvancedServer, setShowAdvancedServer] = useState(() => loadServerUrl() !== null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const saved = loadServerUrl() ?? ''
-    setServerUrl(saved)
-    if (saved) setShowAdvancedServer(true)
-    setError(null)
-  }, [open])
-
-  const trimmedServer = serverUrl.trim()
-  const serverValidation = trimmedServer ? validateServerUrl(trimmedServer) : null
-  const serverInvalidMessage =
-    serverValidation && !serverValidation.ok
-      ? serverValidation.reason === 'https-required'
-        ? t(
-            'Utilise https:// (http:// autorisé uniquement en local / réseau privé)',
-            'Use https:// (http:// allowed only for localhost / private IPs)',
-          )
-        : t(
-            'Adresse invalide (ex. https://lift.example.com)',
-            'Invalid URL (e.g. https://lift.example.com)',
-          )
-      : null
-
-  const serverOk = native
-    ? Boolean(serverValidation?.ok)
-    : !trimmedServer || Boolean(serverValidation?.ok)
-
-  const isRegister = tab === 'register'
-  const canSubmit =
-    serverOk &&
-    username.trim().length >= 3 &&
-    password.length >= (isRegister ? 8 : 1) &&
-    (!isRegister || inviteCode.trim().length > 0) &&
-    !busy
-
-  const describeError = (err: unknown): string => {
-    if (err instanceof ApiError) {
-      if (err.status === 0 && err.message === 'no-server') {
-        return t("Configure d'abord l'adresse du serveur.", 'Configure the server URL first.')
-      }
-      if (err.status === 401) return t('Identifiants incorrects', 'Wrong username or password')
-      if (err.status === 403) return t("Code d'invitation invalide", 'Invalid invite code')
-      if (err.status === 409) return t("Ce nom d'utilisateur est déjà pris", 'Username already taken')
-      if (err.status === 422)
-        return t(
-          "Nom : 3-32 caractères (lettres, chiffres, _ . -). Mot de passe : 8 caractères min.",
-          'Username: 3-32 chars (letters, digits, _ . -). Password: 8 chars min.',
-        )
-      return t(`Erreur serveur (${err.status})`, `Server error (${err.status})`)
-    }
-    return t(
-      'Serveur injoignable. Vérifie ta connexion.',
-      'Server unreachable. Check your connection.',
-    )
-  }
-
-  const submit = async () => {
-    if (!canSubmit) return
-    setBusy(true)
-    setError(null)
-    try {
-      const normalized = saveServerUrl(trimmedServer)
-      if (normalized) setServerUrl(normalized)
-      if (isRegister) await register(username, password, inviteCode)
-      else await login(username, password)
-      setPassword('')
-      setInviteCode('')
-      toast.success(t('Connecté, synchronisation…', 'Signed in, syncing…'))
+  const [showKey, setShowKey] = useState(false)
+  const flow = useServerAuthFlow({
+    open,
+    login,
+    register,
+    onDone: () => {
+      toast.success(t('ConnectÃ©, synchronisationâ€¦', 'Signed in, syncingâ€¦'))
       onOpenChange(false)
       onSuccess?.()
-    } catch (err) {
-      setError(describeError(err))
-    } finally {
-      setBusy(false)
-    }
+    },
+  })
+  const { step, server, key, account } = flow
+  const stepIndex = STEPS.indexOf(step)
+
+  const stepNames: Record<AuthStep, string> = {
+    server: t('Serveur', 'Server'),
+    key: t('ClÃ©', 'Key'),
+    account: t('Compte', 'Account'),
   }
 
-  const serverField = (
-    <div className="space-y-1.5">
-      <label className="block px-1 text-[12px] font-medium text-zinc-400">
-        {t('Serveur', 'Server')}
-      </label>
-      <input
-        type="url"
-        inputMode="url"
-        value={serverUrl}
-        onChange={(e) => {
-          setServerUrl(e.target.value)
-          setError(null)
-        }}
-        placeholder="https://lift.example.com"
-        aria-label={t('Serveur', 'Server')}
-        autoComplete="url"
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        className={inputClass}
-      />
-      {serverInvalidMessage ? (
-        <p role="alert" className="px-1 text-[12px] text-red-400">
-          {serverInvalidMessage}
-        </p>
-      ) : (
-        <p className="px-1 text-[11px] text-zinc-500">
-          {native
-            ? t(
-                'Adresse HTTPS de ton serveur Motion (optionnel pour utiliser l’app hors-ligne).',
-                'HTTPS address of your Motion server (optional to use the app offline).',
-              )
-            : t(
-                'Laisse vide pour utiliser le serveur par défaut de cette page.',
-                'Leave empty to use this page’s default server.',
-              )}
-        </p>
-      )}
+  const submit = () => {
+    if (step === 'server' && server.canSubmit) void server.submit()
+    else if (step === 'key' && key.canSubmit) void key.submit()
+    else if (step === 'account' && account.canSubmit) void account.submit()
+  }
+
+  const summary = (icon: ReactNode, text: string, target: AuthStep, action: string) => (
+    <div className={ui.summary}>
+      <span className="flex min-w-0 items-center gap-2">
+        {icon}
+        <span className="truncate">{text}</span>
+      </span>
+      <button type="button" className={ui.link} onClick={() => flow.goTo(target)}>
+        {action}
+      </button>
     </div>
+  )
+
+  const serverSummary = summary(
+    <Globe className="h-3.5 w-3.5 shrink-0" />,
+    flow.serverLabel,
+    'server',
+    t('Changer', 'Change'),
   )
 
   return (
@@ -161,126 +97,216 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
       <SheetHeader
         icon={UserRound}
         title={t('Compte & synchro', 'Account & sync')}
-        description={t('Connexion ou création de compte', 'Sign in or create an account')}
+        description={t('Connexion Ã  ton serveur Motion', 'Connect to your Motion server')}
       />
 
       <form
         className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-5"
         onSubmit={(e) => {
           e.preventDefault()
-          void submit()
+          submit()
         }}
       >
-        <div className="flex rounded-full border border-white/[0.08] bg-white/[0.03] p-1 text-[13px] font-semibold">
-          {(['login', 'register'] as const).map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setTab(id)
-                setError(null)
-              }}
-              className={cn(
-                'h-10 flex-1 rounded-full transition-colors',
-                tab === id ? 'bg-white text-black' : 'text-zinc-400',
-              )}
-            >
-              {id === 'login' ? t('Connexion', 'Sign in') : t('Créer un compte', 'Create account')}
-            </button>
-          ))}
-        </div>
-
-        {native && serverField}
-
-        <input
-          type="text"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          placeholder={t("Nom d'utilisateur", 'Username')}
-          aria-label={t("Nom d'utilisateur", 'Username')}
-          autoComplete="username"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          maxLength={32}
-          className={inputClass}
-        />
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder={t('Mot de passe', 'Password')}
-          aria-label={t('Mot de passe', 'Password')}
-          autoComplete={isRegister ? 'new-password' : 'current-password'}
-          maxLength={128}
-          className={inputClass}
-        />
-        {isRegister && (
-          <input
-            type="text"
-            value={inviteCode}
-            onChange={(e) => setInviteCode(e.target.value)}
-            placeholder={t("Code d'invitation", 'Invite code')}
-            aria-label={t("Code d'invitation", 'Invite code')}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            className={inputClass}
-          />
-        )}
-
-        {!native && (
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => setShowAdvancedServer((v) => !v)}
-              aria-expanded={showAdvancedServer}
-              className="flex w-full items-center justify-between px-1 py-1 text-[12px] font-medium text-zinc-400 hover:text-zinc-200"
-            >
-              <span className="flex items-center gap-1.5">
-                <Globe className="h-3.5 w-3.5" />
-                {t('Avancé : serveur personnalisé', 'Advanced: custom server')}
-              </span>
-              <ChevronDown
+        {/* Progress: 1 Server - 2 Key - 3 Account */}
+        <ol className="flex items-center gap-2 px-1 pb-1" aria-label={t('Ã‰tapes', 'Steps')}>
+          {STEPS.map((s, i) => (
+            <li key={s} className="flex flex-1 items-center gap-2 last:flex-none">
+              <span
                 className={cn(
-                  'h-4 w-4 transition-transform',
-                  showAdvancedServer && 'rotate-180',
+                  'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold',
+                  i < stepIndex ? ui.stepDone : i === stepIndex ? ui.stepCurrent : ui.stepTodo,
                 )}
-              />
-            </button>
-            {showAdvancedServer && serverField}
+                aria-current={i === stepIndex ? 'step' : undefined}
+              >
+                {i < stepIndex ? <Check className="h-3.5 w-3.5" /> : i + 1}
+              </span>
+              <span
+                className={cn(
+                  'text-[12px] font-medium',
+                  i <= stepIndex ? ui.stepLabelOn : ui.stepLabelOff,
+                )}
+              >
+                {stepNames[s]}
+              </span>
+              {i < STEPS.length - 1 && <span className={cn('h-px flex-1', ui.stepBar)} />}
+            </li>
+          ))}
+        </ol>
+
+        {step === 'server' && (
+          <div className="space-y-1.5">
+            <label htmlFor="auth-server" className={ui.label}>
+              {t('Adresse du serveur', 'Server address')}
+            </label>
+            <input
+              id="auth-server"
+              type="url"
+              inputMode="url"
+              value={server.value}
+              onChange={(e) => server.set(e.target.value)}
+              placeholder={flow.native ? '192.168.1.6:8088' : t('Ce serveur (laisser vide)', 'This server (leave empty)')}
+              autoComplete="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              autoFocus
+              className={ui.input}
+            />
+            {server.invalid ? (
+              <p role="alert" className={ui.error}>
+                {server.invalid}
+              </p>
+            ) : (
+              <p className={ui.hint}>
+                {flow.native
+                  ? t(
+                      'IP et port de ton serveur sur le rÃ©seau local (ex. 192.168.1.6:8088), ou son adresse https://.',
+                      'IP and port of your server on the local network (e.g. 192.168.1.6:8088), or its https:// address.',
+                    )
+                  : t(
+                      'Laisse vide pour utiliser le serveur de cette page.',
+                      'Leave empty to use this pageâ€™s server.',
+                    )}
+              </p>
+            )}
           </div>
         )}
 
-        {replacesDemo && (
-          <p className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-[12px] leading-relaxed text-amber-200">
-            {t(
-              'Les données de démo seront remplacées par celles de ton compte.',
-              'Demo data will be replaced by your account data.',
-            )}
-          </p>
+        {step === 'key' && (
+          <>
+            {serverSummary}
+            <div className="space-y-1.5">
+              <label htmlFor="auth-key" className={ui.label}>
+                {t('ClÃ© du serveur', 'Server key')}
+              </label>
+              <div className="relative">
+                <input
+                  id="auth-key"
+                  type={showKey ? 'text' : 'password'}
+                  value={key.value}
+                  onChange={(e) => key.set(e.target.value)}
+                  placeholder={t('ClÃ© secrÃ¨te', 'Secret key')}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoFocus
+                  className={cn(ui.input, 'pr-12')}
+                />
+                <button
+                  type="button"
+                  className={ui.iconButton}
+                  onClick={() => setShowKey((v) => !v)}
+                  aria-label={showKey ? t('Masquer la clÃ©', 'Hide key') : t('Afficher la clÃ©', 'Show key')}
+                >
+                  {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <p className={ui.hint}>
+                {t(
+                  'Demande-la Ã  la personne qui gÃ¨re le serveur. Elle nâ€™est demandÃ©e quâ€™une fois sur ce tÃ©lÃ©phone.',
+                  'Ask whoever runs the server. It is only asked once on this phone.',
+                )}
+              </p>
+            </div>
+          </>
         )}
-        {error && (
-          <p role="alert" className="px-1 text-[13px] text-red-400">
-            {error}
+
+        {step === 'account' && (
+          <>
+            {serverSummary}
+            {summary(
+              <KeyRound className="h-3.5 w-3.5 shrink-0" />,
+              t('ClÃ© du serveur validÃ©e', 'Server key accepted'),
+              'key',
+              t('Changer', 'Change'),
+            )}
+            <div className={ui.tabs}>
+              {(['login', 'register'] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => account.setTab(id)}
+                  className={cn(
+                    'h-10 flex-1 rounded-full transition-colors',
+                    account.tab === id ? ui.tabOn : ui.tabOff,
+                  )}
+                >
+                  {id === 'login' ? t('Connexion', 'Sign in') : t('CrÃ©er un compte', 'Create account')}
+                </button>
+              ))}
+            </div>
+            <input
+              type="text"
+              value={account.username}
+              onChange={(e) => {
+                account.setUsername(e.target.value)
+                flow.clearError()
+              }}
+              placeholder={t("Nom d'utilisateur", 'Username')}
+              aria-label={t("Nom d'utilisateur", 'Username')}
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={32}
+              className={ui.input}
+            />
+            <input
+              type="password"
+              value={account.password}
+              onChange={(e) => {
+                account.setPassword(e.target.value)
+                flow.clearError()
+              }}
+              placeholder={
+                account.isRegister
+                  ? t('Mot de passe (8 caractÃ¨res min.)', 'Password (8 chars min.)')
+                  : t('Mot de passe', 'Password')
+              }
+              aria-label={t('Mot de passe', 'Password')}
+              autoComplete={account.isRegister ? 'new-password' : 'current-password'}
+              maxLength={128}
+              className={ui.input}
+            />
+            {replacesDemo && (
+              <p className={ui.warning}>
+                {t(
+                  'Les donnÃ©es de dÃ©mo seront remplacÃ©es par celles de ton compte.',
+                  'Demo data will be replaced by your account data.',
+                )}
+              </p>
+            )}
+          </>
+        )}
+
+        {flow.error && (
+          <p role="alert" className={ui.error}>
+            {flow.error}
           </p>
         )}
 
         <Button
-          size="xl"
+          size={ui.buttonSize}
           fullWidth
           type="submit"
-          disabled={!canSubmit}
+          disabled={
+            step === 'server' ? !server.canSubmit : step === 'key' ? !key.canSubmit : !account.canSubmit
+          }
         >
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-          {isRegister
-            ? t('Créer mon compte', 'Create my account')
-            : t('Se connecter', 'Sign in')}
+          {flow.busy && <Loader2 className="h-4 w-4 animate-spin" />}
+          {step === 'server'
+            ? t('Continuer', 'Continue')
+            : step === 'key'
+              ? t('Valider la clÃ©', 'Check key')
+              : account.isRegister
+                ? t('CrÃ©er mon compte', 'Create my account')
+                : t('Se connecter', 'Sign in')}
         </Button>
-        <p className="px-2 text-center text-[11px] leading-relaxed text-zinc-600">
+        <p className={ui.footer}>
           {t(
-            "Tes données restent sur ton téléphone et se synchronisent automatiquement quand tu as du réseau.",
-            'Your data stays on your phone and syncs automatically when online.',
+            'Tes donnÃ©es restent sur ton tÃ©lÃ©phone et se synchronisent automatiquement quand le serveur est joignable.',
+            'Your data stays on your phone and syncs automatically when the server is reachable.',
           )}
         </p>
       </form>
