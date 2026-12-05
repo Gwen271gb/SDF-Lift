@@ -1,36 +1,42 @@
-import { useCallback, useEffect, useState } from 'react'
-import { ChevronDown, RefreshCw, UsersRound, WifiOff } from 'lucide-react'
-import { BentoBox } from '@/components/ui/BentoBox'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ChevronRight, Clock, Dumbbell, RefreshCw, UserRoundPlus, UsersRound, WifiOff } from 'lucide-react'
 import { AuthDrawer } from '@/features/auth/AuthDrawer'
 import { getExerciseById } from '@/data/exerciseCatalog'
-import { getWorkoutColor } from '@/data/workoutColors'
-import {
-  apiFeed,
-  apiFriends,
-  type FeedWorkout,
-  type FriendOut,
-} from '@/lib/api.account'
+import { apiFeed, apiFriends, type FeedWorkout, type FriendOut } from '@/lib/api.account'
 import { useI18n } from '@/lib/i18n'
+import { formatDurationMinutes } from '@/lib/statsEngine'
 import { formatAgo } from '@/lib/sync'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
-import { IconButton } from '@/components/ui/IconButton'
-import { PageHeader } from '@/components/ui/PageHeader'
+import { Badge } from '@/components/ui/Badge'
+import { BentoBox } from '@/components/ui/BentoBox'
 import { Button } from '@/components/ui/Button'
-import { SectionTitle } from '@/components/ui/SectionTitle'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { IconButton } from '@/components/ui/IconButton'
+import { ListItem } from '@/components/ui/ListItem'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { PersonAvatar } from '@/components/ui/PersonAvatar'
+import { SectionHeader } from '@/components/ui/SectionHeader'
+import { StatGrid } from '@/components/ui/StatGrid'
+import { SetRow } from '@/components/workout/SetRow'
+import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
 
 const PAGE = 20
+/** Exercises shown on a feed card before "+N more". */
+const PREVIEW = 3
 
 interface FriendsViewProps {
   onBack: () => void
 }
 
+type FeedSet = FeedWorkout['exercises'][number]['sets'][number]
+
 function nameOf(p: { display_name: string | null; username: string }): string {
   return p.display_name?.trim() || p.username
 }
 
-function bestSet(sets: FeedWorkout['exercises'][number]['sets']) {
-  let best: (typeof sets)[number] | null = null
+function bestSet(sets: FeedSet[]) {
+  let best: FeedSet | null = null
   for (const s of sets) {
     if (!best || s.weightKg > best.weightKg || (s.weightKg === best.weightKg && s.reps > best.reps))
       best = s
@@ -38,83 +44,158 @@ function bestSet(sets: FeedWorkout['exercises'][number]['sets']) {
   return best
 }
 
-function Avatar({ name }: { name: string }) {
+function exerciseName(id: string) {
+  return getExerciseById(id)?.name ?? id
+}
+
+function totalsOf(w: FeedWorkout) {
+  let sets = 0
+  let reps = 0
+  let liftedKg = 0
+  let heaviestKg = 0
+  for (const ex of w.exercises) {
+    for (const s of ex.sets) {
+      sets += 1
+      reps += s.reps
+      liftedKg += s.weightKg * s.reps
+      heaviestKg = Math.max(heaviestKg, s.weightKg)
+    }
+  }
+  return { sets, reps, liftedKg, heaviestKg }
+}
+
+function useDateLabel() {
+  const { lang } = useI18n()
+  return (iso: string, long = false) => {
+    const date = new Date(iso)
+    if (Number.isNaN(date.getTime())) return ''
+    const label = date.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', {
+      weekday: long ? 'long' : 'short',
+      day: 'numeric',
+      month: long ? 'long' : 'short',
+    })
+    return label.charAt(0).toUpperCase() + label.slice(1)
+  }
+}
+
+/** Unit after a value in a stat tile. */
+function Unit({ children }: { children: ReactNode }) {
+  return <span className="text-label-medium text-on-surface-variant">{children}</span>
+}
+
+/** A friend's workout in the feed: workout avatar, title, best set of the first exercises. */
+function FeedCard({ w, showName, onOpen }: { w: FeedWorkout; showName: boolean; onOpen: () => void }) {
+  const { t } = useI18n()
+  const dateLabel = useDateLabel()
+  const preview = w.exercises.slice(0, PREVIEW)
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-on-surface/[0.08] text-body-medium font-bold text-on-surface">
-      {(name.charAt(0) || '?').toUpperCase()}
-    </div>
+    <BentoBox span={2} onClick={onOpen} className="state-layer space-y-3 rounded-m3-extra-large p-4">
+      <div className="flex items-start gap-3.5" data-testid="feed-card">
+        <WorkoutAvatar shapeKey={w.title} name={w.title} colorId={w.colorId} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-label-large text-on-surface-variant">
+            {showName ? `${nameOf(w)} · ` : ''}
+            {dateLabel(w.startedAt)}
+          </p>
+          <h3 className="line-clamp-2 text-title-large-emphasized leading-tight text-on-surface">{w.title}</h3>
+        </div>
+        <Badge icon={Clock}>{formatDurationMinutes(w.durationMinutes)}</Badge>
+      </div>
+      {preview.length > 0 && (
+        <div className="m3-list m3-list-high">
+          {preview.map((ex, i) => {
+            const best = bestSet(ex.sets)
+            return (
+              <div key={`${ex.exerciseId}-${i}`} className="flex min-h-11 items-center justify-between gap-3 px-4 py-2">
+                <span className="truncate text-body-medium text-on-surface">{exerciseName(ex.exerciseId)}</span>
+                {best && (
+                  <span className="shrink-0 text-title-small-emphasized tabular-nums text-on-surface">
+                    {formatFrenchNumber(best.weightKg)} kg × {best.reps}
+                  </span>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+      {w.exercises.length > PREVIEW && (
+        <p className="px-1 text-label-large text-primary">
+          +{w.exercises.length - PREVIEW} {t('autres exercices', 'more exercises')}
+        </p>
+      )}
+    </BentoBox>
   )
 }
 
-function FeedCard({ w }: { w: FeedWorkout }) {
-  const { t, lang } = useI18n()
-  const [open, setOpen] = useState(false)
-  const color = getWorkoutColor(w.colorId)
-  const exercises = open ? w.exercises : w.exercises.slice(0, 3)
-  const date = new Date(w.startedAt)
-  const dateLabel = Number.isNaN(date.getTime())
-    ? ''
-    : date.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-      })
+/** Full detail of a friend's workout: key figures, then every exercise with its sets. */
+function FriendWorkoutView({ w, onBack }: { w: FeedWorkout; onBack: () => void }) {
+  const { t } = useI18n()
+  const dateLabel = useDateLabel()
+  const totals = totalsOf(w)
   return (
-    <BentoBox span={2} className="p-0">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        data-testid="feed-card"
-        className="flex w-full items-stretch gap-3 p-4 text-left"
-      >
-        <span className="w-1 shrink-0 rounded-full" style={{ backgroundColor: color.hex }} />
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate text-body-small font-medium text-on-surface-variant">{nameOf(w)}</p>
-              <p className="truncate text-body-large font-bold text-on-surface">{w.title}</p>
-              <p className="text-label-small text-outline">
-                {dateLabel} · {w.durationMinutes} min
-              </p>
+    <div className="space-y-4 pb-4">
+      <PageHeader title={w.title} size="sm" onBack={onBack} />
+
+      <BentoBox span={2} className="space-y-4 rounded-m3-extra-large p-4">
+        <div className="flex items-center gap-4">
+          <WorkoutAvatar shapeKey={w.title} name={w.title} colorId={w.colorId} size="lg" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <PersonAvatar id={w.username} name={nameOf(w)} size="sm" className="h-7 w-7 text-label-large-emphasized" />
+              <span className="truncate text-title-medium text-on-surface">{nameOf(w)}</span>
             </div>
-            <ChevronDown
-              className={cn('mt-1 h-4 w-4 shrink-0 text-outline-variant transition-transform', open && 'rotate-180')}
-            />
+            <p className="mt-1 text-body-medium text-on-surface-variant">{dateLabel(w.startedAt, true)}</p>
           </div>
-          <ul className="space-y-1">
-            {exercises.map((ex, i) => {
-              const best = bestSet(ex.sets)
-              return (
-                <li key={`${ex.exerciseId}-${i}`} className="flex items-baseline justify-between gap-3 text-body-small">
-                  <span className="truncate text-on-surface-variant">
-                    {getExerciseById(ex.exerciseId)?.name ?? ex.exerciseId}
-                  </span>
-                  {best && (
-                    <span className="shrink-0 tabular-nums text-outline">
-                      {formatFrenchNumber(best.weightKg)} kg × {best.reps}
-                    </span>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-          {!open && w.exercises.length > 3 && (
-            <p className="text-label-small text-outline-variant">
-              +{w.exercises.length - 3} {t('autres exercices', 'more exercises')}
-            </p>
-          )}
         </div>
-      </button>
-    </BentoBox>
+        <StatGrid
+          columns={3}
+          items={[
+            { key: 'duration', label: t('Durée', 'Duration'), value: formatDurationMinutes(w.durationMinutes) },
+            { key: 'sets', label: t('Séries', 'Sets'), value: totals.sets },
+            { key: 'reps', label: 'Reps', value: totals.reps },
+            {
+              key: 'volume',
+              label: 'Volume',
+              value:
+                totals.liftedKg >= 1000 ? (
+                  <>{formatFrenchNumber(Math.round(totals.liftedKg / 100) / 10)} <Unit>t</Unit></>
+                ) : (
+                  <>{formatFrenchNumber(Math.round(totals.liftedKg))} <Unit>kg</Unit></>
+                ),
+            },
+            { key: 'heaviest', label: t('Plus lourd', 'Heaviest'), value: <>{formatFrenchNumber(totals.heaviestKg)} <Unit>kg</Unit></> },
+            { key: 'exercises', label: t('Exercices', 'Exercises'), value: w.exercises.length },
+          ]}
+        />
+      </BentoBox>
+
+      <section className="space-y-3">
+        <SectionHeader title={t('Détail des séries', 'Set details')} />
+        {w.exercises.map((ex, i) => (
+          <BentoBox key={`${ex.exerciseId}-${i}`} span={2} className="space-y-3 rounded-m3-extra-large p-2 pt-4">
+            <p className="px-2 text-title-medium-emphasized text-on-surface">{exerciseName(ex.exerciseId)}</p>
+            <div className="m3-list m3-list-high">
+              {ex.sets.map((s, idx) => (
+                <SetRow key={idx} index={idx + 1} weightKg={s.weightKg} reps={s.reps} setType={s.type} />
+              ))}
+            </div>
+          </BentoBox>
+        ))}
+      </section>
+    </div>
   )
 }
 
 function Skeleton() {
   return (
     <div className="space-y-3" aria-busy="true" data-testid="friends-skeleton">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="h-24 animate-pulse rounded-[28px] bg-on-surface/[0.04]" />
+      <div className="m3-list">
+        {[0, 1].map((i) => (
+          <div key={i} className="h-16 animate-pulse" />
+        ))}
+      </div>
+      {[0, 1].map((i) => (
+        <div key={i} className="h-40 animate-pulse rounded-m3-extra-large bg-surface-container" />
       ))}
     </div>
   )
@@ -133,6 +214,9 @@ export function FriendsView({ onBack }: FriendsViewProps) {
   const [failed, setFailed] = useState(false)
   const [hasMore, setHasMore] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  /** Sub-pages: a friend's page, and a workout's detail (opened from the feed or a friend's page). */
+  const [friendId, setFriendId] = useState<string | null>(null)
+  const [workout, setWorkout] = useState<FeedWorkout | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -169,130 +253,181 @@ export function FriendsView({ onBack }: FriendsViewProps) {
     if (canUse) void load()
   }, [canUse, load])
 
+  const friend = friends.find((f) => f.username === friendId) ?? null
+  const shownFeed = useMemo(
+    () => (friendId ? feed.filter((w) => w.username === friendId) : feed),
+    [feed, friendId],
+  )
+
+  if (workout) return <FriendWorkoutView w={workout} onBack={() => setWorkout(null)} />
+
   const now = Date.now()
+  const lastLabel = (f: FriendOut) =>
+    f.last_workout_at ? formatAgo(new Date(f.last_workout_at).getTime(), now, lang) : null
+
+  const refresh = canUse && (
+    <IconButton
+      icon={RefreshCw}
+      variant="tonal"
+      label={t('Actualiser', 'Refresh')}
+      onClick={() => void load()}
+      disabled={loading}
+      iconClassName={cn(loading && 'animate-spin')}
+    />
+  )
+
+  const feedSection = (
+    <section className="space-y-3">
+      <SectionHeader
+        title={friend ? t('Ses séances', 'Their workouts') : t('Séances récentes', 'Recent workouts')}
+      />
+      {shownFeed.length === 0 ? (
+        <EmptyState
+          compact
+          icon={Dumbbell}
+          title={t('Aucune séance partagée', 'No shared workouts')}
+          description={
+            friend
+              ? t('Ses séances apparaîtront ici.', 'Their workouts will show up here.')
+              : t('Les séances de tes amis apparaîtront ici.', 'Your friends’ workouts will show up here.')
+          }
+        />
+      ) : (
+        shownFeed.map((w) => (
+          <FeedCard key={`${w.username}:${w.id}`} w={w} showName={!friend} onOpen={() => setWorkout(w)} />
+        ))
+      )}
+      {failed && loaded && (
+        <p role="alert" className="px-4 text-center text-body-medium text-error">
+          {t('Connexion perdue, réessaie.', 'Connection lost, try again.')}
+        </p>
+      )}
+      {hasMore && (
+        <Button variant="tonal" fullWidth onClick={() => void loadMore()} disabled={loadingMore}>
+          {loadingMore ? t('Chargement…', 'Loading…') : t('Voir plus', 'Show more')}
+        </Button>
+      )}
+    </section>
+  )
+
+  // A friend's page: big avatar, key figures, their workouts.
+  if (friend) {
+    const last = lastLabel(friend)
+    return (
+      <div className="space-y-4 pb-4">
+        <PageHeader title={nameOf(friend)} onBack={() => setFriendId(null)} actions={refresh} />
+        <BentoBox span={2} className="space-y-4 rounded-m3-extra-large p-4">
+          <div className="flex items-center gap-4">
+            <PersonAvatar id={friend.username} name={nameOf(friend)} size="lg" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-headline-small-emphasized text-on-surface">{nameOf(friend)}</p>
+              <p className="truncate text-body-medium text-on-surface-variant">@{friend.username}</p>
+            </div>
+          </div>
+          <StatGrid
+            columns={2}
+            items={[
+              { key: 'month', label: t('Séances sur 30 jours', 'Workouts in 30 days'), value: friend.workouts_last_30d },
+              { key: 'last', label: t('Dernière séance', 'Last workout'), value: last ?? '—' },
+            ]}
+          />
+        </BentoBox>
+        {feedSection}
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4 pb-4">
-      <PageHeader
-        title={t('Amis', 'Friends')}
-        onBack={onBack}
-        actions={
-          canUse && (
-            <IconButton
-              icon={RefreshCw}
-              label={t('Actualiser', 'Refresh')}
-              onClick={() => void load()}
-              disabled={loading}
-              iconClassName={cn('h-4 w-4', loading && 'animate-spin')}
-            />
-          )
-        }
-      />
+      <PageHeader title={t('Amis', 'Friends')} onBack={onBack} actions={refresh} />
 
       {!canUse ? (
-        <BentoBox span={2} className="space-y-3 p-5 text-center">
-          <UsersRound className="mx-auto h-8 w-8 text-outline" />
-          <p className="text-body-large font-semibold text-on-surface">
-            {t('Un compte est nécessaire', 'An account is required')}
-          </p>
-          <p className="text-body-medium leading-relaxed text-outline">
-            {dataMode === 'demo'
-              ? t(
-                  'Les amis ne sont pas disponibles en mode démo. Connecte-toi avec ton compte pour voir les séances de tes amis.',
-                  'Friends are not available in demo mode. Sign in to see your friends’ workouts.',
-                )
-              : t(
-                  'Connecte-toi pour voir les séances de tes amis et partager les tiennes.',
-                  'Sign in to see your friends’ workouts and share yours.',
-                )}
-          </p>
-          <Button
-            size="sm"
-            fullWidth
-            onClick={() => setAuthOpen(true)}
-          >
-            {t('Se connecter', 'Sign in')}
-          </Button>
+        <>
+          <EmptyState
+            icon={UsersRound}
+            title={t('Un compte est nécessaire', 'An account is required')}
+            description={
+              dataMode === 'demo'
+                ? t(
+                    'Les amis ne sont pas disponibles en mode démo. Connecte-toi avec ton compte pour voir les séances de tes amis.',
+                    'Friends are not available in demo mode. Sign in to see your friends’ workouts.',
+                  )
+                : t(
+                    'Connecte-toi pour voir les séances de tes amis et partager les tiennes.',
+                    'Sign in to see your friends’ workouts and share yours.',
+                  )
+            }
+            actions={
+              <Button size="md" onClick={() => setAuthOpen(true)}>
+                {t('Se connecter', 'Sign in')}
+              </Button>
+            }
+          />
           <AuthDrawer open={authOpen} onOpenChange={setAuthOpen} replacesDemo={dataMode === 'demo'} />
-        </BentoBox>
+        </>
       ) : loading && !loaded ? (
         <Skeleton />
       ) : failed && !loaded ? (
-        <BentoBox span={2} className="space-y-3 p-5 text-center">
-          <WifiOff className="mx-auto h-7 w-7 text-outline" />
-          <p className="text-body-medium text-on-surface-variant">
-            {t(
-              'Impossible de charger tes amis (hors ligne ?).',
-              'Could not load your friends (offline?).',
-            )}
-          </p>
-          <Button
-            size="sm"
-            onClick={() => void load()}
-          >
-            {t('Réessayer', 'Retry')}
-          </Button>
-        </BentoBox>
+        <EmptyState
+          icon={WifiOff}
+          shape="clover4"
+          title={t('Hors ligne ?', 'Offline?')}
+          description={t('Impossible de charger tes amis.', 'Could not load your friends.')}
+          actions={
+            <Button variant="tonal" icon={RefreshCw} onClick={() => void load()}>
+              {t('Réessayer', 'Retry')}
+            </Button>
+          }
+        />
       ) : (
         <>
-          {friends.length > 0 && (
-            <section className="space-y-2">
-              <SectionTitle variant="overline">
-                {t('Mes amis', 'My friends')}
-              </SectionTitle>
-              <BentoBox span={2} className="m3-list p-0">
-                {friends.map((f) => (
-                  <div key={f.username} className="flex items-center gap-3 px-4 py-3" data-testid="friend-row">
-                    <Avatar name={nameOf(f)} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-body-medium font-semibold text-on-surface">{nameOf(f)}</p>
-                      <p className="text-body-small text-outline">
-                        {f.workouts_last_30d} {t('séances / 30 j', 'workouts / 30 d')}
-                        {f.last_workout_at && (
-                          <> · {formatAgo(new Date(f.last_workout_at).getTime(), now, lang)}</>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </BentoBox>
-            </section>
-          )}
-
-          <section className="space-y-2">
-            <SectionTitle variant="overline">
-              {t('Séances récentes', 'Recent workouts')}
-            </SectionTitle>
-            {feed.length === 0 ? (
-              <BentoBox span={2} className="p-5 text-center">
-                <p className="text-body-medium text-outline">
-                  {t('Aucune séance partagée pour l’instant', 'No shared workouts yet')}
-                </p>
-              </BentoBox>
+          <section className="space-y-3">
+            <SectionHeader
+              title={t('Mes amis', 'My friends')}
+              subtitle={
+                friends.length > 0
+                  ? `${friends.length} ${friends.length > 1 ? t('personnes', 'people') : t('personne', 'person')}`
+                  : undefined
+              }
+            />
+            {friends.length === 0 ? (
+              <EmptyState
+                compact
+                icon={UserRoundPlus}
+                title={t('Personne pour l’instant', 'Nobody yet')}
+                description={t(
+                  'Les membres du serveur qui partagent leurs séances apparaissent ici.',
+                  'Server members who share their workouts show up here.',
+                )}
+              />
             ) : (
-              <>
-                {feed.map((w) => (
-                  <FeedCard key={`${w.username}:${w.id}`} w={w} />
-                ))}
-                {failed && (
-                  <p className="px-1 text-center text-body-small text-warning">
-                    {t('Connexion perdue, réessaie.', 'Connection lost, try again.')}
-                  </p>
-                )}
-                {hasMore && (
-                  <Button
-                    variant="outlined"
-                    size="sm"
-                    fullWidth
-                    onClick={() => void loadMore()}
-                    disabled={loadingMore}
-                  >
-                    {loadingMore ? t('Chargement…', 'Loading…') : t('Voir plus', 'Show more')}
-                  </Button>
-                )}
-              </>
+              <div className="m3-list">
+                {friends.map((f) => {
+                  const last = lastLabel(f)
+                  return (
+                    <div key={f.username} data-testid="friend-row">
+                      <ListItem
+                        leading={<PersonAvatar id={f.username} name={nameOf(f)} />}
+                        headline={<span className="block truncate text-title-medium">{nameOf(f)}</span>}
+                        supporting={
+                          <span className="block truncate">
+                            {f.workouts_last_30d}{' '}
+                            {f.workouts_last_30d > 1
+                              ? t('séances en 30 j', 'workouts in 30 d')
+                              : t('séance en 30 j', 'workout in 30 d')}
+                            {last && <> · {last}</>}
+                          </span>
+                        }
+                        trailing={<ChevronRight className="h-5 w-5 text-on-surface-variant" />}
+                        onClick={() => setFriendId(f.username)}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
             )}
           </section>
+          {feedSection}
         </>
       )}
     </div>

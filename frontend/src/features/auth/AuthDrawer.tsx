@@ -1,11 +1,14 @@
-import { Check, Eye, EyeOff, Globe, KeyRound, Loader2, UserRound } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { CircleAlert, Globe, Info, KeyRound, Loader2, Lock, UserRound, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { useI18n } from '@/lib/i18n'
-import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
+import { ListItem } from '@/components/ui/ListItem'
+import { MaterialShape } from '@/components/ui/MaterialShape'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { StepIndicator } from '@/components/ui/StepIndicator'
+import { TextField } from '@/components/ui/TextField'
 import { useServerAuthFlow, type AuthStep } from './useServerAuthFlow'
 
 interface AuthDrawerProps {
@@ -16,38 +19,11 @@ interface AuthDrawerProps {
   onSuccess?: () => void
 }
 
-// Theme-specific classes: the classic (Bento) copy of this file only differs here.
-const ui = {
-  input:
-    'h-14 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/40 px-4 text-[16px] text-on-surface outline-none placeholder:text-outline-variant focus:border-outline',
-  label: 'block px-1 text-[12px] font-medium text-on-surface-variant',
-  hint: 'px-1 text-[11px] leading-relaxed text-outline',
-  error: 'px-1 text-[13px] text-error',
-  link: 'text-[12px] font-medium text-primary active:opacity-70',
-  tabs: 'flex rounded-full border border-outline-variant/50 bg-on-surface/[0.03] p-1 text-[13px] font-semibold',
-  tabOn: 'bg-primary text-on-primary',
-  tabOff: 'text-on-surface-variant',
-  stepDone: 'bg-primary text-on-primary',
-  stepCurrent: 'border-2 border-primary text-primary',
-  stepTodo: 'border border-outline-variant text-outline',
-  stepLabelOn: 'text-on-surface',
-  stepLabelOff: 'text-outline',
-  stepBar: 'bg-outline-variant/60',
-  summary:
-    'flex items-center justify-between gap-2 rounded-2xl bg-on-surface/[0.04] px-4 py-2.5 text-[12px] text-on-surface-variant',
-  warning:
-    'rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-[12px] leading-relaxed text-on-warning-container',
-  footer: 'px-2 text-center text-[11px] leading-relaxed text-outline-variant',
-  iconButton: 'absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-2 text-outline active:opacity-70',
-  buttonSize: 'md' as const,
-}
-
 const STEPS: AuthStep[] = ['server', 'key', 'account']
 
 export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: AuthDrawerProps) {
   const { login, register } = useAppData()
   const { t } = useI18n()
-  const [showKey, setShowKey] = useState(false)
   const flow = useServerAuthFlow({
     open,
     login,
@@ -73,24 +49,28 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
     else if (step === 'account' && account.canSubmit) void account.submit()
   }
 
-  const summary = (icon: ReactNode, text: string, target: AuthStep, action: string) => (
-    <div className={ui.summary}>
-      <span className="flex min-w-0 items-center gap-2">
-        {icon}
-        <span className="truncate">{text}</span>
-      </span>
-      <button type="button" className={ui.link} onClick={() => flow.goTo(target)}>
-        {action}
-      </button>
-    </div>
-  )
+  /** A validated step, recalled as a list item with a "Change" action. */
+  const doneItem = (icon: LucideIcon, headline: string, supporting: string, target: AuthStep) => {
+    const Icon = icon
+    return (
+      <ListItem
+        leading={
+          <MaterialShape shape="circle" fill="fill-secondary-container" className="h-10 w-10 text-on-secondary-container">
+            <Icon className="h-5 w-5" />
+          </MaterialShape>
+        }
+        headline={headline}
+        supporting={<span className="block truncate">{supporting}</span>}
+        trailing={
+          <Button variant="text" size="xs" onClick={() => flow.goTo(target)}>
+            {t('Changer', 'Change')}
+          </Button>
+        }
+      />
+    )
+  }
 
-  const serverSummary = summary(
-    <Globe className="h-3.5 w-3.5 shrink-0" />,
-    flow.serverLabel,
-    'server',
-    t('Changer', 'Change'),
-  )
+  const serverItem = doneItem(Globe, t('Serveur', 'Server'), flow.serverLabel, 'server')
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} maxHeight="92dvh">
@@ -101,200 +81,147 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
       />
 
       <form
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-5"
+        className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto pb-5"
         onSubmit={(e) => {
           e.preventDefault()
           submit()
         }}
       >
-        {/* Progress: 1 Server - 2 Key - 3 Account */}
-        <ol className="flex items-center gap-2 px-1 pb-1" aria-label={t('Étapes', 'Steps')}>
-          {STEPS.map((s, i) => (
-            <li key={s} className="flex flex-1 items-center gap-2 last:flex-none">
-              <span
-                className={cn(
-                  'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold',
-                  i < stepIndex ? ui.stepDone : i === stepIndex ? ui.stepCurrent : ui.stepTodo,
-                )}
-                aria-current={i === stepIndex ? 'step' : undefined}
-              >
-                {i < stepIndex ? <Check className="h-3.5 w-3.5" /> : i + 1}
-              </span>
-              <span
-                className={cn(
-                  'text-[12px] font-medium',
-                  i <= stepIndex ? ui.stepLabelOn : ui.stepLabelOff,
-                )}
-              >
-                {stepNames[s]}
-              </span>
-              {i < STEPS.length - 1 && <span className={cn('h-px flex-1', ui.stepBar)} />}
-            </li>
-          ))}
-        </ol>
+        <StepIndicator
+          steps={STEPS.map((s) => stepNames[s])}
+          current={stepIndex}
+          label={t('Étapes', 'Steps')}
+          onStepClick={(i) => flow.goTo(STEPS[i])}
+          className="px-1"
+        />
 
         {step === 'server' && (
-          <div className="space-y-1.5">
-            <label htmlFor="auth-server" className={ui.label}>
-              {t('Adresse du serveur', 'Server address')}
-            </label>
-            <input
-              id="auth-server"
-              type="url"
-              inputMode="url"
-              value={server.value}
-              onChange={(e) => server.set(e.target.value)}
-              placeholder={flow.native ? '192.168.1.6:8088' : t('Ce serveur (laisser vide)', 'This server (leave empty)')}
-              autoComplete="url"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              autoFocus
-              className={ui.input}
-            />
-            {server.invalid ? (
-              <p role="alert" className={ui.error}>
-                {server.invalid}
-              </p>
-            ) : (
-              <p className={ui.hint}>
-                {flow.native
-                  ? t(
-                      'IP et port de ton serveur sur le réseau local (ex. 192.168.1.6:8088), ou son adresse https://.',
-                      'IP and port of your server on the local network (e.g. 192.168.1.6:8088), or its https:// address.',
-                    )
-                  : t(
-                      'Laisse vide pour utiliser le serveur de cette page.',
-                      'Leave empty to use this page’s server.',
-                    )}
-              </p>
-            )}
-          </div>
+          <TextField
+            id="auth-server"
+            label={t('Adresse du serveur', 'Server address')}
+            leadingIcon={Globe}
+            type="url"
+            inputMode="url"
+            value={server.value}
+            onChange={server.set}
+            placeholder={flow.native ? '192.168.1.6:8088' : t('Ce serveur (laisser vide)', 'This server (leave empty)')}
+            autoComplete="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            autoFocus
+            error={server.invalid ?? undefined}
+            supportingText={
+              flow.native
+                ? t(
+                    'IP et port de ton serveur sur le réseau local (ex. 192.168.1.6:8088), ou son adresse https://.',
+                    'IP and port of your server on the local network (e.g. 192.168.1.6:8088), or its https:// address.',
+                  )
+                : t(
+                    'Laisse vide pour utiliser le serveur de cette page.',
+                    'Leave empty to use this page’s server.',
+                  )
+            }
+          />
         )}
 
         {step === 'key' && (
           <>
-            {serverSummary}
-            <div className="space-y-1.5">
-              <label htmlFor="auth-key" className={ui.label}>
-                {t('Clé du serveur', 'Server key')}
-              </label>
-              <div className="relative">
-                <input
-                  id="auth-key"
-                  type={showKey ? 'text' : 'password'}
-                  value={key.value}
-                  onChange={(e) => key.set(e.target.value)}
-                  placeholder={t('Clé secrète', 'Secret key')}
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  autoFocus
-                  className={cn(ui.input, 'pr-12')}
-                />
-                <button
-                  type="button"
-                  className={ui.iconButton}
-                  onClick={() => setShowKey((v) => !v)}
-                  aria-label={showKey ? t('Masquer la clé', 'Hide key') : t('Afficher la clé', 'Show key')}
-                >
-                  {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-              <p className={ui.hint}>
-                {t(
-                  'Demande-la à la personne qui gère le serveur. Elle n’est demandée qu’une fois sur ce téléphone.',
-                  'Ask whoever runs the server. It is only asked once on this phone.',
-                )}
-              </p>
-            </div>
+            <div className="m3-list">{serverItem}</div>
+            <TextField
+              id="auth-key"
+              label={t('Clé du serveur', 'Server key')}
+              leadingIcon={KeyRound}
+              revealable
+              value={key.value}
+              onChange={key.set}
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              autoFocus
+              supportingText={t(
+                'Demande-la à la personne qui gère le serveur. Elle n’est demandée qu’une fois sur ce téléphone.',
+                'Ask whoever runs the server. It is only asked once on this phone.',
+              )}
+            />
           </>
         )}
 
         {step === 'account' && (
           <>
-            {serverSummary}
-            {summary(
-              <KeyRound className="h-3.5 w-3.5 shrink-0" />,
-              t('Clé du serveur validée', 'Server key accepted'),
-              'key',
-              t('Changer', 'Change'),
-            )}
-            <div className={ui.tabs}>
-              {(['login', 'register'] as const).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => account.setTab(id)}
-                  className={cn(
-                    'h-10 flex-1 rounded-full transition-colors',
-                    account.tab === id ? ui.tabOn : ui.tabOff,
-                  )}
-                >
-                  {id === 'login' ? t('Connexion', 'Sign in') : t('Créer un compte', 'Create account')}
-                </button>
-              ))}
+            <div className="m3-list">
+              {serverItem}
+              {doneItem(KeyRound, t('Clé du serveur', 'Server key'), t('Validée', 'Accepted'), 'key')}
             </div>
-            <input
-              type="text"
+            <SegmentedControl
+              options={[
+                { value: 'login', label: t('Connexion', 'Sign in') },
+                { value: 'register', label: t('Créer un compte', 'Create account') },
+              ]}
+              value={account.tab}
+              onChange={account.setTab}
+            />
+            <TextField
+              label={t("Nom d'utilisateur", 'Username')}
+              leadingIcon={UserRound}
               value={account.username}
-              onChange={(e) => {
-                account.setUsername(e.target.value)
+              onChange={(v) => {
+                account.setUsername(v)
                 flow.clearError()
               }}
-              placeholder={t("Nom d'utilisateur", 'Username')}
-              aria-label={t("Nom d'utilisateur", 'Username')}
               autoComplete="username"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
               maxLength={32}
-              className={ui.input}
             />
-            <input
-              type="password"
+            <TextField
+              label={t('Mot de passe', 'Password')}
+              leadingIcon={Lock}
+              revealable
               value={account.password}
-              onChange={(e) => {
-                account.setPassword(e.target.value)
+              onChange={(v) => {
+                account.setPassword(v)
                 flow.clearError()
               }}
-              placeholder={
-                account.isRegister
-                  ? t('Mot de passe (8 caractères min.)', 'Password (8 chars min.)')
-                  : t('Mot de passe', 'Password')
-              }
-              aria-label={t('Mot de passe', 'Password')}
+              supportingText={account.isRegister ? t('8 caractères minimum', '8 characters minimum') : undefined}
               autoComplete={account.isRegister ? 'new-password' : 'current-password'}
               maxLength={128}
-              className={ui.input}
             />
             {replacesDemo && (
-              <p className={ui.warning}>
-                {t(
-                  'Les données de démo seront remplacées par celles de ton compte.',
-                  'Demo data will be replaced by your account data.',
-                )}
-              </p>
+              <div className="flex items-start gap-3 rounded-m3-large bg-tertiary-container px-4 py-3 text-on-tertiary-container">
+                <Info className="mt-0.5 h-5 w-5 shrink-0" />
+                <p className="text-body-medium">
+                  {t(
+                    'Les données de démo seront remplacées par celles de ton compte.',
+                    'Demo data will be replaced by your account data.',
+                  )}
+                </p>
+              </div>
             )}
           </>
         )}
 
         {flow.error && (
-          <p role="alert" className={ui.error}>
-            {flow.error}
-          </p>
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-m3-large bg-error-container px-4 py-3 text-on-error-container"
+          >
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+            <p className="text-body-medium">{flow.error}</p>
+          </div>
         )}
 
         <Button
-          size={ui.buttonSize}
+          size="md"
           fullWidth
           type="submit"
           disabled={
             step === 'server' ? !server.canSubmit : step === 'key' ? !key.canSubmit : !account.canSubmit
           }
         >
-          {flow.busy && <Loader2 className="h-4 w-4 animate-spin" />}
+          {flow.busy && <Loader2 className="h-5 w-5 animate-spin" />}
           {step === 'server'
             ? t('Continuer', 'Continue')
             : step === 'key'
@@ -303,7 +230,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
                 ? t('Créer mon compte', 'Create my account')
                 : t('Se connecter', 'Sign in')}
         </Button>
-        <p className={ui.footer}>
+        <p className="px-4 text-center text-body-small text-on-surface-variant">
           {t(
             'Tes données restent sur ton téléphone et se synchronisent automatiquement quand le serveur est joignable.',
             'Your data stays on your phone and syncs automatically when the server is reachable.',
