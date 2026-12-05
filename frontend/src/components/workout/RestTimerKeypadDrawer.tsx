@@ -95,7 +95,7 @@ export function RestTimerKeypadDrawer({
 
       {/* Barre supérieure : titre optionnel + accès Paramètres ⚙ + Fermer × */}
       <div className="flex items-center justify-between">
-        <span className="truncate text-xs font-medium text-zinc-400">
+        <span className="truncate text-body-small font-medium text-on-surface-variant">
           {title ?? ''}
         </span>
         <div className="flex items-center gap-2">
@@ -103,8 +103,6 @@ export function RestTimerKeypadDrawer({
             <IconButton
               icon={Settings}
               label={t('Paramètres du chronomètre', 'Timer settings')}
-              size="md"
-              className="text-zinc-200"
               onClick={() => {
                 onOpenChange(false)
                 onOpenSettings()
@@ -114,8 +112,6 @@ export function RestTimerKeypadDrawer({
           <IconButton
             icon={X}
             label={t('Fermer le clavier chronomètre', 'Close timer keypad')}
-            size="md"
-            className="text-zinc-300"
             onClick={() => onOpenChange(false)}
           />
         </div>
@@ -126,26 +122,26 @@ export function RestTimerKeypadDrawer({
         <button
           type="button"
           onClick={() => handleDelta(-30)}
-          className="flex h-10 min-w-[68px] items-center justify-center rounded-full border border-white/[0.08] bg-[#16161b] px-3 text-xs font-semibold text-zinc-200 tabular-nums transition-transform active:scale-95"
+          className="flex h-10 min-w-[68px] items-center justify-center rounded-full border border-outline-variant/50 bg-surface-container px-3 text-body-small font-semibold text-on-surface tabular-nums transition-transform active:scale-95"
         >
           -30 s
         </button>
 
         <div className="flex items-start gap-2.5 text-center tabular-nums">
           <div>
-            <p className="text-[42px] leading-none font-normal tracking-tight text-white">
+            <p className="text-[42px] leading-none font-normal tracking-tight text-on-surface">
               {display.minutes}
             </p>
-            <p className="mt-1.5 text-[11px] text-zinc-500">{t('Minutes', 'Minutes')}</p>
+            <p className="mt-1.5 text-label-small text-outline">{t('Minutes', 'Minutes')}</p>
           </div>
-          <span className="pt-1 text-[34px] leading-none font-light text-zinc-500">
+          <span className="pt-1 text-display-small leading-none font-light text-outline">
             :
           </span>
           <div>
-            <p className="text-[42px] leading-none font-normal tracking-tight text-white">
+            <p className="text-[42px] leading-none font-normal tracking-tight text-on-surface">
               {display.seconds}
             </p>
-            <p className="mt-1.5 text-[11px] text-zinc-500">
+            <p className="mt-1.5 text-label-small text-outline">
               {t('Secondes', 'Seconds')}
             </p>
           </div>
@@ -154,7 +150,7 @@ export function RestTimerKeypadDrawer({
         <button
           type="button"
           onClick={() => handleDelta(30)}
-          className="flex h-10 min-w-[68px] items-center justify-center rounded-full border border-white/[0.08] bg-[#16161b] px-3 text-xs font-semibold text-zinc-200 tabular-nums transition-transform active:scale-95"
+          className="flex h-10 min-w-[68px] items-center justify-center rounded-full border border-outline-variant/50 bg-surface-container px-3 text-body-small font-semibold text-on-surface tabular-nums transition-transform active:scale-95"
         >
           +30 s
         </button>
@@ -167,7 +163,7 @@ export function RestTimerKeypadDrawer({
             key={digit}
             type="button"
             onClick={() => handleDigit(digit)}
-            className="flex h-12 items-center justify-center rounded-2xl border border-white/[0.06] bg-[#16161b] text-[18px] font-medium text-white tabular-nums transition-colors active:scale-[0.97] active:bg-white/[0.12]"
+            className="flex h-12 items-center justify-center rounded-2xl border border-outline-variant/50 bg-surface-container text-title-medium font-medium text-on-surface tabular-nums transition-colors active:scale-[0.97] active:bg-on-surface/[0.12]"
           >
             {digit}
           </button>
@@ -177,7 +173,7 @@ export function RestTimerKeypadDrawer({
           type="button"
           onClick={handleBackspace}
           aria-label={t('Effacer un chiffre', 'Delete digit')}
-          className="flex h-12 items-center justify-center rounded-2xl border border-white/[0.06] bg-[#16161b] text-zinc-300 transition-colors active:scale-[0.97] active:bg-white/[0.12]"
+          className="flex h-12 items-center justify-center rounded-2xl border border-outline-variant/50 bg-surface-container text-on-surface-variant transition-colors active:scale-[0.97] active:bg-on-surface/[0.12]"
         >
           <Delete className="h-5 w-5" />
         </button>
@@ -185,7 +181,7 @@ export function RestTimerKeypadDrawer({
         <button
           type="button"
           onClick={() => handleDigit('0')}
-          className="flex h-12 items-center justify-center rounded-2xl border border-white/[0.06] bg-[#16161b] text-[18px] font-medium text-white tabular-nums transition-colors active:scale-[0.97] active:bg-white/[0.12]"
+          className="flex h-12 items-center justify-center rounded-2xl border border-outline-variant/50 bg-surface-container text-title-medium font-medium text-on-surface tabular-nums transition-colors active:scale-[0.97] active:bg-on-surface/[0.12]"
         >
           0
         </button>
@@ -194,7 +190,7 @@ export function RestTimerKeypadDrawer({
           type="button"
           onClick={handleConfirm}
           aria-label={t('Valider la durée', 'Confirm duration')}
-          className="flex h-12 items-center justify-center rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.12] text-emerald-400 transition-colors active:scale-[0.97] active:bg-emerald-500/20"
+          className="flex h-12 items-center justify-center rounded-2xl border border-success/25 bg-success/[0.12] text-success transition-colors active:scale-[0.97] active:bg-success/20"
         >
           <Check className="h-5 w-5" strokeWidth={2.6} />
         </button>

@@ -8,6 +8,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { themeColor } from '@/theme/cssColor'
 
 export interface BarSeriesConfig {
   key: string
@@ -51,18 +52,18 @@ export function BentoBarChart({
           margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
         >
           <CartesianGrid
-            stroke="rgba(255,255,255,0.06)"
+            stroke={themeColor('on-surface', 0.06)}
             strokeDasharray="4 4"
             vertical={false}
           />
           <XAxis
             dataKey="label"
-            axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+            axisLine={{ stroke: themeColor('on-surface', 0.12) }}
             tickLine={false}
             interval={angled ? 0 : 'preserveEnd'}
             height={resolvedHeight}
             tick={{
-              fill: '#a1a1aa',
+              fill: themeColor('on-surface-variant'),
               fontSize: 10,
               textAnchor: angled ? 'end' : 'middle',
             }}
@@ -72,19 +73,19 @@ export function BentoBarChart({
           <YAxis
             axisLine={false}
             tickLine={false}
-            tick={{ fill: '#71717a', fontSize: 10 }}
+            tick={{ fill: themeColor('outline'), fontSize: 10 }}
             tickFormatter={formatAxis}
             allowDecimals={false}
           />
           {typeof referenceValue === 'number' && referenceValue > 0 && (
             <ReferenceLine
               y={referenceValue}
-              stroke="rgba(255,255,255,0.32)"
+              stroke={themeColor('on-surface', 0.32)}
               strokeDasharray="3 3"
             />
           )}
           <Tooltip
-            cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+            cursor={{ fill: themeColor('on-surface', 0.04) }}
             content={({ active, payload, label }) => {
               if (!active || !payload || payload.length === 0) return null
               const visible = payload.filter(
@@ -100,21 +101,21 @@ export function BentoBarChart({
                   : String(label)
 
               return (
-                <div className="bento-glass rounded-2xl px-3 py-2 text-xs">
-                  <p className="mb-1 max-w-[190px] truncate font-medium text-zinc-300">
+                <div className="bento-glass rounded-2xl px-3 py-2 text-body-small">
+                  <p className="mb-1 max-w-[190px] truncate font-medium text-on-surface-variant">
                     {displayTitle}
                   </p>
                   <div className="space-y-0.5">
                     {visible.map((item) => (
                       <p
                         key={String(item.dataKey)}
-                        className="flex items-center gap-1.5 font-semibold text-white tabular-nums"
+                        className="flex items-center gap-1.5 font-semibold text-on-surface tabular-nums"
                       >
                         <span
                           className="h-2 w-2 rounded-full"
                           style={{ backgroundColor: String(item.color) }}
                         />
-                        <span className="text-zinc-300">{item.name} :</span>
+                        <span className="text-on-surface-variant">{item.name} :</span>
                         <span>{formatTooltip(Number(item.value))}</span>
                       </p>
                     ))}

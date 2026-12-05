@@ -90,7 +90,7 @@ export function PrHitsView({ onBack, onSelectExercise }: PrHitsViewProps) {
       </div>
 
       {filteredHits.length === 0 ? (
-        <BentoBox span={2} className="p-6 text-center text-sm text-zinc-500">
+        <BentoBox span={2} className="p-6 text-center text-body-medium text-outline">
           {t('Aucun PR Hit trouvé pour ce filtre.', 'No PR hits found for this filter.')}
         </BentoBox>
       ) : (
@@ -105,26 +105,26 @@ export function PrHitsView({ onBack, onSelectExercise }: PrHitsViewProps) {
             >
               <div className="min-w-0 space-y-0.5">
                 <div className="flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                  <p className="truncate text-[14px] font-semibold text-white">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-success" />
+                  <p className="truncate text-body-medium font-semibold text-on-surface">
                     {hit.exerciseName}
                   </p>
                 </div>
-                <p className="truncate text-xs text-zinc-500">
+                <p className="truncate text-body-small text-outline">
                   {hit.dateLabel} · {hit.workoutTitle}
                 </p>
               </div>
 
               <div className="shrink-0 text-right tabular-nums">
-                <p className="text-[14px] font-bold text-white">
+                <p className="text-body-medium font-bold text-on-surface">
                   {hit.valueLabel}
                 </p>
                 {hit.gainLabel ? (
-                  <p className="text-[11px] font-semibold text-emerald-400">
+                  <p className="text-label-small font-semibold text-success">
                     {hit.gainLabel}
                   </p>
                 ) : (
-                  <p className="text-[11px] text-zinc-500">{t('1er record', '1st record')}</p>
+                  <p className="text-label-small text-outline">{t('1er record', '1st record')}</p>
                 )}
               </div>
             </BentoBox>

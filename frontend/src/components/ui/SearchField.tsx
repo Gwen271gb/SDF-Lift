@@ -28,19 +28,19 @@ export function SearchField({
   return (
     <div
       className={cn(
-        'bento-surface flex items-center gap-2 rounded-full',
-        sm ? 'px-3 py-2' : 'px-3.5 py-2.5',
+        'flex items-center gap-3 rounded-full bg-surface-container-high',
+        sm ? 'h-10 px-3' : 'h-12 px-4',
         className,
       )}
     >
-      <Search className={cn('shrink-0 text-zinc-400', sm ? 'h-3.5 w-3.5' : 'h-4 w-4')} />
+      <Search className={cn('shrink-0 text-on-surface-variant', sm ? 'h-4 w-4' : 'h-5 w-5')} />
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          'w-full bg-transparent text-white outline-none placeholder:text-zinc-500',
-          sm ? 'text-xs' : 'text-sm',
+          'w-full bg-transparent text-on-surface outline-none placeholder:text-outline',
+          sm ? 'text-body-medium' : 'text-body-large',
         )}
         {...inputProps}
       />
@@ -49,7 +49,7 @@ export function SearchField({
           type="button"
           onClick={() => onChange('')}
           aria-label={t('Effacer', 'Clear')}
-          className="shrink-0 text-zinc-400 hover:text-white"
+          className="shrink-0 text-on-surface-variant hover:text-on-surface"
         >
           <X className={sm ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
         </button>

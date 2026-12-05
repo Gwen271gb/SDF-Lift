@@ -52,14 +52,12 @@ export function PlateCalculatorPanel({
       <div className="bento-surface flex items-center justify-between rounded-[22px] p-4">
         <IconButton
           variant="tonal"
-          size="lg"
           icon={Minus}
-          iconClassName="h-4 w-4"
           label={t('Diminuer de 2.5 kg', 'Decrease by 2.5 kg')}
           onClick={() => setTargetWeight((w) => Math.max(0, w - 2.5))}
         />
         <div className="text-center">
-          <p className="text-[11px] text-zinc-500">{t('Charge totale cible', 'Target total weight')}</p>
+          <p className="text-label-small text-outline">{t('Charge totale cible', 'Target total weight')}</p>
           <div className="mt-0.5 flex items-baseline justify-center gap-1">
             <input
               type="number"
@@ -69,16 +67,14 @@ export function PlateCalculatorPanel({
               onChange={(e) =>
                 setTargetWeight(Math.max(0, parseFloat(e.target.value) || 0))
               }
-              className="w-20 bg-transparent text-center text-[28px] font-bold text-white tabular-nums outline-none"
+              className="w-20 bg-transparent text-center text-headline-medium font-bold text-on-surface tabular-nums outline-none"
             />
-            <span className="text-sm font-medium text-zinc-400">kg</span>
+            <span className="text-body-medium font-medium text-on-surface-variant">kg</span>
           </div>
         </div>
         <IconButton
           variant="tonal"
-          size="lg"
           icon={Plus}
-          iconClassName="h-4 w-4"
           label={t('Augmenter de 2.5 kg', 'Increase by 2.5 kg')}
           onClick={() => setTargetWeight((w) => w + 2.5)}
         />
@@ -92,10 +88,10 @@ export function PlateCalculatorPanel({
             type="button"
             onClick={() => setBarWeight(b.weightKg)}
             className={cn(
-              'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+              'shrink-0 rounded-full border px-3 py-1.5 text-body-small font-medium transition-colors',
               barWeight === b.weightKg
-                ? 'border-white bg-white text-black'
-                : 'border-white/[0.08] bg-[#141416] text-zinc-300',
+                ? 'border-primary bg-primary text-on-primary'
+                : 'border-outline-variant/50 bg-surface-container text-on-surface-variant',
             )}
           >
             {b.label}
@@ -105,25 +101,25 @@ export function PlateCalculatorPanel({
 
       {/* Représentation visuelle des disques d'un côté de la barre */}
       <div className="bento-surface space-y-3 rounded-[22px] p-4">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-white">
+        <div className="flex items-center justify-between text-body-small">
+          <span className="font-semibold text-on-surface">
             {t('Disques par côté', 'Plates per side')}
           </span>
-          <span className="text-zinc-400 tabular-nums">
+          <span className="text-on-surface-variant tabular-nums">
             {t('Total réel :', 'Actual total:')}{' '}
-            <strong className="text-white">
+            <strong className="text-on-surface">
               {breakdown.achievableTotalKg} kg
             </strong>
           </span>
         </div>
 
-        <div className="flex min-h-[84px] items-center justify-center gap-1.5 rounded-2xl bg-black/55 px-4 py-3">
+        <div className="flex min-h-[84px] items-center justify-center gap-1.5 rounded-2xl bg-surface-container-lowest/55 px-4 py-3">
           {/* Barre */}
-          <div className="h-3 w-10 rounded-l-full bg-zinc-500" />
-          <div className="h-6 w-2 rounded-sm bg-zinc-400" />
+          <div className="h-3 w-10 rounded-l-full bg-outline-variant" />
+          <div className="h-6 w-2 rounded-sm bg-outline" />
 
           {breakdown.perSidePlates.length === 0 ? (
-            <span className="px-3 text-xs text-zinc-500">
+            <span className="px-3 text-body-small text-outline">
               {t('Barre seule (aucun disque)', 'Bar only (no plates)')}
             </span>
           ) : (
@@ -144,7 +140,7 @@ export function PlateCalculatorPanel({
                   <div
                     key={`${group.weightKg}-${idx}`}
                     style={{ height: heightPx, backgroundColor: bg }}
-                    className="flex min-w-[20px] items-center justify-center rounded-md px-1 text-[9px] font-bold text-black shadow-sm tabular-nums"
+                    className="flex min-w-[20px] items-center justify-center rounded-md px-1 text-[9px] font-bold text-on-primary shadow-sm tabular-nums"
                   >
                     {group.weightKg}
                   </div>
@@ -153,7 +149,7 @@ export function PlateCalculatorPanel({
             )
           )}
 
-          <div className="h-3 w-8 rounded-r-full bg-zinc-600" />
+          <div className="h-3 w-8 rounded-r-full bg-outline-variant" />
         </div>
 
         {breakdown.perSidePlates.length > 0 && (
@@ -161,7 +157,7 @@ export function PlateCalculatorPanel({
             {breakdown.perSidePlates.map((p) => (
               <span
                 key={p.weightKg}
-                className="rounded-full border border-white/[0.08] bg-black/40 px-2.5 py-1 text-xs font-medium text-white tabular-nums"
+                className="rounded-full border border-outline-variant/50 bg-surface-container-lowest/40 px-2.5 py-1 text-body-small font-medium text-on-surface tabular-nums"
               >
                 {p.count} × {p.weightKg} kg
               </span>
@@ -170,7 +166,7 @@ export function PlateCalculatorPanel({
         )}
 
         {breakdown.remainderKg !== 0 && (
-          <p className="text-[11px] text-amber-400">
+          <p className="text-label-small text-warning">
             {t(
               `Écart de ${breakdown.remainderKg} kg avec les disques configurés.`,
               `${breakdown.remainderKg} kg off with the configured plates.`,
@@ -181,7 +177,7 @@ export function PlateCalculatorPanel({
 
       {onApplyWeight && (
         <Button
-          size="lg"
+          size="md"
           fullWidth
           onClick={() => onApplyWeight(breakdown.achievableTotalKg)}
         >

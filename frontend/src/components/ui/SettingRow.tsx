@@ -15,12 +15,12 @@ export interface SettingRowProps {
 /** Non-tappable row of a grouped list: icon, label, optional description and a control on the right. */
 export function SettingRow({ label, description, icon: Icon, children, className }: SettingRowProps) {
   return (
-    <div className={cn('flex items-center justify-between gap-3 px-4 py-3.5', className)}>
-      <div className="flex min-w-0 items-center gap-3">
-        {Icon && <Icon className="h-[18px] w-[18px] shrink-0 text-zinc-300" />}
+    <div className={cn('flex min-h-14 items-center justify-between gap-4 px-4 py-2', className)}>
+      <div className="flex min-w-0 items-center gap-4">
+        {Icon && <Icon className="h-5 w-5 shrink-0 text-on-surface-variant" />}
         <div className="min-w-0">
-          <p className="text-[14px] font-medium text-white">{label}</p>
-          {description && <p className="text-xs text-zinc-500">{description}</p>}
+          <p className="text-body-large text-on-surface">{label}</p>
+          {description && <p className="text-body-medium text-on-surface-variant">{description}</p>}
         </div>
       </div>
       {children}

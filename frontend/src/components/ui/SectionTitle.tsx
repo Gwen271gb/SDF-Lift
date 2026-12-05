@@ -24,8 +24,8 @@ export function SectionTitle({
     <h2
       className={cn(
         variant === 'group'
-          ? 'text-[13px] font-semibold text-zinc-400'
-          : 'text-xs font-semibold uppercase tracking-wider text-zinc-500',
+          ? 'text-title-small text-primary'
+          : 'text-label-medium uppercase tracking-wider text-on-surface-variant',
         inset && 'px-1',
         className,
       )}

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/theme.css";
+@import "./theme/m3/theme.css";
 
 @layer base {
   :root {
@@ -8,11 +9,9 @@
 
   html,
   body {
-    background-color: var(--bg-app);
-    color: #ffffff;
-    font-family:
-      -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-      "Inter", system-ui, sans-serif;
+    background-color: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overscroll-behavior-y: none;
@@ -20,30 +19,27 @@
   }
 }
 
+/* M3 card: tonal surface container, no border, no shadow (dark theme). */
 .bento-surface {
-  background: linear-gradient(180deg, var(--surface-top) 0%, var(--surface-bottom) 100%);
-  border: 1px solid var(--border-subtle);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid transparent;
 }
 
 .home-top-surface {
-  background: linear-gradient(
-    180deg,
-    var(--surface-hero-top) 0%,
-    var(--surface-hero-bottom) 100%
-  );
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  background: var(--md-sys-color-surface-container-low);
+  border-bottom-left-radius: var(--radius-m3-extra-large);
+  border-bottom-right-radius: var(--radius-m3-extra-large);
 }
 
+/* Floating surfaces (menus, toasts, nav): M3 level-3 container + shadow. */
 .bento-glass {
-  background: rgba(14, 14, 18, 0.94);
+  background: color-mix(in oklab, var(--md-sys-color-surface-container-high) 94%, transparent);
   backdrop-filter: blur(26px);
   -webkit-backdrop-filter: blur(26px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid transparent;
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    0 4px 8px 3px rgb(0 0 0 / 0.15),
+    0 1px 3px rgb(0 0 0 / 0.3);
 }
 
 .tabular-nums {

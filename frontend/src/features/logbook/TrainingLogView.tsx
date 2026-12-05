@@ -305,7 +305,7 @@ export function TrainingLogView({
     const colorHex = getWorkoutColor(item.workout.colorId).hex
     return (
       <div key={item.workout.id} className="space-y-1.5">
-        <p className="px-1 text-[13px] font-semibold text-zinc-300">
+        <p className="px-1 text-body-medium font-semibold text-on-surface-variant">
           {item.dateLabel}
         </p>
         <BentoBox
@@ -315,39 +315,39 @@ export function TrainingLogView({
           className="space-y-3 py-3.5 pr-4 pl-5"
         >
           <div>
-            <h3 className="text-[16px] font-bold leading-snug text-white">
+            <h3 className="text-body-large font-bold leading-snug text-on-surface">
               {item.workout.title}
             </h3>
-            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-400">
+            <p className="mt-1 line-clamp-2 text-body-small leading-relaxed text-on-surface-variant">
               {item.exerciseNames.join(', ')}
             </p>
           </div>
 
-          <div className="grid grid-cols-4 gap-2 border-t border-white/[0.06] pt-2.5 tabular-nums">
+          <div className="grid grid-cols-4 gap-2 border-t border-outline-variant/50 pt-2.5 tabular-nums">
             <div>
-              <p className="text-[10px] text-zinc-500">{t('Plus lourd', 'Heaviest')}</p>
-              <p className="mt-0.5 text-[13px] font-semibold text-white">
+              <p className="text-[10px] text-outline">{t('Plus lourd', 'Heaviest')}</p>
+              <p className="mt-0.5 text-body-medium font-semibold text-on-surface">
                 {item.totals.heaviestKg}{' '}
-                <span className="text-[11px] font-normal text-zinc-400">kg</span>
+                <span className="text-label-small font-normal text-on-surface-variant">kg</span>
               </p>
             </div>
             <div>
-              <p className="text-[10px] text-zinc-500">{t('Séries', 'Sets')}</p>
-              <p className="mt-0.5 text-[13px] font-semibold text-white">
+              <p className="text-[10px] text-outline">{t('Séries', 'Sets')}</p>
+              <p className="mt-0.5 text-body-medium font-semibold text-on-surface">
                 {item.totals.sets}
               </p>
             </div>
             <div>
-              <p className="text-[10px] text-zinc-500">Reps</p>
-              <p className="mt-0.5 text-[13px] font-semibold text-white">
+              <p className="text-[10px] text-outline">Reps</p>
+              <p className="mt-0.5 text-body-medium font-semibold text-on-surface">
                 {item.totals.reps}
               </p>
             </div>
             <div>
-              <p className="text-[10px] text-zinc-500">{t('Poids soulevé', 'Weight lifted')}</p>
-              <p className="mt-0.5 text-[13px] font-semibold text-white">
+              <p className="text-[10px] text-outline">{t('Poids soulevé', 'Weight lifted')}</p>
+              <p className="mt-0.5 text-body-medium font-semibold text-on-surface">
                 {formatFrenchNumber(item.totals.liftedKg)}{' '}
-                <span className="text-[11px] font-normal text-zinc-400">kg</span>
+                <span className="text-label-small font-normal text-on-surface-variant">kg</span>
               </p>
             </div>
           </div>
@@ -366,9 +366,9 @@ export function TrainingLogView({
           <button
             type="button"
             onClick={cycleSort}
-            className="bento-surface flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-200 active:scale-95"
+            className="bento-surface flex items-center gap-1.5 rounded-full px-3 py-1.5 text-body-small font-medium text-on-surface active:scale-95"
           >
-            <ArrowUpDown className="h-3.5 w-3.5 text-zinc-400" />
+            <ArrowUpDown className="h-3.5 w-3.5 text-on-surface-variant" />
             <span>{currentSortLabel}</span>
           </button>
         }
@@ -398,10 +398,10 @@ export function TrainingLogView({
               type="button"
               onClick={() => toggleColorFilter(c.id)}
               className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all active:scale-95',
+                'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-body-small font-medium transition-all active:scale-95',
                 active
-                  ? 'border-white/40 bg-white/[0.12] text-white'
-                  : 'border-white/[0.08] bg-[#141416] text-zinc-300 hover:border-white/20',
+                  ? 'border-outline bg-on-surface/[0.12] text-on-surface'
+                  : 'border-outline-variant/50 bg-surface-container text-on-surface-variant hover:border-outline',
               )}
             >
               <span
@@ -409,7 +409,7 @@ export function TrainingLogView({
                 style={{ backgroundColor: c.hex }}
               />
               <span>{getWorkoutColor(c.id).defaultTag}</span>
-              <span className="text-[11px] text-zinc-500 tabular-nums">
+              <span className="text-label-small text-outline tabular-nums">
                 {c.count}
               </span>
             </button>
@@ -419,7 +419,7 @@ export function TrainingLogView({
 
       {/* Résultats */}
       {filteredLogs.length === 0 ? (
-        <BentoBox span={2} className="p-6 text-center text-sm text-zinc-500">
+        <BentoBox span={2} className="p-6 text-center text-body-medium text-outline">
           {logs.length === 0
             ? t(
                 'Aucune séance pour l’instant. Tes séances terminées apparaîtront ici.',
@@ -445,17 +445,17 @@ export function TrainingLogView({
                     style={{ backgroundColor: group.color.hex }}
                   />
                   <div>
-                    <p className="text-[15px] font-bold text-white">
+                    <p className="text-body-large font-bold text-on-surface">
                       {getWorkoutColor(group.color.id).defaultTag}
                     </p>
-                    <p className="text-xs text-zinc-400">
+                    <p className="text-body-small text-on-surface-variant">
                       {lang === 'en'
                         ? `${group.items.length} workout${group.items.length > 1 ? 's' : ''}`
                         : `${group.items.length} séance${group.items.length > 1 ? 's' : ''}`}
                     </p>
                   </div>
                 </div>
-                <p className="text-sm font-semibold text-white tabular-nums">
+                <p className="text-body-medium font-semibold text-on-surface tabular-nums">
                   {formatFrenchNumber(group.totalVolume)} kg
                 </p>
               </BentoBox>
@@ -477,7 +477,7 @@ export function TrainingLogView({
             return (
               <div key={yearGroup.year} className="space-y-3">
                 <BentoBox span={2} className="p-0">
-                  <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
+                  <div className="flex items-center justify-between border-b border-outline-variant/50 px-4 py-3">
                     <button
                       type="button"
                       onClick={() =>
@@ -488,11 +488,11 @@ export function TrainingLogView({
                       }
                       className="flex flex-1 items-center gap-2 text-left"
                     >
-                      <span className="text-[17px] font-bold text-white tabular-nums">
+                      <span className="text-title-medium font-bold text-on-surface tabular-nums">
                         {yearGroup.year}
                       </span>
                       {hasFilter && (
-                        <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] font-medium text-zinc-300">
+                        <span className="rounded-full bg-on-surface/[0.08] px-2 py-0.5 text-[10px] font-medium text-on-surface-variant">
                           {t('Filtré', 'Filtered')}
                         </span>
                       )}
@@ -522,7 +522,7 @@ export function TrainingLogView({
                           })
                         }}
                         aria-label={t(`Répartition couleurs ${yearGroup.year}`, `Color breakdown ${yearGroup.year}`)}
-                        className="flex items-center gap-1 rounded-full bg-white/[0.07] px-2.5 py-1.5 transition-colors hover:bg-white/[0.12] active:scale-95"
+                        className="flex items-center gap-1 rounded-full bg-on-surface/[0.07] px-2.5 py-1.5 transition-colors hover:bg-on-surface/[0.12] active:scale-95"
                       >
                         {yearGroup.colorList.map((colorId) => (
                           <span
@@ -547,7 +547,7 @@ export function TrainingLogView({
                       >
                         <ChevronDown
                           className={cn(
-                            'h-4 w-4 text-zinc-400 transition-transform',
+                            'h-4 w-4 text-on-surface-variant transition-transform',
                             yearOpen && 'rotate-180',
                           )}
                         />
@@ -565,30 +565,30 @@ export function TrainingLogView({
                     }
                     className="w-full text-left"
                   >
-                    <div className="grid grid-cols-2 gap-y-1.5 px-4 py-3 text-sm tabular-nums">
-                      <p className="text-white">
+                    <div className="grid grid-cols-2 gap-y-1.5 px-4 py-3 text-body-medium tabular-nums">
+                      <p className="text-on-surface">
                         <strong className="font-semibold">
                           {formatFrenchNumber(yearGroup.workoutsCount)}
                         </strong>{' '}
-                        <span className="text-xs text-zinc-400">{t('séances', 'workouts')}</span>
+                        <span className="text-body-small text-on-surface-variant">{t('séances', 'workouts')}</span>
                       </p>
-                      <p className="text-white">
+                      <p className="text-on-surface">
                         <strong className="font-semibold">
                           {formatFrenchNumber(yearGroup.sets)}
                         </strong>{' '}
-                        <span className="text-xs text-zinc-400">{t('séries', 'sets')}</span>
+                        <span className="text-body-small text-on-surface-variant">{t('séries', 'sets')}</span>
                       </p>
-                      <p className="text-white">
+                      <p className="text-on-surface">
                         <strong className="font-semibold">
                           {formatFrenchNumber(yearGroup.liftedKg)}
                         </strong>{' '}
-                        <span className="text-xs text-zinc-400">kg</span>
+                        <span className="text-body-small text-on-surface-variant">kg</span>
                       </p>
-                      <p className="text-white">
+                      <p className="text-on-surface">
                         <strong className="font-semibold">
                           {formatFrenchNumber(yearGroup.reps)}
                         </strong>{' '}
-                        <span className="text-xs text-zinc-400">reps</span>
+                        <span className="text-body-small text-on-surface-variant">reps</span>
                       </p>
                     </div>
                   </button>
@@ -604,7 +604,7 @@ export function TrainingLogView({
                       return (
                         <div key={month.id} className="space-y-3">
                           <BentoBox span={2} className="p-0">
-                            <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
+                            <div className="flex items-center justify-between border-b border-outline-variant/50 px-4 py-3">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -615,7 +615,7 @@ export function TrainingLogView({
                                 }
                                 className="flex-1 text-left"
                               >
-                                <span className="text-[16px] font-semibold text-white">
+                                <span className="text-body-large font-semibold text-on-surface">
                                   {month.label}
                                 </span>
                               </button>
@@ -646,7 +646,7 @@ export function TrainingLogView({
                                     })
                                   }}
                                   aria-label={t(`Répartition couleurs ${month.label}`, `Color breakdown ${month.label}`)}
-                                  className="flex items-center gap-1 rounded-full bg-white/[0.07] px-2.5 py-1.5 transition-colors hover:bg-white/[0.12] active:scale-95"
+                                  className="flex items-center gap-1 rounded-full bg-on-surface/[0.07] px-2.5 py-1.5 transition-colors hover:bg-on-surface/[0.12] active:scale-95"
                                 >
                                   {month.colorList.map((colorId) => (
                                     <span
@@ -672,7 +672,7 @@ export function TrainingLogView({
                                 >
                                   <ChevronDown
                                     className={cn(
-                                      'h-4 w-4 text-zinc-400 transition-transform',
+                                      'h-4 w-4 text-on-surface-variant transition-transform',
                                       monthOpen && 'rotate-180',
                                     )}
                                   />
@@ -690,36 +690,36 @@ export function TrainingLogView({
                               }
                               className="w-full text-left"
                             >
-                              <div className="grid grid-cols-2 gap-y-1.5 px-4 py-3 text-sm tabular-nums">
-                                <p className="text-white">
+                              <div className="grid grid-cols-2 gap-y-1.5 px-4 py-3 text-body-medium tabular-nums">
+                                <p className="text-on-surface">
                                   <strong className="font-semibold">
                                     {formatFrenchNumber(month.workoutsCount)}
                                   </strong>{' '}
-                                  <span className="text-xs text-zinc-400">
+                                  <span className="text-body-small text-on-surface-variant">
                                     {t('séances', 'workouts')}
                                   </span>
                                 </p>
-                                <p className="text-white">
+                                <p className="text-on-surface">
                                   <strong className="font-semibold">
                                     {formatFrenchNumber(month.sets)}
                                   </strong>{' '}
-                                  <span className="text-xs text-zinc-400">
+                                  <span className="text-body-small text-on-surface-variant">
                                     {t('séries', 'sets')}
                                   </span>
                                 </p>
-                                <p className="text-white">
+                                <p className="text-on-surface">
                                   <strong className="font-semibold">
                                     {formatFrenchNumber(month.liftedKg)}
                                   </strong>{' '}
-                                  <span className="text-xs text-zinc-400">
+                                  <span className="text-body-small text-on-surface-variant">
                                     kg
                                   </span>
                                 </p>
-                                <p className="text-white">
+                                <p className="text-on-surface">
                                   <strong className="font-semibold">
                                     {formatFrenchNumber(month.reps)}
                                   </strong>{' '}
-                                  <span className="text-xs text-zinc-400">
+                                  <span className="text-body-small text-on-surface-variant">
                                     reps
                                   </span>
                                 </p>
@@ -745,21 +745,19 @@ export function TrainingLogView({
       {colorPopup && (
         <div
           onClick={() => setColorPopup(null)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-surface-container-lowest/75 p-4 backdrop-blur-xs"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="bento-surface w-full max-w-md space-y-3 rounded-[24px] p-5"
           >
             <div className="flex items-center justify-between">
-              <p className="text-[16px] font-bold text-white">
+              <p className="text-body-large font-bold text-on-surface">
                 {colorPopup.title}
               </p>
               <IconButton
-                variant="subtle"
-                size="xs"
+                size="sm"
                 icon={X}
-                iconClassName="h-4 w-4"
                 label={t('Fermer', 'Close')}
                 onClick={() => setColorPopup(null)}
               />
@@ -768,20 +766,20 @@ export function TrainingLogView({
               {colorPopup.rows.map((row) => (
                 <div
                   key={row.colorId}
-                  className="flex items-center justify-between text-sm"
+                  className="flex items-center justify-between text-body-medium"
                 >
                   <div className="flex items-center gap-2.5">
                     <span
                       className="h-3 w-3 rounded-full"
                       style={{ backgroundColor: row.hex }}
                     />
-                    <span className="font-medium text-white tabular-nums">
+                    <span className="font-medium text-on-surface tabular-nums">
                       {lang === 'en'
                         ? `${row.count} workout${row.count > 1 ? 's' : ''}`
                         : `${row.count} séance${row.count > 1 ? 's' : ''}`}
                     </span>
                   </div>
-                  <span className="text-xs text-zinc-500">{row.label}</span>
+                  <span className="text-body-small text-outline">{row.label}</span>
                 </div>
               ))}
             </div>

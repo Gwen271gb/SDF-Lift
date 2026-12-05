@@ -171,7 +171,7 @@ async function runE2E() {
 
     // Monthly dot calendar: tap a whole week row -> week summary (workouts only)
     // Pick a week that contains at least one trained day (white dot)
-    await page.locator('[data-week-key]:has(span.bg-white)').last().click()
+    await page.locator('[data-week-key]:has(span.bg-primary)').last().click()
     await waitSettle(page, 350)
     const weekSummaryVisible = await page.getByText(/^Semaine du /).first().isVisible()
     const weekSummaryRows = await page

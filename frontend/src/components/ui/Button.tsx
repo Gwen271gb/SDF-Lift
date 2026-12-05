@@ -1,51 +1,38 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { motion, type HTMLMotionProps } from 'motion/react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ButtonMedium, ButtonSmall, ButtonXSmall } from '@/theme/m3/tokens.generated'
+import { usePressShape } from '@/components/ui/pressShape'
 
-export type ButtonVariant =
-  | 'primary'
-  | 'secondary'
-  | 'tonal'
-  | 'outline'
-  | 'success'
-  | 'confirm'
-  | 'danger'
-export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+/**
+ * M3 button styles.
+ * - filled: main action (primary)
+ * - tonal: secondary action (secondary container)
+ * - outlined: alternative / cancel
+ * - text: low-emphasis action
+ * - error / success: destructive or positive confirmation
+ */
+export type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text' | 'error' | 'success'
+/** M3 sizes: xs = 32px, sm = 40px, md = 56px. */
+export type ButtonSize = 'xs' | 'sm' | 'md'
 
-const VARIANT_CLASS: Record<ButtonVariant, string> = {
-  /** Main call to action: white pill. */
-  primary: 'bg-white font-semibold text-black',
-  /** Second action next to a primary one. */
-  secondary: 'border border-white/15 bg-white/[0.06] font-semibold text-white',
-  /** Quiet action inside a card. */
-  tonal: 'border border-white/[0.08] bg-black/40 font-medium text-zinc-300',
-  /** Cancel / dismiss. */
-  outline: 'border border-white/[0.1] font-medium text-zinc-300',
-  /** Positive confirmation (e.g. finish a workout). */
-  success: 'border border-emerald-500/30 bg-emerald-500/15 font-semibold text-emerald-300',
-  /** Strong positive confirmation (solid green). */
-  confirm: 'bg-emerald-400 font-bold text-black',
-  /** Destructive confirmation. */
-  danger: 'bg-rose-500 font-semibold text-white',
+const SIZE = {
+  xs: { tokens: ButtonXSmall, className: 'h-8 px-3 gap-1 text-label-large', icon: 'h-4 w-4' },
+  sm: { tokens: ButtonSmall, className: 'h-10 px-4 gap-2 text-label-large', icon: 'h-[18px] w-[18px]' },
+  md: { tokens: ButtonMedium, className: 'h-14 px-6 gap-2 text-title-medium', icon: 'h-5 w-5' },
+} as const
+
+const VARIANT: Record<ButtonVariant, string> = {
+  filled: 'bg-primary text-on-primary',
+  tonal: 'bg-secondary-container text-on-secondary-container',
+  outlined: 'border border-outline-variant text-on-surface-variant',
+  text: 'text-primary',
+  error: 'bg-error text-on-error',
+  success: 'bg-success text-on-success',
 }
 
-const SIZE_CLASS: Record<ButtonSize, string> = {
-  xs: 'h-7 px-3 text-xs',
-  sm: 'h-9 px-3.5 text-xs',
-  md: 'h-11 px-4 text-[13px]',
-  lg: 'h-12 px-5 text-sm',
-  xl: 'h-14 px-6 text-[15px]',
-}
-
-const ICON_SIZE_CLASS: Record<ButtonSize, string> = {
-  xs: 'h-3.5 w-3.5',
-  sm: 'h-3.5 w-3.5',
-  md: 'h-4 w-4',
-  lg: 'h-4 w-4',
-  xl: 'h-5 w-5',
-}
-
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
   variant?: ButtonVariant
   size?: ButtonSize
   /** Stretches the button to the width of its container. */
@@ -53,35 +40,49 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Icon shown before the label. */
   icon?: LucideIcon
   iconClassName?: string
+  /** Square (rounded-rectangle) shape instead of the default pill. */
+  square?: boolean
   children?: ReactNode
 }
 
-/** Pill-shaped text button. */
+/** Material 3 Expressive button: pill that morphs to a squarer shape when pressed. */
 export function Button({
-  variant = 'primary',
-  size = 'lg',
+  variant = 'filled',
+  size = 'sm',
   fullWidth = false,
   icon: Icon,
   iconClassName,
+  square = false,
   className,
   type = 'button',
+  disabled,
   children,
   ...props
 }: ButtonProps) {
+  const { tokens, className: sizeClass, icon } = SIZE[size]
+  const shape = usePressShape({
+    height: tokens.ContainerHeight,
+    rest: square ? tokens.ContainerShapeSquare : tokens.ContainerShapeRound,
+    pressed: tokens.PressedContainerShape,
+    disabled: !!disabled,
+  })
   return (
-    <button
+    <motion.button
       type={type}
+      disabled={disabled}
+      {...shape}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center gap-2 rounded-full transition-transform active:scale-[0.98] disabled:opacity-40',
-        SIZE_CLASS[size],
-        VARIANT_CLASS[variant],
+        'state-layer inline-flex shrink-0 items-center justify-center whitespace-nowrap select-none',
+        'disabled:cursor-not-allowed disabled:opacity-[0.38]',
+        sizeClass,
+        VARIANT[variant],
         fullWidth && 'w-full',
         className,
       )}
       {...props}
     >
-      {Icon && <Icon className={cn(ICON_SIZE_CLASS[size], iconClassName)} />}
+      {Icon && <Icon className={cn(icon, 'shrink-0', iconClassName)} />}
       {children}
-    </button>
+    </motion.button>
   )
 }

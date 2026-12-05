@@ -35,6 +35,7 @@ import {
   type SyncSnapshot,
 } from '@/lib/sync'
 import { useDisplayNameSync } from '@/lib/useDisplayNameSync'
+import { DEFAULT_THEME } from '@/theme/color'
 import { useSyncEngine,type SyncStatus } from '@/lib/useSyncEngine'
 import {
   getCatalogLanguage,
@@ -135,6 +136,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   showEstimatedFinishTime: true,
   largeActiveWorkoutBar: false,
   secondaryMuscleWeight: 0.5,
+  themeSeedColor: DEFAULT_THEME.seed,
+  themePaletteStyle: DEFAULT_THEME.style,
 }
 
 export const INITIAL_PROGRAM_FOLDERS: ProgramFolder[] = []

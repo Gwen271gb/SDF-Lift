@@ -79,9 +79,7 @@ export function VolumeDetailView({
             <IconButton
               icon={HelpCircle}
               label={t('Aide sur le graphique', 'Chart help')}
-              variant="subtle"
               size="sm"
-              className="hover:text-white"
               onClick={() => setShowHelp((v) => !v)}
             />
             <ChartPinButton
@@ -97,10 +95,10 @@ export function VolumeDetailView({
         <button
           type="button"
           onClick={cyclePeriod}
-          className="bento-surface flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-zinc-200 active:scale-95"
+          className="bento-surface flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-body-small font-medium text-on-surface active:scale-95"
         >
           <span>{getStatsPeriodLabel(period)}</span>
-          <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+          <ChevronDown className="h-3.5 w-3.5 text-on-surface-variant" />
         </button>
       </div>
 
@@ -117,13 +115,13 @@ export function VolumeDetailView({
       />
 
       {showHelp && (
-        <BentoBox span={2} className="space-y-1.5 p-3.5 text-xs text-zinc-400">
-          <div className="flex items-center justify-between text-white">
+        <BentoBox span={2} className="space-y-1.5 p-3.5 text-body-small text-on-surface-variant">
+          <div className="flex items-center justify-between text-on-surface">
             <span className="font-semibold">{t('Lecture du graphique', 'Reading the chart')}</span>
             <button
               type="button"
               onClick={() => setShowHelp(false)}
-              className="text-zinc-500 hover:text-white"
+              className="text-outline hover:text-on-surface"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -139,7 +137,7 @@ export function VolumeDetailView({
 
       <BentoBox span={2} className="p-4">
         {series.length === 0 ? (
-          <p className="py-10 text-center text-sm text-zinc-500">
+          <p className="py-10 text-center text-body-medium text-outline">
             {t('Aucune donnée sur cette période.', 'No data in this period.')}
           </p>
         ) : (
@@ -149,24 +147,24 @@ export function VolumeDetailView({
 
       <div className="grid grid-cols-3 gap-2.5">
         <BentoBox className="p-3.5">
-          <p className="text-[11px] text-zinc-500">{t('Volume total', 'Total volume')}</p>
-          <p className="mt-1 text-[16px] font-bold text-white tabular-nums">
+          <p className="text-label-small text-outline">{t('Volume total', 'Total volume')}</p>
+          <p className="mt-1 text-body-large font-bold text-on-surface tabular-nums">
             {formatFrenchNumber(summary.total)}{' '}
-            <span className="text-[11px] font-normal text-zinc-400">kg</span>
+            <span className="text-label-small font-normal text-on-surface-variant">kg</span>
           </p>
         </BentoBox>
         <BentoBox className="p-3.5">
-          <p className="text-[11px] text-zinc-500">{t('Moyenne', 'Average')}</p>
-          <p className="mt-1 text-[16px] font-bold text-white tabular-nums">
+          <p className="text-label-small text-outline">{t('Moyenne', 'Average')}</p>
+          <p className="mt-1 text-body-large font-bold text-on-surface tabular-nums">
             {formatFrenchNumber(summary.avg)}{' '}
-            <span className="text-[11px] font-normal text-zinc-400">kg</span>
+            <span className="text-label-small font-normal text-on-surface-variant">kg</span>
           </p>
         </BentoBox>
         <BentoBox className="p-3.5">
-          <p className="text-[11px] text-zinc-500">{t('Pic', 'Peak')}</p>
-          <p className="mt-1 text-[16px] font-bold text-white tabular-nums">
+          <p className="text-label-small text-outline">{t('Pic', 'Peak')}</p>
+          <p className="mt-1 text-body-large font-bold text-on-surface tabular-nums">
             {formatFrenchNumber(summary.peak)}{' '}
-            <span className="text-[11px] font-normal text-zinc-400">kg</span>
+            <span className="text-label-small font-normal text-on-surface-variant">kg</span>
           </p>
         </BentoBox>
       </div>

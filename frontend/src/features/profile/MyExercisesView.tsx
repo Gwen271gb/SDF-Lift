@@ -46,6 +46,7 @@ import { Button } from '@/components/ui/Button'
 import { MenuItem } from '@/components/ui/MenuItem'
 import { SearchField } from '@/components/ui/SearchField'
 import { Chip } from '@/components/ui/Chip'
+import { themeColor } from '@/theme/cssColor'
 
 interface MyExercisesViewProps {
   onBack: () => void
@@ -353,8 +354,8 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
           className={cn(
             'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors',
             muscleStripOpen
-              ? 'border-white/25 bg-white/15 text-white'
-              : 'border-white/[0.08] bg-[#16161a] text-zinc-400',
+              ? 'border-outline bg-on-surface/15 text-on-surface'
+              : 'border-outline-variant/50 bg-surface-container text-on-surface-variant',
           )}
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
@@ -370,8 +371,8 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
           className={cn(
             'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors',
             filtersOpen || sourceFilter !== 'all' || categoryFilter !== 'all'
-              ? 'border-white/25 bg-white/15 text-white'
-              : 'border-white/[0.08] bg-[#16161a] text-zinc-400',
+              ? 'border-outline bg-on-surface/15 text-on-surface'
+              : 'border-outline-variant/50 bg-surface-container text-on-surface-variant',
           )}
         >
           <SlidersHorizontal className="h-4 w-4" />
@@ -383,18 +384,18 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
             setSortMode((m) => (m === 'most-used' ? 'alpha' : 'most-used'))
           }
           aria-label={t('Trier alphabétique ou par fréquence', 'Sort alphabetically or by frequency')}
-          className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-white/[0.08] bg-[#16161a] px-2.5 text-[11px] font-semibold"
+          className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-outline-variant/50 bg-surface-container px-2.5 text-label-small font-semibold"
         >
           <ArrowDownAZ
             className={cn(
               'h-3.5 w-3.5',
-              sortMode === 'alpha' ? 'text-white' : 'text-zinc-600',
+              sortMode === 'alpha' ? 'text-on-surface' : 'text-outline-variant',
             )}
           />
           <ListOrdered
             className={cn(
               'h-3.5 w-3.5',
-              sortMode === 'most-used' ? 'text-white' : 'text-zinc-600',
+              sortMode === 'most-used' ? 'text-on-surface' : 'text-outline-variant',
             )}
           />
         </button>
@@ -402,7 +403,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
 
       {/* Panneau filtres source / matériel */}
       {filtersOpen && (
-        <BentoBox span={2} className="space-y-2.5 p-3 text-xs">
+        <BentoBox span={2} className="space-y-2.5 p-3 text-body-small">
           <div className="flex flex-wrap gap-1.5">
             {(
               [
@@ -434,8 +435,8 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
               className={cn(
                 'shrink-0 rounded-full border px-2.5 py-1 font-medium',
                 categoryFilter === 'all'
-                  ? 'border-white bg-white text-black'
-                  : 'border-white/[0.08] bg-black/40 text-zinc-400',
+                  ? 'border-primary bg-primary text-on-primary'
+                  : 'border-outline-variant/50 bg-surface-container-lowest/40 text-on-surface-variant',
               )}
             >
               {t('Tout matériel', 'All equipment')}
@@ -448,8 +449,8 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                 className={cn(
                   'shrink-0 rounded-full border px-2.5 py-1 font-medium',
                   categoryFilter === c.value
-                    ? 'border-white bg-white text-black'
-                    : 'border-white/[0.08] bg-black/40 text-zinc-400',
+                    ? 'border-primary bg-primary text-on-primary'
+                    : 'border-outline-variant/50 bg-surface-container-lowest/40 text-on-surface-variant',
                 )}
               >
                 {isEn ? c.labelEn : c.label}
@@ -477,8 +478,8 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                   className={cn(
                     'flex w-[74px] shrink-0 flex-col items-center rounded-2xl border p-1.5 transition-all active:scale-95',
                     active
-                      ? 'border-white/40 bg-white/[0.08]'
-                      : 'border-white/[0.06] bg-black/40 hover:border-white/20',
+                      ? 'border-outline bg-on-surface/[0.08]'
+                      : 'border-outline-variant/50 bg-surface-container-lowest/40 hover:border-outline',
                   )}
                 >
                   <StrengthLogBodySvg
@@ -487,14 +488,14 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                     selectedMuscle={null}
                     onSelectMuscle={() => {}}
                     getMuscleFill={(m) =>
-                      tile.muscles.includes(m) ? '#f06c64' : '#8e95a3'
+                      tile.muscles.includes(m) ? '#f06c64' : themeColor('outline-variant')
                     }
                     className="h-[62px] w-full"
                   />
                   <span
                     className={cn(
                       'mt-1 truncate text-[10px] font-medium',
-                      active ? 'text-white' : 'text-zinc-400',
+                      active ? 'text-on-surface' : 'text-on-surface-variant',
                     )}
                   >
                     {isEn ? tile.labelEn : tile.label}
@@ -510,7 +511,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
       {list.length === 0 ? (
         <BentoBox
           span={2}
-          className="space-y-2 p-6 text-center text-xs text-zinc-500"
+          className="space-y-2 p-6 text-center text-body-small text-outline"
         >
           <p>{t('Aucun exercice ne correspond aux filtres actifs.', 'No exercises match the active filters.')}</p>
           <div className="flex justify-center gap-3 pt-1">
@@ -526,7 +527,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                   setCategoryFilter('all')
                   setSearch('')
                 }}
-                className="font-semibold text-zinc-300"
+                className="font-semibold text-on-surface-variant"
               >
                 {t('Réinitialiser les filtres', 'Reset filters')}
               </button>
@@ -534,14 +535,14 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
             <button
               type="button"
               onClick={() => openCreate()}
-              className="font-semibold text-white"
+              className="font-semibold text-on-surface"
             >
               {t('+ Créer un exercice', '+ Create an exercise')}
             </button>
           </div>
         </BentoBox>
       ) : (
-        <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
           {list.map((ex) => {
             const loggedCount = usageMap.get(ex.id) ?? 0
             return (
@@ -560,25 +561,25 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                     className={cn(
                       'flex h-7 w-7 shrink-0 items-center justify-center rounded-xl',
                       ex.isCustom
-                        ? 'bg-white/15 text-white'
-                        : 'bg-white/[0.06] text-zinc-400',
+                        ? 'bg-on-surface/15 text-on-surface'
+                        : 'bg-on-surface/[0.06] text-on-surface-variant',
                     )}
                   >
                     <Dumbbell className="h-3.5 w-3.5" />
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <p className="truncate text-[14px] font-semibold text-white">
+                      <p className="truncate text-body-medium font-semibold text-on-surface">
                         {ex.name}
                       </p>
                       {ex.isCustom && (
-                        <span className="shrink-0 rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[9px] font-medium text-zinc-300">
+                        <span className="shrink-0 rounded-full bg-on-surface/[0.08] px-1.5 py-0.5 text-[9px] font-medium text-on-surface-variant">
                           {t('Perso', 'Custom')}
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 truncate text-[11px] text-zinc-500 tabular-nums">
-                      <span className="font-semibold text-zinc-300">
+                    <p className="mt-0.5 truncate text-label-small text-outline tabular-nums">
+                      <span className="font-semibold text-on-surface-variant">
                         {loggedCount}
                       </span>{' '}
                       {t(
@@ -595,7 +596,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
 
                 <div className="flex shrink-0 items-center gap-0.5">
                   <IconButton
-                    variant="plain"
+                    variant="standard"
                     size="sm"
                     icon={HelpCircle}
                     label={t(`Infos ${ex.name}`, `Info ${ex.name}`)}
@@ -604,7 +605,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                     }
                   />
                   <IconButton
-                    variant="plain"
+                    variant="standard"
                     size="sm"
                     icon={MoreVertical}
                     label={t(`Options ${ex.name}`, `Options for ${ex.name}`)}
@@ -621,15 +622,15 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
       {menuExercise && (
         <div
           onClick={() => setMenuExercise(null)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-surface-container-lowest/75 p-4 backdrop-blur-xs"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bento-surface w-full max-w-md divide-y divide-white/[0.06] overflow-hidden rounded-[24px]"
+            className="bento-surface w-full max-w-md divide-y divide-outline-variant/50 overflow-hidden rounded-[24px]"
           >
             <div className="px-4 py-3">
-              <p className="text-sm font-bold text-white">{menuExercise.name}</p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-body-medium font-bold text-on-surface">{menuExercise.name}</p>
+              <p className="text-body-small text-outline">
                 {menuExercise.primaryMuscles
                   .map((m) => getMuscleLabel(m, lang))
                   .join(', ')}
@@ -703,17 +704,17 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
           description={t('Définir nom, catégorie et muscles sollicités', 'Set name, category and muscles worked')}
         />
 
-        <div className="no-scrollbar flex-1 space-y-4 overflow-y-auto pb-4 text-xs">
+        <div className="no-scrollbar flex-1 space-y-4 overflow-y-auto pb-4 text-body-small">
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('Nom (ex: Belt Squat, Pendulum Squat…)', 'Name (e.g. Belt Squat, Pendulum Squat…)')}
-            className="w-full rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-3 text-sm font-semibold text-white outline-none"
+            className="w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3.5 py-3 text-body-medium font-semibold text-on-surface outline-none"
           />
 
           <div className="space-y-1.5">
-            <p className="font-semibold text-zinc-400">{t('Équipement', 'Equipment')}</p>
+            <p className="font-semibold text-on-surface-variant">{t('Équipement', 'Equipment')}</p>
             <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
               {CATEGORIES.map((c) => (
                 <Chip
@@ -728,7 +729,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
           </div>
 
           <div className="space-y-1.5">
-            <p className="font-semibold text-zinc-400">{t('Mouvement', 'Movement')}</p>
+            <p className="font-semibold text-on-surface-variant">{t('Mouvement', 'Movement')}</p>
             <div className="grid grid-cols-4 gap-1.5">
               {PATTERNS.map((p) => (
                 <button
@@ -738,8 +739,8 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                   className={cn(
                     'rounded-full border py-1.5 font-medium',
                     pattern === p.value
-                      ? 'border-white bg-white text-black'
-                      : 'border-white/[0.08] bg-black/40 text-zinc-300',
+                      ? 'border-primary bg-primary text-on-primary'
+                      : 'border-outline-variant/50 bg-surface-container-lowest/40 text-on-surface-variant',
                   )}
                 >
                   {isEn ? p.labelEn : p.label}
@@ -765,7 +766,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
               ]}
             />
 
-            <div className="grid grid-cols-2 items-center gap-2 rounded-[20px] border border-white/[0.05] bg-[#1c1c20] px-3 py-3">
+            <div className="grid grid-cols-2 items-center gap-2 rounded-[20px] border border-outline-variant/50 bg-surface-container-high px-3 py-3">
               <StrengthLogBodySvg
                 side="front"
                 getMuscleFill={(m) =>
@@ -773,7 +774,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                     ? '#df423a'
                     : secondaryMuscles.includes(m)
                       ? '#f2b8b5'
-                      : '#9ca2ae'
+                      : themeColor('outline-variant')
                 }
                 selectedMuscle={null}
                 onSelectMuscle={toggleMuscle}
@@ -786,7 +787,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                     ? '#df423a'
                     : secondaryMuscles.includes(m)
                       ? '#f2b8b5'
-                      : '#9ca2ae'
+                      : themeColor('outline-variant')
                 }
                 selectedMuscle={null}
                 onSelectMuscle={toggleMuscle}
@@ -804,12 +805,12 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                     type="button"
                     onClick={() => toggleMuscle(m)}
                     className={cn(
-                      'rounded-full border px-2.5 py-1 text-[11px] font-medium',
+                      'rounded-full border px-2.5 py-1 text-label-small font-medium',
                       isPrimary
-                        ? 'border-[#df423a] bg-[#df423a]/25 text-[#fca5a5]'
+                        ? 'border-error bg-error/25 text-error'
                         : isSecondary
-                          ? 'border-[#f2b8b5]/50 bg-[#f2b8b5]/15 text-zinc-200'
-                          : 'border-white/[0.08] bg-black/40 text-zinc-400',
+                          ? 'border-error/50 bg-error/15 text-on-surface'
+                          : 'border-outline-variant/50 bg-surface-container-lowest/40 text-on-surface-variant',
                     )}
                   >
                     {getMuscleLabel(m, lang)}
@@ -822,7 +823,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
 
         <div className="pt-2 pb-4">
           <Button
-            size="lg"
+            size="md"
             fullWidth
             onClick={handleSave}
           >

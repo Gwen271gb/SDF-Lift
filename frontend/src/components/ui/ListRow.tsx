@@ -31,24 +31,24 @@ export function ListRow({
     <button
       type={type}
       className={cn(
-        'flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]',
+        'state-layer flex min-h-14 w-full items-center justify-between gap-4 px-4 py-2 text-left',
         className,
       )}
       {...props}
     >
-      <div className="flex min-w-0 items-center gap-3">
-        {Icon && <Icon className="h-[18px] w-[18px] shrink-0 text-zinc-300" />}
+      <div className="flex min-w-0 items-center gap-4">
+        {Icon && <Icon className="h-5 w-5 shrink-0 text-on-surface-variant" />}
         <div className="min-w-0">
-          <p className="text-[14px] font-medium text-white">{label}</p>
-          {description && <p className="text-[11px] text-zinc-500">{description}</p>}
+          <p className="text-body-large text-on-surface">{label}</p>
+          {description && <p className="text-body-medium text-on-surface-variant">{description}</p>}
         </div>
       </div>
       {trailing ?? (
         <div className="flex shrink-0 items-center gap-1.5">
           {value !== undefined && value !== null && value !== '' && (
-            <span className="text-xs text-zinc-500 tabular-nums">{value}</span>
+            <span className="text-label-large text-on-surface-variant tabular-nums">{value}</span>
           )}
-          {chevron && <ChevronRight className="h-4 w-4 text-zinc-600" />}
+          {chevron && <ChevronRight className="h-5 w-5 text-on-surface-variant" />}
         </div>
       )}
     </button>

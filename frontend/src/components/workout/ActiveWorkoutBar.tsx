@@ -76,7 +76,7 @@ export function ActiveWorkoutBar({
             <span
               data-timer-progress="true"
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 bg-white/[0.1] transition-[width] duration-700 ease-linear"
+              className="pointer-events-none absolute inset-y-0 left-0 bg-on-surface/[0.1] transition-[width] duration-700 ease-linear"
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           )}
@@ -90,8 +90,8 @@ export function ActiveWorkoutBar({
             onClick={() => setKeypadOpen(true)}
             aria-label={t('Régler le chronomètre de repos', 'Set rest timer')}
             className={cn(
-              'relative z-10 flex-1 text-center font-bold tracking-tight text-white tabular-nums',
-              isLarge ? 'text-[34px] leading-none font-extrabold' : 'text-[21px]',
+              'relative z-10 flex-1 text-center font-bold tracking-tight text-on-surface tabular-nums',
+              isLarge ? 'text-display-small leading-none font-extrabold' : 'text-title-large',
             )}
           >
             {formattedRest}
@@ -105,17 +105,17 @@ export function ActiveWorkoutBar({
                 : t('Lancer le repos', 'Start rest timer')
             }
             className={cn(
-              'relative z-10 flex shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-white active:scale-90',
+              'relative z-10 flex shrink-0 items-center justify-center rounded-full bg-on-surface/[0.08] text-on-surface active:scale-90',
               isLarge ? 'h-10 w-10' : 'h-8 w-8',
             )}
           >
             {restTimer.running ? (
               <Pause
-                className={cn('fill-white', isLarge ? 'h-4 w-4' : 'h-3.5 w-3.5')}
+                className={cn('fill-on-surface', isLarge ? 'h-4 w-4' : 'h-3.5 w-3.5')}
               />
             ) : (
               <Play
-                className={cn('fill-white', isLarge ? 'h-4 w-4' : 'h-3.5 w-3.5')}
+                className={cn('fill-on-surface', isLarge ? 'h-4 w-4' : 'h-3.5 w-3.5')}
               />
             )}
           </button>
@@ -133,7 +133,7 @@ export function ActiveWorkoutBar({
             <span
               data-timer-progress="true"
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 bg-white/[0.1] transition-[width] duration-700 ease-linear"
+              className="pointer-events-none absolute inset-y-0 left-0 bg-on-surface/[0.1] transition-[width] duration-700 ease-linear"
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           )}
@@ -155,16 +155,16 @@ export function ActiveWorkoutBar({
             <div className="min-w-0">
               <p
                 className={cn(
-                  'truncate font-semibold text-white',
+                  'truncate font-semibold text-on-surface',
                   isLarge
-                    ? 'text-[15px] leading-tight'
-                    : 'text-[13px] font-medium',
+                    ? 'text-body-large leading-tight'
+                    : 'text-body-medium font-medium',
                 )}
               >
                 {activeSession.title}
               </p>
               {isLarge && (
-                <p className="text-[11px] text-zinc-400 tabular-nums">
+                <p className="text-label-small text-on-surface-variant tabular-nums">
                   {isEditing
                     ? t('Modification en cours', 'Editing workout')
                     : `${t('Séance en cours', 'Active workout')} · ${elapsedLabel}`}
@@ -174,7 +174,7 @@ export function ActiveWorkoutBar({
           </button>
 
           {isEditing ? (
-            <span className="relative z-10 ml-2 shrink-0 rounded-full bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
+            <span className="relative z-10 ml-2 shrink-0 rounded-full bg-warning/15 px-2.5 py-1 text-label-small font-semibold text-warning">
               {t('Modif.', 'Edit')}
             </span>
           ) : timerEnabled ? (
@@ -183,8 +183,8 @@ export function ActiveWorkoutBar({
               onClick={() => setKeypadOpen(true)}
               aria-label={t('Régler le chronomètre de repos', 'Set rest timer')}
               className={cn(
-                'relative z-10 ml-2 shrink-0 tracking-tight text-white tabular-nums',
-                isLarge ? 'text-[26px] font-extrabold' : 'text-[18px] font-bold',
+                'relative z-10 ml-2 shrink-0 tracking-tight text-on-surface tabular-nums',
+                isLarge ? 'text-headline-medium font-extrabold' : 'text-title-medium font-bold',
               )}
             >
               {formattedRest}
@@ -192,8 +192,8 @@ export function ActiveWorkoutBar({
           ) : (
             <span
               className={cn(
-                'relative z-10 ml-2 shrink-0 text-zinc-400 tabular-nums',
-                isLarge ? 'text-sm font-semibold' : 'text-xs font-medium',
+                'relative z-10 ml-2 shrink-0 text-on-surface-variant tabular-nums',
+                isLarge ? 'text-body-medium font-semibold' : 'text-body-small font-medium',
               )}
             >
               {elapsedLabel}

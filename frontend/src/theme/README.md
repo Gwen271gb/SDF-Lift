@@ -1,0 +1,43 @@
+# Thème Material 3 Expressive
+
+Tout le style de l'app passe par ce dossier : aucune couleur, taille de texte ou
+arrondi ne doit être écrit en dur dans les écrans.
+
+## Ce qu'on utilise dans les composants
+
+| Besoin | Classes Tailwind | Exemple |
+|---|---|---|
+| Couleurs | rôles M3 | `bg-surface-container text-on-surface`, `bg-primary text-on-primary`, `text-error` |
+| Texte | échelle typographique M3 | `text-title-medium`, `text-body-small`, `text-headline-small-emphasized` |
+| Arrondis | échelle de formes M3 | `rounded-m3-small` (8px), `rounded-m3-large` (16px), `rounded-m3-extra-large` (28px) |
+| Durées / courbes | mouvement M3 | `duration-m3-short-4 ease-m3-emphasized` |
+| Retour au toucher | calque d'état | `state-layer` |
+
+Couleurs « métier » qui restent fixes : catégories des séances et séries des graphiques
+(ce sont des données, pas de l'interface).
+
+Pour les valeurs en JS (graphiques, canvas, styles inline) : `themeColor('on-surface', 0.12)`
+et `resolveThemeColor()` dans `cssColor.ts`. Pour les animations : `springs.fastSpatial`,
+`springs.defaultEffects`… dans `motion.ts`.
+
+## Fichiers
+
+- `color.ts` : génère toute la palette sombre depuis une couleur de départ
+  (`@material/material-color-utilities`, spec 2025 = Expressive) + couleurs
+  personnalisées `success` / `warning` harmonisées. Réglable dans Paramètres → Thème.
+- `motion.ts` : ressorts Expressive / Standard officiels convertis pour `motion`.
+- `shape.ts` : échelle d'arrondis.
+- `m3/theme.css` : branche tout ça sur Tailwind (`@theme`) + utilitaire `state-layer`.
+- `m3/tokens.generated.*` : **générés**, ne pas modifier à la main.
+
+## Régénérer les tokens
+
+Les tokens viennent du code source officiel de Jetpack Compose Material 3
+(AndroidX, licence Apache 2.0). Avec un clone (même partiel) d'AndroidX :
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/androidx/androidx.git
+cd androidx && git sparse-checkout set compose/material3/material3/src/commonMain
+cd <frontend>
+npm run tokens:m3 -- <chemin/vers/androidx>
+```

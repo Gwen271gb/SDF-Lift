@@ -191,12 +191,10 @@ export function ProfileView({
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between pt-1">
-        <h1 className="text-[26px] font-bold tracking-tight text-white">
+        <h1 className="text-headline-medium font-bold tracking-tight text-on-surface">
           {t('Mon profil', 'My Profile')}
         </h1>
         <IconButton
-          variant="surface"
-          size="md"
           icon={Settings}
           label={t('Paramètres globaux', 'Global settings')}
           onClick={() => setSubView('settings')}
@@ -206,10 +204,10 @@ export function ProfileView({
       {dataMode === 'demo' && (
         <BentoBox span={2} className="flex items-center justify-between gap-3 p-4">
           <div className="min-w-0">
-            <p className="text-[14px] font-semibold text-white">
+            <p className="text-body-medium font-semibold text-on-surface">
               {t('Tu explores la démo', 'You are exploring the demo')}
             </p>
-            <p className="text-xs text-zinc-500">
+            <p className="text-body-small text-outline">
               {t(
                 'Prêt ? Démarre ton vrai compte (vierge ou import StrengthLog).',
                 'Ready? Start your real account (blank or StrengthLog import).',
@@ -234,7 +232,7 @@ export function ProfileView({
 
       <BentoBox span={2} className="space-y-3 p-4">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.08] text-base font-bold text-white">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-on-surface/[0.08] text-body-large font-bold text-on-surface">
             {initial}
           </div>
           <div className="min-w-0 flex-1">
@@ -244,9 +242,9 @@ export function ProfileView({
               onChange={(e) => updateSettings({ displayName: e.target.value.slice(0, 24) })}
               placeholder={t('Ton prénom', 'Your name')}
               aria-label={t('Prénom', 'Name')}
-              className="w-full bg-transparent text-[16px] font-bold text-white outline-none placeholder:text-zinc-600"
+              className="w-full bg-transparent text-body-large font-bold text-on-surface outline-none placeholder:text-outline-variant"
             />
-            <p className="text-xs text-zinc-500">
+            <p className="text-body-small text-outline">
               {logs.length}{' '}
               {t('séances enregistrées', 'logged workouts')}
             </p>
@@ -256,15 +254,15 @@ export function ProfileView({
         <button
           type="button"
           onClick={() => setBodyweightOpen(true)}
-          className="flex w-full items-center justify-between border-t border-white/[0.06] pt-3 text-left active:opacity-70"
+          className="flex w-full items-center justify-between border-t border-outline-variant/50 pt-3 text-left active:opacity-70"
         >
-          <span className="flex items-center gap-2 text-xs text-zinc-400">
+          <span className="flex items-center gap-2 text-body-small text-on-surface-variant">
             <Scale className="h-4 w-4" />
             {t('Poids de corps', 'Bodyweight')}
           </span>
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-white">
+          <span className="flex items-center gap-1.5 text-body-small font-semibold text-on-surface">
             <span className="tabular-nums">{bodyweightKg} kg</span>
-            <ChevronRight className="h-4 w-4 text-zinc-600" />
+            <ChevronRight className="h-4 w-4 text-outline-variant" />
           </span>
         </button>
       </BentoBox>
@@ -273,25 +271,25 @@ export function ProfileView({
 
       <BentoBox span={2} className="space-y-3 p-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-zinc-300">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-on-surface/[0.06] text-on-surface-variant">
             {authUsername ? <Cloud className="h-4 w-4" /> : <CloudOff className="h-4 w-4" />}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-semibold text-white">
+            <p className="text-body-medium font-semibold text-on-surface">
               {t('Compte & synchro', 'Account & sync')}
             </p>
             {authUsername ? (
               <p
-                className="flex items-center gap-1.5 truncate text-xs text-zinc-500"
+                className="flex items-center gap-1.5 truncate text-body-small text-outline"
                 data-testid="sync-status"
               >
                 <span
                   className={cn(
                     'h-1.5 w-1.5 shrink-0 rounded-full',
-                    syncStatus === 'idle' && 'bg-emerald-400',
+                    syncStatus === 'idle' && 'bg-success',
                     syncStatus === 'syncing' && 'animate-pulse bg-sky-400',
-                    syncStatus === 'offline' && 'bg-amber-400',
-                    (syncStatus === 'error' || syncStatus === 'off') && 'bg-red-400',
+                    syncStatus === 'offline' && 'bg-warning',
+                    (syncStatus === 'error' || syncStatus === 'off') && 'bg-error',
                   )}
                 />
                 <span className="truncate">
@@ -310,7 +308,7 @@ export function ProfileView({
                 </span>
               </p>
             ) : (
-              <p className="text-xs text-zinc-500">
+              <p className="text-body-small text-outline">
                 {t(
                   'Sauvegarde et retrouve tes séances sur tous tes appareils.',
                   'Back up your workouts and access them on all your devices.',
@@ -322,7 +320,7 @@ export function ProfileView({
         {authUsername ? (
           <div className="grid grid-cols-2 gap-2">
             <Button
-              size="md"
+              size="sm"
               className="flex"
               onClick={() => syncNow()}
               disabled={syncStatus === 'syncing' || dataMode !== 'real'}
@@ -354,10 +352,10 @@ export function ProfileView({
                 })
               }}
               className={cn(
-                'flex h-11 items-center justify-center gap-2 rounded-full border text-[13px] font-medium transition-colors',
+                'flex h-11 items-center justify-center gap-2 rounded-full border text-body-medium font-medium transition-colors',
                 confirmLogout
-                  ? 'border-red-400/50 bg-red-500/15 text-red-300'
-                  : 'border-white/[0.1] text-zinc-300',
+                  ? 'border-error/50 bg-error/15 text-error'
+                  : 'border-outline-variant text-on-surface-variant',
               )}
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -366,7 +364,7 @@ export function ProfileView({
           </div>
         ) : (
           <Button
-            size="md"
+            size="sm"
             fullWidth
             onClick={() => setAuthOpen(true)}
           >
@@ -386,7 +384,7 @@ export function ProfileView({
         <BentoBox
           key={idx}
           span={2}
-          className="divide-y divide-white/[0.06] p-0"
+          className="divide-y divide-outline-variant/50 p-0"
         >
           {group.map((item) => (
             <ListRow
@@ -417,10 +415,10 @@ export function ProfileView({
               toast.success(t('Données de démo chargées', 'Demo data loaded'))
             }}
             className={cn(
-              'flex items-center justify-center gap-2 rounded-2xl border py-3 text-xs font-medium transition-colors',
+              'flex items-center justify-center gap-2 rounded-2xl border py-3 text-body-small font-medium transition-colors',
               pendingAction === 'demo'
-                ? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
-                : 'border-white/[0.06] bg-black/40 text-zinc-500',
+                ? 'border-warning/40 bg-warning/10 text-warning'
+                : 'border-outline-variant/50 bg-surface-container-lowest/40 text-outline',
             )}
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -439,10 +437,10 @@ export function ProfileView({
               eraseAllData()
             }}
             className={cn(
-              'flex items-center justify-center gap-2 rounded-2xl border py-3 text-xs font-medium transition-colors',
+              'flex items-center justify-center gap-2 rounded-2xl border py-3 text-body-small font-medium transition-colors',
               pendingAction === 'erase'
-                ? 'border-red-400/50 bg-red-500/15 text-red-300'
-                : 'border-white/[0.06] bg-black/40 text-zinc-500',
+                ? 'border-error/50 bg-error/15 text-error'
+                : 'border-outline-variant/50 bg-surface-container-lowest/40 text-outline',
             )}
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -452,7 +450,7 @@ export function ProfileView({
           </button>
         </div>
         {pendingAction && (
-          <p className="px-1 text-center text-[11px] text-zinc-500">
+          <p className="px-1 text-center text-label-small text-outline">
             {pendingAction === 'erase'
               ? t(
                   'Séances, modèles et réglages seront supprimés. Exporte d’abord tes données si besoin (Paramètres).',

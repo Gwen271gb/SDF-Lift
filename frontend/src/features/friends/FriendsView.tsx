@@ -40,7 +40,7 @@ function bestSet(sets: FeedWorkout['exercises'][number]['sets']) {
 
 function Avatar({ name }: { name: string }) {
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.08] text-sm font-bold text-white">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-on-surface/[0.08] text-body-medium font-bold text-on-surface">
       {(name.charAt(0) || '?').toUpperCase()}
     </div>
   )
@@ -72,26 +72,26 @@ function FeedCard({ w }: { w: FeedWorkout }) {
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate text-[12px] font-medium text-zinc-400">{nameOf(w)}</p>
-              <p className="truncate text-[15px] font-bold text-white">{w.title}</p>
-              <p className="text-[11px] text-zinc-500">
+              <p className="truncate text-body-small font-medium text-on-surface-variant">{nameOf(w)}</p>
+              <p className="truncate text-body-large font-bold text-on-surface">{w.title}</p>
+              <p className="text-label-small text-outline">
                 {dateLabel} · {w.durationMinutes} min
               </p>
             </div>
             <ChevronDown
-              className={cn('mt-1 h-4 w-4 shrink-0 text-zinc-600 transition-transform', open && 'rotate-180')}
+              className={cn('mt-1 h-4 w-4 shrink-0 text-outline-variant transition-transform', open && 'rotate-180')}
             />
           </div>
           <ul className="space-y-1">
             {exercises.map((ex, i) => {
               const best = bestSet(ex.sets)
               return (
-                <li key={`${ex.exerciseId}-${i}`} className="flex items-baseline justify-between gap-3 text-[12px]">
-                  <span className="truncate text-zinc-300">
+                <li key={`${ex.exerciseId}-${i}`} className="flex items-baseline justify-between gap-3 text-body-small">
+                  <span className="truncate text-on-surface-variant">
                     {getExerciseById(ex.exerciseId)?.name ?? ex.exerciseId}
                   </span>
                   {best && (
-                    <span className="shrink-0 tabular-nums text-zinc-500">
+                    <span className="shrink-0 tabular-nums text-outline">
                       {formatFrenchNumber(best.weightKg)} kg × {best.reps}
                     </span>
                   )}
@@ -100,7 +100,7 @@ function FeedCard({ w }: { w: FeedWorkout }) {
             })}
           </ul>
           {!open && w.exercises.length > 3 && (
-            <p className="text-[11px] text-zinc-600">
+            <p className="text-label-small text-outline-variant">
               +{w.exercises.length - 3} {t('autres exercices', 'more exercises')}
             </p>
           )}
@@ -114,7 +114,7 @@ function Skeleton() {
   return (
     <div className="space-y-3" aria-busy="true" data-testid="friends-skeleton">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-24 animate-pulse rounded-[28px] bg-white/[0.04]" />
+        <div key={i} className="h-24 animate-pulse rounded-[28px] bg-on-surface/[0.04]" />
       ))}
     </div>
   )
@@ -191,11 +191,11 @@ export function FriendsView({ onBack }: FriendsViewProps) {
 
       {!canUse ? (
         <BentoBox span={2} className="space-y-3 p-5 text-center">
-          <UsersRound className="mx-auto h-8 w-8 text-zinc-500" />
-          <p className="text-[15px] font-semibold text-white">
+          <UsersRound className="mx-auto h-8 w-8 text-outline" />
+          <p className="text-body-large font-semibold text-on-surface">
             {t('Un compte est nécessaire', 'An account is required')}
           </p>
-          <p className="text-[13px] leading-relaxed text-zinc-500">
+          <p className="text-body-medium leading-relaxed text-outline">
             {dataMode === 'demo'
               ? t(
                   'Les amis ne sont pas disponibles en mode démo. Connecte-toi avec ton compte pour voir les séances de tes amis.',
@@ -207,7 +207,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
                 )}
           </p>
           <Button
-            size="md"
+            size="sm"
             fullWidth
             onClick={() => setAuthOpen(true)}
           >
@@ -219,16 +219,15 @@ export function FriendsView({ onBack }: FriendsViewProps) {
         <Skeleton />
       ) : failed && !loaded ? (
         <BentoBox span={2} className="space-y-3 p-5 text-center">
-          <WifiOff className="mx-auto h-7 w-7 text-zinc-500" />
-          <p className="text-[13px] text-zinc-400">
+          <WifiOff className="mx-auto h-7 w-7 text-outline" />
+          <p className="text-body-medium text-on-surface-variant">
             {t(
               'Impossible de charger tes amis (hors ligne ?).',
               'Could not load your friends (offline?).',
             )}
           </p>
           <Button
-            size="md"
-            className="px-5"
+            size="sm"
             onClick={() => void load()}
           >
             {t('Réessayer', 'Retry')}
@@ -241,13 +240,13 @@ export function FriendsView({ onBack }: FriendsViewProps) {
               <SectionTitle variant="overline">
                 {t('Mes amis', 'My friends')}
               </SectionTitle>
-              <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+              <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
                 {friends.map((f) => (
                   <div key={f.username} className="flex items-center gap-3 px-4 py-3" data-testid="friend-row">
                     <Avatar name={nameOf(f)} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] font-semibold text-white">{nameOf(f)}</p>
-                      <p className="text-xs text-zinc-500">
+                      <p className="truncate text-body-medium font-semibold text-on-surface">{nameOf(f)}</p>
+                      <p className="text-body-small text-outline">
                         {f.workouts_last_30d} {t('séances / 30 j', 'workouts / 30 d')}
                         {f.last_workout_at && (
                           <> · {formatAgo(new Date(f.last_workout_at).getTime(), now, lang)}</>
@@ -266,7 +265,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
             </SectionTitle>
             {feed.length === 0 ? (
               <BentoBox span={2} className="p-5 text-center">
-                <p className="text-[13px] text-zinc-500">
+                <p className="text-body-medium text-outline">
                   {t('Aucune séance partagée pour l’instant', 'No shared workouts yet')}
                 </p>
               </BentoBox>
@@ -276,14 +275,14 @@ export function FriendsView({ onBack }: FriendsViewProps) {
                   <FeedCard key={`${w.username}:${w.id}`} w={w} />
                 ))}
                 {failed && (
-                  <p className="px-1 text-center text-[12px] text-amber-300">
+                  <p className="px-1 text-center text-body-small text-warning">
                     {t('Connexion perdue, réessaie.', 'Connection lost, try again.')}
                   </p>
                 )}
                 {hasMore && (
                   <Button
-                    variant="outline"
-                    size="md"
+                    variant="outlined"
+                    size="sm"
                     fullWidth
                     onClick={() => void loadMore()}
                     disabled={loadingMore}

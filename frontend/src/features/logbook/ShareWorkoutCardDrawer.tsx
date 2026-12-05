@@ -14,6 +14,7 @@ import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout } from '@/types/workout'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
+import { resolveThemeColor } from '@/theme/cssColor'
 
 interface ShareWorkoutCardDrawerProps {
   open: boolean
@@ -55,12 +56,12 @@ export function ShareWorkoutCardDrawer({
     canvas.height = H
 
     // Fond AMOLED + Halo subtil couleur séance
-    ctx.fillStyle = '#000000'
+    ctx.fillStyle = resolveThemeColor('surface-container-lowest')
     ctx.fillRect(0, 0, W, H)
 
     const glow = ctx.createRadialGradient(140, 140, 20, 140, 140, 420)
     glow.addColorStop(0, `${colorMeta.hex}33`)
-    glow.addColorStop(1, 'rgba(0,0,0,0)')
+    glow.addColorStop(1, resolveThemeColor('surface-container-lowest', 0.0))
     ctx.fillStyle = glow
     ctx.fillRect(0, 0, W, H)
 
@@ -68,11 +69,11 @@ export function ShareWorkoutCardDrawer({
     const pad = 42
     const cardW = W - pad * 2
     const cardH = H - pad * 2
-    ctx.fillStyle = '#141418'
+    ctx.fillStyle = resolveThemeColor('surface-container')
     ctx.beginPath()
     ctx.roundRect(pad, pad, cardW, cardH, 38)
     ctx.fill()
-    ctx.strokeStyle = 'rgba(255,255,255,0.1)'
+    ctx.strokeStyle = resolveThemeColor('on-surface', 0.1)
     ctx.lineWidth = 2
     ctx.stroke()
 
@@ -83,12 +84,12 @@ export function ShareWorkoutCardDrawer({
     ctx.fill()
 
     // Marque SDF Lift
-    ctx.fillStyle = '#71717a'
+    ctx.fillStyle = resolveThemeColor('outline')
     ctx.font = '600 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif'
     ctx.fillText(isEn ? 'SDF LIFT · WORKOUT SUMMARY' : 'SDF LIFT · RÉSUMÉ DE SÉANCE', pad + 38, pad + 68)
 
     // Titre séance
-    ctx.fillStyle = '#ffffff'
+    ctx.fillStyle = resolveThemeColor('on-surface')
     ctx.font = '700 42px -apple-system, BlinkMacSystemFont, Inter, sans-serif'
     ctx.fillText(workout.title.slice(0, 28), pad + 38, pad + 124)
 
@@ -99,7 +100,7 @@ export function ShareWorkoutCardDrawer({
       month: 'long',
       year: 'numeric',
     })
-    ctx.fillStyle = '#a1a1aa'
+    ctx.fillStyle = resolveThemeColor('on-surface-variant')
     ctx.font = '500 24px -apple-system, BlinkMacSystemFont, Inter, sans-serif'
     ctx.fillText(
       `${dateStr.charAt(0).toUpperCase() + dateStr.slice(1)} · ${formatDurationMinutes(totals.durationMinutes)}`,
@@ -130,23 +131,23 @@ export function ShareWorkoutCardDrawer({
       const x = pad + 38 + col * (boxW + 20)
       const y = gridTop + row * (boxH + 18)
 
-      ctx.fillStyle = 'rgba(0,0,0,0.45)'
+      ctx.fillStyle = resolveThemeColor('surface-container-lowest', 0.45)
       ctx.beginPath()
       ctx.roundRect(x, y, boxW, boxH, 22)
       ctx.fill()
 
-      ctx.fillStyle = '#71717a'
+      ctx.fillStyle = resolveThemeColor('outline')
       ctx.font = '600 18px -apple-system, BlinkMacSystemFont, Inter, sans-serif'
       ctx.fillText(k.label, x + 24, y + 40)
 
-      ctx.fillStyle = '#ffffff'
+      ctx.fillStyle = resolveThemeColor('on-surface')
       ctx.font = '700 34px -apple-system, BlinkMacSystemFont, Inter, sans-serif'
       ctx.fillText(k.val, x + 24, y + 86)
     })
 
     // Muscles sollicités
     let cursorY = gridTop + 3 * (boxH + 18) + 38
-    ctx.fillStyle = '#a1a1aa'
+    ctx.fillStyle = resolveThemeColor('on-surface-variant')
     ctx.font = '600 20px -apple-system, BlinkMacSystemFont, Inter, sans-serif'
     ctx.fillText(isEn ? 'MUSCLES WORKED' : 'MUSCLES SOLLICITÉS', pad + 38, cursorY)
     cursorY += 26
@@ -160,11 +161,11 @@ export function ShareWorkoutCardDrawer({
         pillX = pad + 38
         cursorY += 46
       }
-      ctx.fillStyle = 'rgba(255,255,255,0.08)'
+      ctx.fillStyle = resolveThemeColor('on-surface', 0.08)
       ctx.beginPath()
       ctx.roundRect(pillX, cursorY, w, 36, 18)
       ctx.fill()
-      ctx.fillStyle = '#f4f4f5'
+      ctx.fillStyle = resolveThemeColor('on-surface')
       ctx.fillText(txt, pillX + 16, cursorY + 25)
       pillX += w + 12
     })
@@ -178,7 +179,7 @@ export function ShareWorkoutCardDrawer({
       cursorY += 32
 
       highlights.slice(0, 3).forEach((pr) => {
-        ctx.fillStyle = '#ffffff'
+        ctx.fillStyle = resolveThemeColor('on-surface')
         ctx.font = '600 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif'
         ctx.fillText(
           `• ${pr.exerciseName} — ${pr.valueLabel}`,
@@ -247,15 +248,15 @@ export function ShareWorkoutCardDrawer({
           <img
             src={previewUrl}
             alt={t('Aperçu carte de séance', 'Workout card preview')}
-            className="mx-auto w-full max-w-[300px] rounded-[24px] border border-white/10 shadow-2xl"
+            className="mx-auto w-full max-w-[300px] rounded-[24px] border border-outline-variant shadow-2xl"
           />
         )}
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 pt-2 pb-4">
         <Button
-          variant="secondary"
-          size="lg"
+          variant="tonal"
+          size="md"
           className="flex"
           onClick={handleDownload}
         >
@@ -263,7 +264,7 @@ export function ShareWorkoutCardDrawer({
           PNG
         </Button>
         <Button
-          size="lg"
+          size="md"
           className="flex"
           onClick={handleNativeShare}
         >

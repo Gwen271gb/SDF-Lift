@@ -231,10 +231,8 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
       <div className="flex items-center gap-1">
         {dragHandle}
         <IconButton
-          variant="subtle"
-          size="xs"
+          size="sm"
           icon={X}
-          className="hover:text-white"
           label={t(`Retirer ${item.title}`, `Remove ${item.title}`)}
           onClick={() => togglePinGraph(item)}
         />
@@ -245,7 +243,7 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
       return (
         <div key={item.id} className="space-y-2">
           <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-medium text-zinc-400">{item.title}</span>
+            <span className="text-body-small font-medium text-on-surface-variant">{item.title}</span>
             {controls}
           </div>
           <VolumeTrendPreviewCard period={period} />
@@ -257,7 +255,7 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
       return (
         <div key={item.id} className="space-y-2">
           <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-medium text-zinc-400">{item.title}</span>
+            <span className="text-body-small font-medium text-on-surface-variant">{item.title}</span>
             {controls}
           </div>
           <MostTrainedMusclesPreviewCard logs={scopedLogs} period={period} />
@@ -269,7 +267,7 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
       return (
         <div key={item.id} className="space-y-2">
           <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-medium text-zinc-400">{item.title}</span>
+            <span className="text-body-small font-medium text-on-surface-variant">{item.title}</span>
             {controls}
           </div>
           <MostTrainedExercisesPreviewCard logs={scopedLogs} />
@@ -281,7 +279,7 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
       return (
         <div key={item.id} className="space-y-2">
           <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-medium text-zinc-400">{item.title}</span>
+            <span className="text-body-small font-medium text-on-surface-variant">{item.title}</span>
             {controls}
           </div>
           <MuscleHeatmapCard initialScope="week" showPin={false} />
@@ -293,7 +291,7 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
       return (
         <div key={item.id} className="space-y-2">
           <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-medium text-zinc-400">{item.title}</span>
+            <span className="text-body-small font-medium text-on-surface-variant">{item.title}</span>
             {controls}
           </div>
           <ConsistencyCalendarCard logs={logs} showPin={false} />
@@ -305,7 +303,7 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
       return (
         <div key={item.id} className="space-y-2">
           <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-medium text-zinc-400">{item.title}</span>
+            <span className="text-body-small font-medium text-on-surface-variant">{item.title}</span>
             {controls}
           </div>
           <ColorDistributionCard logs={scopedLogs} showPin={false} />
@@ -331,8 +329,8 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
         <BentoBox key={item.id} span={2} className="space-y-3 p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[15px] font-semibold text-white">{item.title}</p>
-              <p className="text-xs text-zinc-500">{item.subtitle}</p>
+              <p className="text-body-large font-semibold text-on-surface">{item.title}</p>
+              <p className="text-body-small text-outline">{item.subtitle}</p>
             </div>
             {controls}
           </div>
@@ -377,8 +375,8 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
         <BentoBox key={item.id} span={2} className="space-y-3 p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[15px] font-semibold text-white">{item.title}</p>
-              <p className="text-xs text-zinc-500">{item.subtitle}</p>
+              <p className="text-body-large font-semibold text-on-surface">{item.title}</p>
+              <p className="text-body-small text-outline">{item.subtitle}</p>
             </div>
             {controls}
           </div>
@@ -404,21 +402,21 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
         <BentoBox key={item.id} span={2} className="space-y-3 p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[15px] font-semibold text-white">{item.title}</p>
-              <p className="text-xs text-zinc-500">{item.subtitle}</p>
+              <p className="text-body-large font-semibold text-on-surface">{item.title}</p>
+              <p className="text-body-small text-outline">{item.subtitle}</p>
             </div>
             {controls}
           </div>
           <div className="space-y-2">
             {zones.map((z) => (
               <div key={z.id} className="space-y-1">
-                <div className="flex justify-between text-xs">
-                  <span className="text-zinc-200">
+                <div className="flex justify-between text-body-small">
+                  <span className="text-on-surface">
                     {z.label} ({z.rangeLabel})
                   </span>
-                  <span className="text-zinc-400 tabular-nums">{z.percentage}%</span>
+                  <span className="text-on-surface-variant tabular-nums">{z.percentage}%</span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-on-surface/[0.06]">
                   <div
                     className="h-full rounded-full"
                     style={{ width: `${z.percentage}%`, backgroundColor: z.color }}
@@ -442,8 +440,8 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
         <BentoBox key={item.id} span={2} className="space-y-3 p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[15px] font-semibold text-white">{item.title}</p>
-              <p className="text-xs text-zinc-500">{item.subtitle}</p>
+              <p className="text-body-large font-semibold text-on-surface">{item.title}</p>
+              <p className="text-body-small text-outline">{item.subtitle}</p>
             </div>
             {controls}
           </div>
@@ -495,25 +493,25 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
         className="bento-surface flex w-full items-center justify-between gap-4 rounded-[var(--radius-bento)] p-4 text-left transition-transform active:scale-[0.985]"
       >
         <div className="flex items-center gap-3.5">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/[0.08] text-white">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-on-surface/[0.08] text-on-surface">
             <TrendingUp className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-[15px] font-semibold text-white">
+            <p className="text-body-large font-semibold text-on-surface">
               {t('Épingler un graphique', 'Pin a graph')}
             </p>
-            <p className="mt-0.5 text-xs text-zinc-500">
+            <p className="mt-0.5 text-body-small text-outline">
               {t('Métriques globales ou par exercice', 'Global or per-exercise metrics')}
             </p>
           </div>
         </div>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
           <Plus className="h-4 w-4" />
         </span>
       </button>
 
       {pinnedGraphs.length === 0 ? (
-        <BentoBox span={2} className="p-6 text-center text-xs text-zinc-500">
+        <BentoBox span={2} className="p-6 text-center text-body-small text-outline">
           {t(
             "Aucun graphique épinglé. Touche l'étoile ★ sur n'importe quelle carte de statistiques ou appuie ci-dessus.",
             'No pinned graphs. Tap the star ★ on any stats card or tap above.',
@@ -561,24 +559,24 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
                   className={cn(
                     'flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left',
                     pinned
-                      ? 'border-amber-400/35 bg-amber-400/10'
-                      : 'border-white/[0.06] bg-black/40',
+                      ? 'border-warning/35 bg-warning/10'
+                      : 'border-outline-variant/50 bg-surface-container-lowest/40',
                   )}
                 >
                   <div>
-                    <p className="text-[13px] font-semibold text-white">
+                    <p className="text-body-medium font-semibold text-on-surface">
                       {isEn ? item.titleEn : item.title}
                     </p>
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-label-small text-outline">
                       {isEn ? item.subtitleEn : item.subtitle}
                     </p>
                   </div>
                   <span
                     className={cn(
-                      'rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                      'rounded-full px-2.5 py-1 text-label-small font-semibold',
                       pinned
-                        ? 'bg-amber-300 text-black'
-                        : 'bg-white/[0.08] text-zinc-300',
+                        ? 'bg-warning text-on-primary'
+                        : 'bg-on-surface/[0.08] text-on-surface-variant',
                     )}
                   >
                     {pinned ? t('Épinglé', 'Pinned') : t('Ajouter', 'Add')}
@@ -647,19 +645,19 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
                     className={cn(
                       'flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left',
                       pinned
-                        ? 'border-amber-400/35 bg-amber-400/10'
-                        : 'border-white/[0.06] bg-black/40',
+                        ? 'border-warning/35 bg-warning/10'
+                        : 'border-outline-variant/50 bg-surface-container-lowest/40',
                     )}
                   >
-                    <span className="text-[13px] font-medium text-white">
+                    <span className="text-body-medium font-medium text-on-surface">
                       {def.name}
                     </span>
                     <span
                       className={cn(
-                        'rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                        'rounded-full px-2.5 py-1 text-label-small font-semibold',
                         pinned
-                          ? 'bg-amber-300 text-black'
-                          : 'bg-white/[0.08] text-zinc-300',
+                          ? 'bg-warning text-on-primary'
+                          : 'bg-on-surface/[0.08] text-on-surface-variant',
                       )}
                     >
                       {pinned ? t('Épinglé', 'Pinned') : t('Ajouter', 'Add')}

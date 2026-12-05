@@ -149,10 +149,10 @@ export function HomeView({
       >
         <header className="flex items-center justify-between pt-1">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-xs font-bold text-white">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-on-surface/[0.06] text-body-small font-bold text-on-surface">
               {displayName ? displayName.charAt(0).toUpperCase() : 'SL'}
             </div>
-            <h1 className="truncate text-[19px] font-bold tracking-tight text-white">
+            <h1 className="truncate text-title-large font-bold tracking-tight text-on-surface">
               {displayName
                 ? t(`Salut ${displayName}`, `Hi ${displayName}`)
                 : logs.length === 0
@@ -163,10 +163,7 @@ export function HomeView({
 
           <div className="flex items-center gap-2">
             <IconButton
-              variant="surface"
-              size="md"
               icon={SlidersHorizontal}
-              className="text-zinc-300 hover:text-white"
               label={t("Personnaliser l'accueil", 'Customize home')}
               onClick={() => setCustomizeOpen(true)}
             />
@@ -174,7 +171,7 @@ export function HomeView({
               type="button"
               onClick={onOpenLogbook}
               aria-label={t("Ouvrir le journal d'entraînement", 'Open training log')}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white transition-transform active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant/50 bg-on-surface/[0.04] text-on-surface transition-transform active:scale-95"
             >
               <LogbookIcon />
             </button>
@@ -191,19 +188,19 @@ export function HomeView({
 
         <div
           aria-hidden="true"
-          className="mx-auto h-1 w-9 rounded-full bg-white/15"
+          className="mx-auto h-1 w-9 rounded-full bg-on-surface/15"
         />
       </section>
 
       {isEmptyAccount && (
-        <section className="rounded-[24px] border border-white/[0.08] bg-[#141416] p-5">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-white/[0.06]">
-            <Dumbbell className="h-5 w-5 text-white" />
+        <section className="rounded-[24px] border border-outline-variant/50 bg-surface-container p-5">
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-on-surface/[0.06]">
+            <Dumbbell className="h-5 w-5 text-on-surface" />
           </div>
-          <h2 className="text-[17px] font-bold text-white">
+          <h2 className="text-title-medium font-bold text-on-surface">
             {t('Prêt pour ta première séance ?', 'Ready for your first workout?')}
           </h2>
-          <p className="mt-1 text-[13px] leading-relaxed text-zinc-400">
+          <p className="mt-1 text-body-medium leading-relaxed text-on-surface-variant">
             {t(
               'Lance une séance libre, suis un programme ou crée ton propre modèle. Tes stats, records et calendrier se rempliront au fil des séances.',
               'Start a free workout, follow a program or build your own template. Your stats, PRs and calendar will fill up as you train.',
@@ -211,7 +208,7 @@ export function HomeView({
           </p>
           {onStartWorkout && (
             <Button
-              size="md"
+              size="sm"
               fullWidth
               className="mt-4"
               onClick={onStartWorkout}
@@ -226,13 +223,13 @@ export function HomeView({
       {bodyWidgets.map(renderWidget)}
 
       {orderedWidgets.every((w) => !w.visible) && (
-        <div className="rounded-[24px] border border-dashed border-white/[0.12] bg-[#101012] px-4 py-8 text-center">
-          <p className="text-sm font-medium text-zinc-300">
+        <div className="rounded-[24px] border border-dashed border-outline-variant bg-surface-container-low px-4 py-8 text-center">
+          <p className="text-body-medium font-medium text-on-surface-variant">
             {t('Tous les widgets sont masqués.', 'All widgets are hidden.')}
           </p>
           <Button
             size="xs"
-            className="mt-3 px-4"
+            className="mt-3"
             onClick={() => saveWidgets(DEFAULT_HOME_WIDGETS)}
           >
             {t("Réinitialiser l'accueil", 'Reset home')}
@@ -262,16 +259,16 @@ export function HomeView({
           renderItem={(w, _idx, dragHandle, isDragging) => (
             <div
               className={cn(
-                'flex items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-black/45 px-3 py-2.5',
-                isDragging && 'ring-1 ring-white/30',
+                'flex items-center justify-between gap-2 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3 py-2.5',
+                isDragging && 'ring-1 ring-outline',
               )}
             >
               <div className="flex items-center gap-2.5">
                 {dragHandle}
                 <span
                   className={cn(
-                    'text-[13px] font-medium',
-                    w.visible ? 'text-white' : 'text-zinc-500 line-through',
+                    'text-body-medium font-medium',
+                    w.visible ? 'text-on-surface' : 'text-outline line-through',
                   )}
                 >
                   {getWidgetLabel(w)}
@@ -286,8 +283,8 @@ export function HomeView({
                 className={cn(
                   'flex h-8 w-8 items-center justify-center rounded-xl transition-colors',
                   w.visible
-                    ? 'bg-emerald-500/15 text-emerald-400'
-                    : 'bg-white/[0.05] text-zinc-500',
+                    ? 'bg-success/15 text-success'
+                    : 'bg-on-surface/[0.05] text-outline',
                 )}
               >
                 {w.visible ? (
@@ -302,9 +299,9 @@ export function HomeView({
 
         <div className="mt-4 flex gap-2">
           <Button
-            variant="tonal"
+            variant="outlined"
             size="sm"
-            className="flex-1 gap-1.5 font-semibold"
+            className="flex-1"
             onClick={() => saveWidgets(DEFAULT_HOME_WIDGETS)}
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -312,7 +309,7 @@ export function HomeView({
           </Button>
           <Button
             size="sm"
-            className="flex-1 gap-1.5"
+            className="flex-1"
             onClick={() => setCustomizeOpen(false)}
           >
             <Check className="h-3.5 w-3.5" />

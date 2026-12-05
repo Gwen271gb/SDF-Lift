@@ -167,10 +167,10 @@ export function ProgramsView({
           onClick={() => onStartTemplate(tpl)}
           className="min-w-0 flex-1 pr-2 text-left"
         >
-          <p className="truncate text-[14px] font-medium text-white">
+          <p className="truncate text-body-medium font-medium text-on-surface">
             {tpl.name}
           </p>
-          <p className="truncate text-[11px] text-zinc-500">
+          <p className="truncate text-label-small text-outline">
             {formatTemplateSummary(tpl, lang)}
           </p>
         </button>
@@ -181,20 +181,18 @@ export function ProgramsView({
           type="button"
           onClick={() => toggleFavoriteTemplate(tpl.id)}
           aria-label={t('Basculer favori', 'Toggle favorite')}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-600 active:scale-90"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-outline-variant active:scale-90"
         >
           <Heart
             className={cn(
               'h-4 w-4',
-              tpl.favorite && 'fill-white text-white',
+              tpl.favorite && 'fill-on-surface text-on-surface',
             )}
           />
         </button>
         <IconButton
-          variant="plain"
-          size="md"
+          variant="standard"
           icon={MoreVertical}
-          className="text-zinc-500"
           label={t(`Options pour ${tpl.name}`, `Options for ${tpl.name}`)}
           onClick={() => setMenuTemplate(tpl)}
         />
@@ -205,13 +203,12 @@ export function ProgramsView({
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between pt-1">
-        <h1 className="text-[26px] font-bold tracking-tight text-white">
+        <h1 className="text-headline-medium font-bold tracking-tight text-on-surface">
           Workouts
         </h1>
 
         <Button
           size="sm"
-          className="gap-1.5"
           onClick={() => setCreateMenuOpen(true)}
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2.6} />
@@ -226,15 +223,15 @@ export function ProgramsView({
           onClick={() => setProgramsOpen((v) => !v)}
           className="flex w-full items-center justify-between px-0.5 text-left"
         >
-          <h2 className="text-[16px] font-bold text-white">
+          <h2 className="text-body-large font-bold text-on-surface">
             {t('Programmes', 'Programs')}{' '}
-            <span className="text-xs font-normal text-zinc-500">
+            <span className="text-body-small font-normal text-outline">
               ({programFolders.length})
             </span>
           </h2>
           <ChevronDown
             className={cn(
-              'h-4 w-4 text-zinc-500 transition-transform',
+              'h-4 w-4 text-outline transition-transform',
               programsOpen && 'rotate-180',
             )}
           />
@@ -244,13 +241,13 @@ export function ProgramsView({
           <>
             {programFolders.length === 0 ? (
               <BentoBox span={2} className="flex items-center justify-between p-3.5">
-                <span className="text-xs text-zinc-500">
+                <span className="text-body-small text-outline">
                   {t('Aucun programme structuré créé.', 'No structured program created.')}
                 </span>
                 <button
                   type="button"
                   onClick={openCreateFolderModal}
-                  className="text-xs font-semibold text-white"
+                  className="text-body-small font-semibold text-on-surface"
                 >
                   + {t('Créer', 'Create')}
                 </button>
@@ -264,7 +261,7 @@ export function ProgramsView({
                     onClick={() => setOpenedFolderId(prog.id)}
                     className="pt-2 text-left transition-transform active:scale-[0.98]"
                   >
-                    <div className="h-4 w-20 rounded-t-[14px] border-t border-x border-white/[0.06] bg-[#1a1a1e]" />
+                    <div className="h-4 w-20 rounded-t-[14px] border-t border-x border-outline-variant/50 bg-surface-container-high" />
                     <div className="bento-surface -mt-1 flex min-h-[118px] flex-col justify-between rounded-[22px] rounded-tl-none p-4">
                       <div className="flex items-center justify-between">
                         <span
@@ -273,15 +270,15 @@ export function ProgramsView({
                             backgroundColor: getWorkoutColorHex(prog.colorId),
                           }}
                         />
-                        <span className="text-[10px] font-semibold text-zinc-400">
+                        <span className="text-[10px] font-semibold text-on-surface-variant">
                           Sem. {prog.currentWeek}/{prog.weeksCount}
                         </span>
                       </div>
                       <div>
-                        <p className="line-clamp-2 text-[14px] font-semibold leading-snug text-white">
+                        <p className="line-clamp-2 text-body-medium font-semibold leading-snug text-on-surface">
                           {prog.name}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-zinc-500">
+                        <p className="mt-0.5 text-label-small text-outline">
                           {prog.frequency} · {prog.templateIds.length} {t('séances', 'workouts')}
                         </p>
                       </div>
@@ -297,16 +294,16 @@ export function ProgramsView({
       {/* Section Workouts (séances préfaites colorées) */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-[16px] font-bold text-white">Workouts</h2>
+          <h2 className="text-body-large font-bold text-on-surface">Workouts</h2>
           <button
             type="button"
             hidden={templates.length < 2}
             onClick={() => setReorderMode((v) => !v)}
             className={cn(
-              'flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
+              'flex items-center gap-1 rounded-full border px-2.5 py-1 text-label-small font-medium transition-colors',
               reorderMode
-                ? 'border-white bg-white text-black'
-                : 'border-white/[0.08] bg-[#141416] text-zinc-400',
+                ? 'border-primary bg-primary text-on-primary'
+                : 'border-outline-variant/50 bg-surface-container text-on-surface-variant',
             )}
           >
             <ArrowUpDown className="h-3 w-3" />
@@ -316,7 +313,7 @@ export function ProgramsView({
 
         {templates.length === 0 ? (
           <BentoBox span={2} className="space-y-3 p-5 text-center">
-            <p className="text-sm text-zinc-400">
+            <p className="text-body-medium text-on-surface-variant">
               {t(
                 'Aucun workout enregistré. Crée un modèle réutilisable (exercices, séries, couleur) ou suis un programme depuis le bouton +.',
                 'No saved workouts yet. Build a reusable template or follow a program from the + button.',
@@ -324,7 +321,6 @@ export function ProgramsView({
             </p>
             <Button
               size="sm"
-              className="h-10 px-4 gap-1.5"
               onClick={onCreateTemplate}
             >
               <Plus className="h-3.5 w-3.5" />
@@ -341,7 +337,7 @@ export function ProgramsView({
             }
           />
         ) : (
-          <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+          <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
             {templates.map((tpl) => renderTemplateRow(tpl))}
           </BentoBox>
         )}
@@ -350,11 +346,11 @@ export function ProgramsView({
       {/* Menu choix Créer (Workout vs Programme) */}
       {createMenuOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-surface-container-lowest/75 p-4 backdrop-blur-xs"
           onClick={() => setCreateMenuOpen(false)}
         >
           <div
-            className="bento-surface w-full max-w-md divide-y divide-white/[0.06] overflow-hidden rounded-[24px]"
+            className="bento-surface w-full max-w-md divide-y divide-outline-variant/50 overflow-hidden rounded-[24px]"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -363,12 +359,12 @@ export function ProgramsView({
                 setCreateMenuOpen(false)
                 onCreateTemplate()
               }}
-              className="flex w-full items-center gap-3 px-4 py-4 text-left text-sm font-semibold text-white hover:bg-white/[0.04]"
+              className="flex w-full items-center gap-3 px-4 py-4 text-left text-body-medium font-semibold text-on-surface hover:bg-on-surface/[0.04]"
             >
-              <Plus className="h-4 w-4 text-zinc-200" />
+              <Plus className="h-4 w-4 text-on-surface" />
               <div>
                 <p>{t('Nouveau Workout (séance préfaite)', 'New Workout (template)')}</p>
-                <p className="text-xs font-normal text-zinc-500">
+                <p className="text-body-small font-normal text-outline">
                   {t("Avec couleur d'étiquetage et surcharge progressive", 'With color tag and progressive overload')}
                 </p>
               </div>
@@ -379,12 +375,12 @@ export function ProgramsView({
                 setCreateMenuOpen(false)
                 openCreateFolderModal()
               }}
-              className="flex w-full items-center gap-3 px-4 py-4 text-left text-sm font-semibold text-white hover:bg-white/[0.04]"
+              className="flex w-full items-center gap-3 px-4 py-4 text-left text-body-medium font-semibold text-on-surface hover:bg-on-surface/[0.04]"
             >
-              <FolderPlus className="h-4 w-4 text-zinc-200" />
+              <FolderPlus className="h-4 w-4 text-on-surface" />
               <div>
                 <p>{t('Nouveau Programme structuré', 'New structured Program')}</p>
-                <p className="text-xs font-normal text-zinc-500">
+                <p className="text-body-small font-normal text-outline">
                   {t('Dossier regroupant plusieurs séances sur N semaines', 'Folder grouping several workouts over N weeks')}
                 </p>
               </div>
@@ -396,19 +392,19 @@ export function ProgramsView({
       {/* Menu contextuel ⋮ d'un Workout */}
       {menuTemplate && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/75 px-4 backdrop-blur-md"
           onClick={() => setMenuTemplate(null)}
         >
           <div
-            className="bento-surface w-full max-w-sm divide-y divide-white/[0.06] overflow-hidden rounded-[24px]"
+            className="bento-surface w-full max-w-sm divide-y divide-outline-variant/50 overflow-hidden rounded-[24px]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 text-sm font-bold text-white">
+            <div className="px-4 py-3 text-body-medium font-bold text-on-surface">
               {menuTemplate.name}
             </div>
             <MenuItem
               icon={Play}
-              iconClassName="text-emerald-400"
+              iconClassName="text-success"
               onClick={() => {
                 const t = menuTemplate
                 setMenuTemplate(null)
@@ -474,16 +470,13 @@ export function ProgramsView({
                   <IconButton
                     icon={Pencil}
                     label={t('Modifier le programme', 'Edit program')}
-                    variant="subtle"
                     size="sm"
                     onClick={() => openEditFolderModal(openedFolder)}
-                    className="text-zinc-300 hover:text-white"
-                    iconClassName="h-3.5 w-3.5"
                   />
                   <IconButton
                     icon={Trash2}
                     label={t('Supprimer le programme', 'Delete program')}
-                    variant="danger"
+                    variant="error"
                     size="sm"
                     onClick={() => {
                       deleteProgramFolder(openedFolder.id)
@@ -495,8 +488,8 @@ export function ProgramsView({
               }
             />
 
-            <div className="mb-3 flex items-center justify-between rounded-2xl bg-black/45 px-3.5 py-2.5 text-xs">
-              <span className="text-zinc-300">{t('Progression semaine', 'Weekly progression')}</span>
+            <div className="mb-3 flex items-center justify-between rounded-2xl bg-surface-container-lowest/45 px-3.5 py-2.5 text-body-small">
+              <span className="text-on-surface-variant">{t('Progression semaine', 'Weekly progression')}</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -505,11 +498,11 @@ export function ProgramsView({
                       currentWeek: Math.max(1, openedFolder.currentWeek - 1),
                     })
                   }
-                  className="rounded-full bg-white/10 px-2.5 py-1 text-white"
+                  className="rounded-full bg-on-surface/10 px-2.5 py-1 text-on-surface"
                 >
                   -
                 </button>
-                <span className="font-bold text-white tabular-nums">
+                <span className="font-bold text-on-surface tabular-nums">
                   S{openedFolder.currentWeek}
                 </span>
                 <button
@@ -522,7 +515,7 @@ export function ProgramsView({
                       ),
                     })
                   }
-                  className="rounded-full bg-white/10 px-2.5 py-1 text-white"
+                  className="rounded-full bg-on-surface/10 px-2.5 py-1 text-on-surface"
                 >
                   +
                 </button>
@@ -532,7 +525,7 @@ export function ProgramsView({
             <div className="no-scrollbar flex-1 space-y-2 overflow-y-auto pb-4">
               {openedFolder.templateIds.length === 0 ? (
                 <div className="bento-surface space-y-2.5 rounded-2xl p-4 text-center">
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-body-small text-outline">
                     {t(
                       'Aucune séance liée à ce programme.',
                       'No workouts linked to this program yet.',
@@ -540,7 +533,6 @@ export function ProgramsView({
                   </p>
                   <Button
                     size="xs"
-                    className="px-4"
                     onClick={() => openEditFolderModal(openedFolder)}
                   >
                     {t('Ajouter des séances', 'Add workouts')}
@@ -560,10 +552,10 @@ export function ProgramsView({
                       }}
                       className="bento-surface flex w-full items-center justify-between rounded-2xl px-3.5 py-3 text-left"
                     >
-                      <span className="text-sm font-semibold text-white">
+                      <span className="text-body-medium font-semibold text-on-surface">
                         {tpl.name}
                       </span>
-                      <Play className="h-4 w-4 text-emerald-400" />
+                      <Play className="h-4 w-4 text-success" />
                     </button>
                   )
                 })
@@ -586,13 +578,13 @@ export function ProgramsView({
           description={t('Créer un dossier programme regroupant plusieurs séances', 'Create a program folder grouping several workouts')}
         />
 
-        <div className="no-scrollbar flex-1 space-y-4 overflow-y-auto pb-4 text-xs">
+        <div className="no-scrollbar flex-1 space-y-4 overflow-y-auto pb-4 text-body-small">
           <input
             type="text"
             value={folderName}
             onChange={(e) => setFolderName(e.target.value)}
             placeholder={t('Nom du programme (ex: Bloc Hypertrophie)', 'Program name (e.g. Hypertrophy Block)')}
-            className="w-full rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-3 text-sm font-semibold text-white outline-none"
+            className="w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3.5 py-3 text-body-medium font-semibold text-on-surface outline-none"
           />
 
           <div className="grid grid-cols-2 gap-2">
@@ -601,9 +593,9 @@ export function ProgramsView({
               value={folderFreq}
               onChange={(e) => setFolderFreq(e.target.value)}
               placeholder={t('Fréquence', 'Frequency')}
-              className="rounded-2xl border border-white/[0.08] bg-black/45 px-3 py-2.5 text-white outline-none"
+              className="rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3 py-2.5 text-on-surface outline-none"
             />
-            <label className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-black/45 px-3 py-2.5 text-zinc-400">
+            <label className="flex items-center justify-between rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3 py-2.5 text-on-surface-variant">
               <span>{t('Semaines', 'Weeks')}</span>
               <input
                 type="number"
@@ -611,7 +603,7 @@ export function ProgramsView({
                 onChange={(e) =>
                   setFolderWeeks(Math.max(1, parseInt(e.target.value, 10) || 4))
                 }
-                className="w-12 bg-transparent text-right font-bold text-white outline-none"
+                className="w-12 bg-transparent text-right font-bold text-on-surface outline-none"
               />
             </label>
           </div>
@@ -625,7 +617,7 @@ export function ProgramsView({
                 className={cn(
                   'h-7 w-7 rounded-full border',
                   folderColor === c.id
-                    ? 'scale-110 border-white'
+                    ? 'scale-110 border-primary'
                     : 'border-transparent opacity-65',
                 )}
                 style={{ backgroundColor: c.hex }}
@@ -634,7 +626,7 @@ export function ProgramsView({
           </div>
 
           <div className="space-y-1.5">
-            <p className="font-semibold text-zinc-400">
+            <p className="font-semibold text-on-surface-variant">
               Inclure des workouts ({folderTplIds.length})
             </p>
             {templates.map((t) => {
@@ -653,8 +645,8 @@ export function ProgramsView({
                   className={cn(
                     'flex w-full items-center justify-between rounded-2xl border px-3 py-2.5 text-left',
                     selected
-                      ? 'border-white/30 bg-white/[0.08] text-white'
-                      : 'border-white/[0.06] bg-black/35 text-zinc-400',
+                      ? 'border-outline bg-on-surface/[0.08] text-on-surface'
+                      : 'border-outline-variant/50 bg-surface-container-lowest/35 text-on-surface-variant',
                   )}
                 >
                   <span>{t.name}</span>
@@ -667,7 +659,7 @@ export function ProgramsView({
 
         <div className="pt-2 pb-4">
           <Button
-            size="lg"
+            size="md"
             fullWidth
             onClick={handleSaveFolder}
           >

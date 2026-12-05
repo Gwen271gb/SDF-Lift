@@ -25,13 +25,13 @@ export function MenuItem({
     <button
       type={type}
       className={cn(
-        'flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium transition-colors hover:bg-white/[0.04] active:bg-white/[0.04] disabled:opacity-40',
-        destructive ? 'text-rose-400' : 'text-white',
+        'state-layer flex h-12 w-full items-center gap-3 px-3 text-left text-label-large disabled:opacity-[0.38]',
+        destructive ? 'text-error' : 'text-on-surface',
         className,
       )}
       {...props}
     >
-      {Icon && <Icon className={cn('h-4 w-4 shrink-0', !destructive && 'text-zinc-300', iconClassName)} />}
+      {Icon && <Icon className={cn('h-5 w-5 shrink-0', !destructive && 'text-on-surface-variant', iconClassName)} />}
       {children}
     </button>
   )

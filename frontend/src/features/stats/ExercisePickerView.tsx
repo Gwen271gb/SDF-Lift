@@ -78,9 +78,9 @@ export function ExercisePickerView({
       />
 
       {/* Liste Bento épurée avec ? info à droite */}
-      <div className="bento-surface divide-y divide-white/[0.06] overflow-hidden rounded-[var(--radius-bento)]">
+      <div className="bento-surface divide-y divide-outline-variant/50 overflow-hidden rounded-[var(--radius-bento)]">
         {filteredExercises.length === 0 ? (
-          <p className="p-6 text-center text-sm text-zinc-500">
+          <p className="p-6 text-center text-body-medium text-outline">
             {t('Aucun exercice trouvé.', 'No exercise found.')}
           </p>
         ) : (
@@ -89,17 +89,17 @@ export function ExercisePickerView({
             const showInfo = infoId === ex.id
             return (
               <div key={ex.id}>
-                <div className="flex items-center justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-white/[0.02]">
+                <div className="flex items-center justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-on-surface/[0.02]">
                   <button
                     type="button"
                     onClick={() => onSelectExercise(ex.id)}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <p className="truncate text-[14px] font-medium text-white">
+                    <p className="truncate text-body-medium font-medium text-on-surface">
                       {ex.name}
                     </p>
                     {usage && (
-                      <p className="text-[11px] text-zinc-500 tabular-nums">
+                      <p className="text-label-small text-outline tabular-nums">
                         {usage.sessionsCount}{' '}
                         {t(
                           `séance${usage.sessionsCount > 1 ? 's' : ''}`,
@@ -110,18 +110,17 @@ export function ExercisePickerView({
                     )}
                   </button>
                   <IconButton
-                    variant="plain"
+                    variant="standard"
                     size="sm"
                     icon={HelpCircle}
-                    className="text-zinc-500"
                     label={t(`Infos ${ex.name}`, `Info ${ex.name}`)}
                     onClick={() => setInfoId(showInfo ? null : ex.id)}
                   />
                 </div>
 
                 {showInfo && (
-                  <div className="border-t border-white/[0.04] bg-black/45 px-4 py-2.5 text-xs text-zinc-400">
-                    <span className="font-medium text-zinc-200">
+                  <div className="border-t border-outline-variant/50 bg-surface-container-lowest/45 px-4 py-2.5 text-body-small text-on-surface-variant">
+                    <span className="font-medium text-on-surface">
                       {t('Muscles principaux : ', 'Primary muscles: ')}
                     </span>
                     {ex.primaryMuscles
@@ -130,7 +129,7 @@ export function ExercisePickerView({
                     {ex.secondaryMuscles.length > 0 && (
                       <>
                         {' · '}
-                        <span className="font-medium text-zinc-300">
+                        <span className="font-medium text-on-surface-variant">
                           {t('Secondaires : ', 'Secondary: ')}
                         </span>
                         {ex.secondaryMuscles

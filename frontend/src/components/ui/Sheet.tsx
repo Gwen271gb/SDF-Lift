@@ -58,7 +58,7 @@ export function Sheet({
       <AppDrawerPortal>
         <Drawer.Overlay
           className={cn(
-            'fixed inset-0 bg-black/80 backdrop-blur-xs',
+            'fixed inset-0 bg-scrim/[0.32]',
             elevated ? 'z-[70]' : 'z-50',
           )}
         />
@@ -66,7 +66,7 @@ export function Sheet({
           {...contentProps}
           style={maxHeight ? { maxHeight } : undefined}
           className={cn(
-            'fixed inset-x-0 bottom-0 mx-auto flex max-w-md flex-col rounded-t-[30px] border-t border-white/10 bg-[#0d0d10] outline-none',
+            'fixed inset-x-0 bottom-0 mx-auto flex max-w-md flex-col rounded-t-m3-extra-large bg-surface-container-low text-on-surface outline-none',
             elevated ? 'z-[75]' : 'z-50',
             !flush && 'px-4 pt-3 pb-safe',
             className,
@@ -74,11 +74,11 @@ export function Sheet({
         >
           <SheetContext.Provider value={{ flush, close: () => onOpenChange(false) }}>
             {flush ? (
-              <div className="shrink-0 pt-3 pb-2">
-                <div className="mx-auto h-1.5 w-11 rounded-full bg-white/20" />
+              <div className="shrink-0 pt-4 pb-3">
+                <div className="mx-auto h-1 w-8 rounded-full bg-on-surface-variant/40" />
               </div>
             ) : (
-              <div className="mx-auto mb-3 h-1.5 w-11 shrink-0 rounded-full bg-white/20" />
+              <div className="mx-auto mt-1 mb-4 h-1 w-8 shrink-0 rounded-full bg-on-surface-variant/40" />
             )}
             {children}
           </SheetContext.Provider>
@@ -115,7 +115,7 @@ export function SheetHeader({
   const { t } = useI18n()
 
   const titleNode = (
-    <Drawer.Title className="truncate text-[17px] font-bold text-white">{title}</Drawer.Title>
+    <Drawer.Title className="truncate text-title-large-emphasized text-on-surface">{title}</Drawer.Title>
   )
 
   return (
@@ -123,21 +123,21 @@ export function SheetHeader({
       <div
         className={cn(
           'flex shrink-0 items-center justify-between gap-3',
-          flush ? 'border-b border-white/[0.06] px-4 pb-3' : 'mb-3',
+          flush ? 'border-b border-outline-variant/50 px-4 pb-3' : 'mb-3',
           className,
         )}
       >
         <div className="min-w-0">
           {Icon ? (
             <div className="flex items-center gap-2">
-              <Icon className="h-4 w-4 shrink-0 text-zinc-200" />
+              <Icon className="h-5 w-5 shrink-0 text-on-surface-variant" />
               {titleNode}
             </div>
           ) : (
             titleNode
           )}
           {showDescription && (
-            <Drawer.Description className="text-xs text-zinc-500">
+            <Drawer.Description className="text-body-medium text-on-surface-variant">
               {description}
             </Drawer.Description>
           )}
@@ -149,7 +149,6 @@ export function SheetHeader({
               <IconButton
                 icon={X}
                 label={t('Fermer', 'Close')}
-                variant="subtle"
                 size="sm"
                 onClick={close}
               />

@@ -10,6 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { themeColor } from '@/theme/cssColor'
 
 export interface BentoLineDatum {
   label: string
@@ -62,7 +63,7 @@ export function BentoLineChart({
   color,
   primaryLabel,
   secondaryLabel,
-  secondaryColor = 'rgba(255,255,255,0.28)',
+  secondaryColor = themeColor('on-surface', 0.28),
   secondaryDashed = true,
   yScale = 'zero',
   height = 175,
@@ -98,22 +99,22 @@ export function BentoLineChart({
             </linearGradient>
           </defs>
           <CartesianGrid
-            stroke="rgba(255,255,255,0.06)"
+            stroke={themeColor('on-surface', 0.06)}
             strokeDasharray="4 4"
             vertical={false}
           />
           <XAxis
             dataKey="label"
-            axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+            axisLine={{ stroke: themeColor('on-surface', 0.12) }}
             tickLine={false}
-            tick={{ fill: '#71717a', fontSize: 10 }}
+            tick={{ fill: themeColor('outline'), fontSize: 10 }}
             interval="preserveStartEnd"
             minTickGap={26}
           />
           <YAxis
             axisLine={false}
             tickLine={false}
-            tick={{ fill: '#71717a', fontSize: 10 }}
+            tick={{ fill: themeColor('outline'), fontSize: 10 }}
             tickFormatter={formatAxis}
             domain={
               tightTicks
@@ -126,16 +127,16 @@ export function BentoLineChart({
             interval={tightTicks ? 0 : undefined}
           />
           <Tooltip
-            cursor={{ stroke: 'rgba(255,255,255,0.18)', strokeDasharray: '2 2' }}
+            cursor={{ stroke: themeColor('on-surface', 0.18), strokeDasharray: '2 2' }}
             content={({ active, payload, label }) => {
               if (!active || !payload || payload.length === 0) return null
               const primaryItem = payload.find((p) => p.dataKey === 'current')
               const secItem = payload.find((p) => p.dataKey === 'secondary')
               return (
-                <div className="bento-glass rounded-2xl px-3 py-2 text-xs">
-                  <p className="mb-1 font-medium text-zinc-400">{String(label)}</p>
+                <div className="bento-glass rounded-2xl px-3 py-2 text-body-small">
+                  <p className="mb-1 font-medium text-on-surface-variant">{String(label)}</p>
                   {primaryItem && typeof primaryItem.value === 'number' && (
-                    <p className="flex items-center gap-1.5 font-semibold text-white tabular-nums">
+                    <p className="flex items-center gap-1.5 font-semibold text-on-surface tabular-nums">
                       <span
                         className="h-2 w-2 rounded-full"
                         style={{ backgroundColor: color }}
@@ -145,7 +146,7 @@ export function BentoLineChart({
                     </p>
                   )}
                   {secItem && typeof secItem.value === 'number' && (
-                    <p className="mt-0.5 flex items-center gap-1.5 text-zinc-400 tabular-nums">
+                    <p className="mt-0.5 flex items-center gap-1.5 text-on-surface-variant tabular-nums">
                       <span
                         className="h-2 w-2 rounded-full"
                         style={{ backgroundColor: secondaryColor }}
@@ -180,7 +181,7 @@ export function BentoLineChart({
             dot={{ r: 2.5, fill: color, strokeWidth: 0 }}
             activeDot={{
               r: 4.5,
-              fill: '#ffffff',
+              fill: themeColor('on-surface'),
               stroke: color,
               strokeWidth: 2,
             }}

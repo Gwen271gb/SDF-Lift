@@ -71,13 +71,12 @@ export function BodyweightDrawer({ open, onOpenChange }: BodyweightDrawerProps) 
               onKeyDown={(e) => e.key === 'Enter' && submit()}
               placeholder={String(bodyweightKg)}
               aria-label={t('Poids du jour en kg', "Today's weight in kg")}
-              className="w-full min-w-0 bg-transparent text-[30px] font-bold text-white tabular-nums outline-none placeholder:text-zinc-700"
+              className="w-full min-w-0 bg-transparent text-headline-large font-bold text-on-surface tabular-nums outline-none placeholder:text-outline-variant"
             />
-            <span className="text-sm font-medium text-zinc-400">kg</span>
+            <span className="text-body-medium font-medium text-on-surface-variant">kg</span>
           </div>
           <Button
-            size="lg"
-            className="px-6"
+            size="md"
             onClick={submit}
             disabled={!valid}
           >
@@ -86,7 +85,7 @@ export function BodyweightDrawer({ open, onOpenChange }: BodyweightDrawerProps) 
         </div>
 
         {bodyweightLog.length === 0 ? (
-          <p className="px-2 py-8 text-center text-sm text-zinc-500">
+          <p className="px-2 py-8 text-center text-body-medium text-outline">
             {t(
               "Aucune pesée pour l'instant. Ajoute ton poids du jour pour suivre ton évolution.",
               'No entries yet. Add today’s weight to track your progress.',
@@ -107,24 +106,24 @@ export function BodyweightDrawer({ open, onOpenChange }: BodyweightDrawerProps) 
                 />
               </div>
             )}
-            <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-[22px] border border-white/[0.06] bg-[#141416]">
+            <ul className="divide-y divide-outline-variant/50 overflow-hidden rounded-[22px] border border-outline-variant/50 bg-surface-container">
               {reversed.map((e) => (
                 <li
                   key={e.date}
                   className="flex items-center justify-between px-4 py-3"
                 >
-                  <span className="text-[13px] text-zinc-400">
+                  <span className="text-body-medium text-on-surface-variant">
                     {formatDay(e.date, lang)}
                   </span>
                   <span className="flex items-center gap-3">
-                    <span className="text-[14px] font-semibold text-white tabular-nums">
+                    <span className="text-body-medium font-semibold text-on-surface tabular-nums">
                       {e.kg} kg
                     </span>
                     <button
                       type="button"
                       onClick={() => deleteBodyweightEntry(e.date)}
                       aria-label={t('Supprimer cette pesée', 'Delete this entry')}
-                      className="-my-2 -mr-2 flex h-11 w-11 items-center justify-center rounded-full text-zinc-500 active:bg-white/[0.06] active:text-red-400"
+                      className="-my-2 -mr-2 flex h-11 w-11 items-center justify-center rounded-full text-outline active:bg-on-surface/[0.06] active:text-error"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

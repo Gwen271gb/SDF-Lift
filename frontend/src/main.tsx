@@ -4,6 +4,10 @@ import { Capacitor } from '@capacitor/core'
 import { registerSW } from 'virtual:pwa-register'
 import App from '@/App'
 import '@/index.css'
+import { applyStoredTheme } from '@/theme'
+
+// Before the first render, so the app never paints with the wrong palette.
+applyStoredTheme()
 
 if (!Capacitor.isNativePlatform()) {
   registerSW({ immediate: true })

@@ -12,6 +12,7 @@ import {
   Globe,
   Maximize2,
   Minus,
+  Paintbrush,
   Palette,
   Plus,
   RotateCcw,
@@ -60,6 +61,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { ListRow } from '@/components/ui/ListRow'
+import { ThemeSettingsPanel } from '@/features/profile/ThemeSettingsPanel'
 import { SettingRow, SwitchRow } from '@/components/ui/SettingRow'
 import { SearchField } from '@/components/ui/SearchField'
 import { Chip } from '@/components/ui/Chip'
@@ -73,6 +75,7 @@ export type SettingsSubPage =
   | 'warmup-ramp'
   | 'overload'
   | 'colors'
+  | 'theme'
 
 interface SettingsViewProps {
   initialSubPage?: SettingsSubPage
@@ -222,7 +225,7 @@ export function SettingsView({
         </BentoBox>
 
         {/* Paramètres principaux du chronomètre */}
-        <BentoBox span={2} className="divide-y divide-white/[0.06] p-0 text-xs">
+        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0 text-body-small">
           <button
             type="button"
             onClick={() =>
@@ -231,15 +234,15 @@ export function SettingsView({
                 seconds: settings.defaultRestSeconds,
               })
             }
-            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]"
+            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors active:bg-on-surface/[0.03]"
           >
             <div>
-              <p className="text-[14px] font-medium text-white">{t('Repos', 'Rest')}</p>
-              <p className="text-zinc-500">
+              <p className="text-body-medium font-medium text-on-surface">{t('Repos', 'Rest')}</p>
+              <p className="text-outline">
                 {t('Durée souhaitée entre chaque série', 'Desired time between sets')}
               </p>
             </div>
-            <span className="text-[15px] font-bold text-white tabular-nums">
+            <span className="text-body-large font-bold text-on-surface tabular-nums">
               {formatRestMMSS(settings.defaultRestSeconds)}
             </span>
           </button>
@@ -291,18 +294,16 @@ export function SettingsView({
                 onClick={() => setSoundPickerOpen((v) => !v)}
                 className="flex-1 text-left"
               >
-                <p className="text-[14px] font-medium text-white">
+                <p className="text-body-medium font-medium text-on-surface">
                   {t('Son de notification', 'Notification sound')}
                 </p>
-                <p className="text-zinc-500">{currentSoundLabel}</p>
+                <p className="text-outline">{currentSoundLabel}</p>
               </button>
               <div className="flex items-center gap-2">
                 {currentSound !== 'silent' && (
                   <IconButton
-                    variant="subtle"
-                    size="xs"
+                    size="sm"
                     icon={Volume2}
-                    className="text-zinc-300 hover:text-white"
                     label={t('Tester le son', 'Test sound')}
                     onClick={() => playRestTimerBeep(currentSound)}
                   />
@@ -311,7 +312,7 @@ export function SettingsView({
                   type="button"
                   onClick={() => setSoundPickerOpen((v) => !v)}
                   aria-label={t('Choisir le son de notification', 'Choose notification sound')}
-                  className="flex h-7 w-6 items-center justify-center text-zinc-500"
+                  className="flex h-7 w-6 items-center justify-center text-outline"
                 >
                   <ChevronRight
                     className={cn(
@@ -324,7 +325,7 @@ export function SettingsView({
             </div>
 
             {soundPickerOpen && (
-              <div className="grid grid-cols-2 gap-1.5 border-t border-white/[0.05] bg-black/30 px-4 py-3">
+              <div className="grid grid-cols-2 gap-1.5 border-t border-outline-variant/50 bg-surface-container-lowest/30 px-4 py-3">
                 {REST_NOTIFICATION_SOUNDS.map((opt) => {
                   const active = currentSound === opt.id
                   return (
@@ -355,18 +356,18 @@ export function SettingsView({
             }
           />
 
-          <div className="px-4 py-3 text-[11px] leading-relaxed text-zinc-500">
+          <div className="px-4 py-3 text-label-small leading-relaxed text-outline">
             {t('En mode silencieux sur téléphone, les alertes sonores du navigateur peuvent être coupées.', 'In silent mode on phones, browser sound alerts may be muted.')}
           </div>
         </BentoBox>
 
         {/* Temps de repos par exercice (Resting time for different exercises) */}
-        <BentoBox span={2} className="divide-y divide-white/[0.06] p-0 text-xs">
+        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0 text-body-small">
           <div className="px-4 py-3.5">
-            <p className="text-[14px] font-medium text-white">
+            <p className="text-body-medium font-medium text-on-surface">
               {t('Temps de repos par exercice', 'Rest time per exercise')}
             </p>
-            <p className="mt-0.5 text-zinc-500">
+            <p className="mt-0.5 text-outline">
               {t('Durée dédiée appliquée automatiquement en séance.', 'Dedicated duration applied automatically during workouts.')}
             </p>
           </div>
@@ -376,7 +377,7 @@ export function SettingsView({
               key={item.exerciseId}
               className="flex items-center justify-between gap-2 px-4 py-3"
             >
-              <span className="truncate text-[13px] font-medium text-white">
+              <span className="truncate text-body-medium font-medium text-on-surface">
                 {item.name}
               </span>
               <div className="flex shrink-0 items-center gap-2">
@@ -390,15 +391,14 @@ export function SettingsView({
                       seconds: item.seconds,
                     })
                   }
-                  className="rounded-full border border-white/[0.08] bg-black/45 px-2.5 py-1 text-xs font-bold text-white tabular-nums"
+                  className="rounded-full border border-outline-variant/50 bg-surface-container-lowest/45 px-2.5 py-1 text-body-small font-bold text-on-surface tabular-nums"
                 >
                   {formatRestMMSS(item.seconds)}
                 </button>
                 <IconButton
-                  variant="plain"
-                  size="xs"
+                  variant="standard"
+                  size="sm"
                   icon={X}
-                  className="text-zinc-500"
                   label={t(`Supprimer le repos pour ${item.name}`, `Remove rest time for ${item.name}`)}
                   onClick={() => removeExerciseRest(item.exerciseId)}
                 />
@@ -408,8 +408,8 @@ export function SettingsView({
         </BentoBox>
 
         <Button
-          variant="secondary"
-          size="lg"
+          variant="tonal"
+          size="md"
           fullWidth
           onClick={() => {
             setExerciseRestSearch('')
@@ -462,7 +462,7 @@ export function SettingsView({
             className="mb-3"
           />
 
-          <div className="no-scrollbar bento-surface flex-1 divide-y divide-white/[0.06] overflow-y-auto rounded-[20px]">
+          <div className="no-scrollbar bento-surface flex-1 divide-y divide-outline-variant/50 overflow-y-auto rounded-[20px]">
             {filteredForRest.map((ex) => {
               const existingSec = restMap[ex.id]
               return (
@@ -478,10 +478,10 @@ export function SettingsView({
                       seconds: existingSec ?? settings.defaultRestSeconds,
                     })
                   }}
-                  className="flex w-full items-center justify-between px-4 py-3 text-left text-xs text-white active:bg-white/[0.04]"
+                  className="flex w-full items-center justify-between px-4 py-3 text-left text-body-small text-on-surface active:bg-on-surface/[0.04]"
                 >
                   <span className="truncate font-medium">{ex.name}</span>
-                  <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums">
+                  <span className="shrink-0 text-label-small text-on-surface-variant tabular-nums">
                     {existingSec ? formatRestMMSS(existingSec) : t('+ Définir', '+ Set')}
                   </span>
                 </button>
@@ -498,11 +498,11 @@ export function SettingsView({
       <div className="space-y-4">
         {renderSubHeader(t('Arrondi & Disques', 'Rounding & Plates'), t('Paliers de charge, barre et disques', 'Weight steps, bar and plates'))}
 
-        <BentoBox span={2} className="space-y-3 p-4 text-xs">
-          <p className="text-[13px] font-semibold text-white">
+        <BentoBox span={2} className="space-y-3 p-4 text-body-small">
+          <p className="text-body-medium font-semibold text-on-surface">
             {t('Arrondi des charges suggérées', 'Suggested weight rounding')}
           </p>
-          <p className="text-zinc-500">
+          <p className="text-outline">
             {t("Appliqué à la rampe d'échauffement et aux calculateurs.", 'Applied to the warm-up ramp and calculators.')}
           </p>
           <div className="grid grid-cols-3 gap-2">
@@ -516,8 +516,8 @@ export function SettingsView({
                   className={cn(
                     'rounded-2xl border py-2.5 font-semibold tabular-nums transition-colors',
                     active
-                      ? 'border-white bg-white text-black'
-                      : 'border-white/[0.08] bg-black/45 text-zinc-300',
+                      ? 'border-primary bg-primary text-on-primary'
+                      : 'border-outline-variant/50 bg-surface-container-lowest/45 text-on-surface-variant',
                   )}
                 >
                   {step} kg
@@ -527,8 +527,8 @@ export function SettingsView({
           </div>
         </BentoBox>
 
-        <BentoBox span={2} className="space-y-3 p-4 text-xs">
-          <p className="text-[13px] font-semibold text-white">
+        <BentoBox span={2} className="space-y-3 p-4 text-body-small">
+          <p className="text-body-medium font-semibold text-on-surface">
             {t('Barre par défaut (Calculateur & Échauffement)', 'Default bar (Calculator & Warm-up)')}
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -542,8 +542,8 @@ export function SettingsView({
                   className={cn(
                     'rounded-2xl border px-3 py-2 text-left font-medium transition-colors',
                     active
-                      ? 'border-white bg-white text-black'
-                      : 'border-white/[0.08] bg-black/45 text-zinc-300',
+                      ? 'border-primary bg-primary text-on-primary'
+                      : 'border-outline-variant/50 bg-surface-container-lowest/45 text-on-surface-variant',
                   )}
                 >
                   {b.label}
@@ -553,8 +553,8 @@ export function SettingsView({
           </div>
         </BentoBox>
 
-        <BentoBox span={2} className="space-y-2.5 p-4 text-xs">
-          <p className="text-[13px] font-semibold text-white">
+        <BentoBox span={2} className="space-y-2.5 p-4 text-body-small">
+          <p className="text-body-medium font-semibold text-on-surface">
             {t('Disques disponibles en salle', 'Plates available at the gym')}
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -632,7 +632,7 @@ export function SettingsView({
         )}
 
         {/* Préréglages rapides */}
-        <div className="grid grid-cols-3 gap-2 text-xs">
+        <div className="grid grid-cols-3 gap-2 text-body-small">
           {WARMUP_RAMP_PRESETS.map((preset) => {
             const isSame =
               preset.steps.length === steps.length &&
@@ -648,8 +648,8 @@ export function SettingsView({
                 className={cn(
                   'rounded-full border py-2 font-semibold transition-colors',
                   isSame
-                    ? 'border-white bg-white text-black'
-                    : 'border-white/[0.08] bg-[#141418] text-zinc-300',
+                    ? 'border-primary bg-primary text-on-primary'
+                    : 'border-outline-variant/50 bg-surface-container text-on-surface-variant',
                 )}
               >
                 {preset.label}
@@ -659,24 +659,22 @@ export function SettingsView({
         </div>
 
         {/* Liste des paliers éditables */}
-        <BentoBox span={2} className="divide-y divide-white/[0.06] p-0 text-xs">
+        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0 text-body-small">
           {steps.map((s, idx) => (
             <div
               key={idx}
               className="flex items-center justify-between gap-2 px-3.5 py-2.5"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-[11px] font-semibold text-zinc-200 tabular-nums">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-on-surface/[0.05] text-label-small font-semibold text-on-surface tabular-nums">
                 W{idx + 1}
               </span>
 
               {/* Pourcentage */}
-              <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-black/45 px-1.5 py-1">
+              <div className="flex items-center gap-1 rounded-full border border-outline-variant/50 bg-surface-container-lowest/45 px-1.5 py-1">
                 <IconButton
-                  variant="plain"
-                  size="2xs"
+                  variant="standard"
+                  size="xs"
                   icon={Minus}
-                  iconClassName="h-3 w-3"
-                  className="hover:bg-white/[0.08]"
                   label={t(`Diminuer le pourcentage série ${idx + 1}`, `Decrease percentage for set ${idx + 1}`)}
                   onClick={() => updateStep(idx, { percent: s.percent - 5 })}
                 />
@@ -692,23 +690,21 @@ export function SettingsView({
                         percent: parseInt(e.target.value, 10) || 5,
                       })
                     }
-                    className="w-9 bg-transparent text-right text-[13px] font-bold text-white tabular-nums outline-none"
+                    className="w-9 bg-transparent text-right text-body-medium font-bold text-on-surface tabular-nums outline-none"
                   />
-                  <span className="text-[11px] text-zinc-400">%</span>
+                  <span className="text-label-small text-on-surface-variant">%</span>
                 </div>
                 <IconButton
-                  variant="plain"
-                  size="2xs"
+                  variant="standard"
+                  size="xs"
                   icon={Plus}
-                  iconClassName="h-3 w-3"
-                  className="hover:bg-white/[0.08]"
                   label={t(`Augmenter le pourcentage série ${idx + 1}`, `Increase percentage for set ${idx + 1}`)}
                   onClick={() => updateStep(idx, { percent: s.percent + 5 })}
                 />
               </div>
 
               {/* Répétitions */}
-              <label className="flex items-baseline gap-1 rounded-full border border-white/[0.08] bg-black/45 px-2.5 py-1.5">
+              <label className="flex items-baseline gap-1 rounded-full border border-outline-variant/50 bg-surface-container-lowest/45 px-2.5 py-1.5">
                 <input
                   type="number"
                   min={1}
@@ -720,17 +716,16 @@ export function SettingsView({
                       reps: parseInt(e.target.value, 10) || 1,
                     })
                   }
-                  className="w-7 bg-transparent text-right text-[13px] font-bold text-white tabular-nums outline-none"
+                  className="w-7 bg-transparent text-right text-body-medium font-bold text-on-surface tabular-nums outline-none"
                 />
-                <span className="text-[11px] text-zinc-400">reps</span>
+                <span className="text-label-small text-on-surface-variant">reps</span>
               </label>
 
               {/* Supprimer le palier */}
               <IconButton
-                variant="plain"
-                size="xs"
+                variant="standard"
+                size="sm"
                 icon={X}
-                className="text-zinc-500"
                 label={t(`Supprimer série ${idx + 1}`, `Delete set ${idx + 1}`)}
                 disabled={steps.length <= 1}
                 onClick={() => removeStep(idx)}
@@ -742,7 +737,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={addStep}
-              className="flex w-full items-center justify-center gap-1.5 py-3 text-xs font-semibold text-zinc-200 hover:text-white active:bg-white/[0.03]"
+              className="flex w-full items-center justify-center gap-1.5 py-3 text-body-small font-semibold text-on-surface hover:text-on-surface active:bg-on-surface/[0.03]"
             >
               <Plus className="h-3.5 w-3.5" />
               {t("Ajouter une série d'échauffement", 'Add a warm-up set')}
@@ -751,12 +746,12 @@ export function SettingsView({
         </BentoBox>
 
         {/* Aperçu en direct selon charge de travail */}
-        <BentoBox span={2} className="space-y-3 p-4 text-xs">
+        <BentoBox span={2} className="space-y-3 p-4 text-body-small">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-white">
+            <span className="font-semibold text-on-surface">
               {t('Aperçu pour charge de travail', 'Preview for working weight')}
             </span>
-            <label className="flex items-baseline gap-1 rounded-full border border-white/[0.08] bg-black/45 px-3 py-1">
+            <label className="flex items-baseline gap-1 rounded-full border border-outline-variant/50 bg-surface-container-lowest/45 px-3 py-1">
               <input
                 type="number"
                 step="2.5"
@@ -767,28 +762,28 @@ export function SettingsView({
                     Math.max(0, parseFloat(e.target.value) || 0),
                   )
                 }
-                className="w-12 bg-transparent text-right text-[14px] font-bold text-white tabular-nums outline-none"
+                className="w-12 bg-transparent text-right text-body-medium font-bold text-on-surface tabular-nums outline-none"
               />
-              <span className="text-[11px] text-zinc-400">kg</span>
+              <span className="text-label-small text-on-surface-variant">kg</span>
             </label>
           </div>
 
-          <div className="divide-y divide-white/[0.05] border-t border-white/[0.06] tabular-nums">
+          <div className="divide-y divide-outline-variant/50 border-t border-outline-variant/50 tabular-nums">
             {previewRamp.map((item) => (
               <div
                 key={item.stepNumber}
                 className="flex items-center justify-between py-2"
               >
-                <span className="text-zinc-400">
+                <span className="text-on-surface-variant">
                   W{item.stepNumber} · {item.percent} %
                 </span>
-                <span className="font-semibold text-white">
+                <span className="font-semibold text-on-surface">
                   {item.weightKg} kg × {item.reps} reps
                 </span>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-label-small text-outline">
             {t(
               `Arrondi à ${settings.weightRoundStepKg} kg · minimum barre ${settings.defaultBarWeightKg} kg sur exercices barre.`,
               `Rounded to ${settings.weightRoundStepKg} kg · bar minimum ${settings.defaultBarWeightKg} kg on barbell exercises.`,
@@ -797,10 +792,9 @@ export function SettingsView({
         </BentoBox>
 
         <Button
-          variant="tonal"
+          variant="outlined"
           size="sm"
           fullWidth
-          className="gap-1.5 bg-[#141418]"
           onClick={() =>
             updateSettings({ warmupRampSteps: DEFAULT_WARMUP_RAMP_STEPS })
           }
@@ -817,13 +811,13 @@ export function SettingsView({
       <div className="space-y-4">
         {renderSubHeader(t('Surcharge progressive', 'Progressive overload'), t('Règles par défaut des séances', 'Default workout rules'))}
 
-        <BentoBox span={2} className="space-y-3.5 p-4 text-xs">
+        <BentoBox span={2} className="space-y-3.5 p-4 text-body-small">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[14px] font-semibold text-white">
+              <p className="text-body-medium font-semibold text-on-surface">
                 {t('Activer les suggestions', 'Enable suggestions')}
               </p>
-              <p className="text-zinc-500">
+              <p className="text-outline">
                 {t('Personnalisable par exercice sur chaque modèle', 'Customizable per exercise on each template')}
               </p>
             </div>
@@ -857,8 +851,8 @@ export function SettingsView({
 
           <div className="grid grid-cols-2 gap-2">
             {settings.defaultOverload.mode === 'weight' ? (
-              <label className="flex items-center justify-between rounded-2xl bg-black/40 px-3 py-2.5">
-                <span className="text-zinc-400">{t('Incrément (kg)', 'Increment (kg)')}</span>
+              <label className="flex items-center justify-between rounded-2xl bg-surface-container-lowest/40 px-3 py-2.5">
+                <span className="text-on-surface-variant">{t('Incrément (kg)', 'Increment (kg)')}</span>
                 <input
                   type="number"
                   step="0.5"
@@ -871,12 +865,12 @@ export function SettingsView({
                       },
                     })
                   }
-                  className="w-14 bg-transparent text-right font-bold text-white outline-none"
+                  className="w-14 bg-transparent text-right font-bold text-on-surface outline-none"
                 />
               </label>
             ) : (
-              <label className="flex items-center justify-between rounded-2xl bg-black/40 px-3 py-2.5">
-                <span className="text-zinc-400">{t('Incrément (reps)', 'Increment (reps)')}</span>
+              <label className="flex items-center justify-between rounded-2xl bg-surface-container-lowest/40 px-3 py-2.5">
+                <span className="text-on-surface-variant">{t('Incrément (reps)', 'Increment (reps)')}</span>
                 <input
                   type="number"
                   value={settings.defaultOverload.repStep}
@@ -888,12 +882,12 @@ export function SettingsView({
                       },
                     })
                   }
-                  className="w-14 bg-transparent text-right font-bold text-white outline-none"
+                  className="w-14 bg-transparent text-right font-bold text-on-surface outline-none"
                 />
               </label>
             )}
-            <label className="flex items-center justify-between rounded-2xl bg-black/40 px-3 py-2.5">
-              <span className="text-zinc-400">{t('Reps cibles', 'Target reps')}</span>
+            <label className="flex items-center justify-between rounded-2xl bg-surface-container-lowest/40 px-3 py-2.5">
+              <span className="text-on-surface-variant">{t('Reps cibles', 'Target reps')}</span>
               <input
                 type="number"
                 value={settings.defaultOverload.targetReps}
@@ -905,7 +899,7 @@ export function SettingsView({
                     },
                   })
                 }
-                className="w-14 bg-transparent text-right font-bold text-white outline-none"
+                className="w-14 bg-transparent text-right font-bold text-on-surface outline-none"
               />
             </label>
           </div>
@@ -919,11 +913,11 @@ export function SettingsView({
       <div className="space-y-4">
         {renderSubHeader(t('Carte musculaire', 'Muscle map'), t('Calcul du volume et muscles secondaires', 'Volume calculation and secondary muscles'))}
 
-        <BentoBox span={2} className="space-y-3 p-4 text-xs">
-          <p className="text-[14px] font-semibold text-white">
+        <BentoBox span={2} className="space-y-3 p-4 text-body-small">
+          <p className="text-body-medium font-semibold text-on-surface">
             {t('Poids des muscles secondaires', 'Secondary muscle weight')}
           </p>
-          <p className="text-zinc-400">
+          <p className="text-on-surface-variant">
             {t('Définit comment les muscles synergistes (ex : triceps au développé couché) comptent dans la carte musculaire et les séries par semaine.', 'Defines how synergist muscles (e.g. triceps on bench press) count in the muscle map and weekly sets.')}
           </p>
 
@@ -946,8 +940,8 @@ export function SettingsView({
                   className={cn(
                     'rounded-2xl border px-2 py-2.5 text-center font-semibold transition-colors',
                     active
-                      ? 'border-white bg-white text-black'
-                      : 'border-white/[0.08] bg-black/45 text-zinc-300',
+                      ? 'border-primary bg-primary text-on-primary'
+                      : 'border-outline-variant/50 bg-surface-container-lowest/45 text-on-surface-variant',
                   )}
                 >
                   {opt.label}
@@ -960,13 +954,22 @@ export function SettingsView({
     )
   }
 
+  if (subPage === 'theme') {
+    return (
+      <div className="space-y-4">
+        {renderSubHeader(t('Thème', 'Theme'), t('Material 3 Expressive', 'Material 3 Expressive'))}
+        <ThemeSettingsPanel />
+      </div>
+    )
+  }
+
   if (subPage === 'colors') {
     return (
       <div className="space-y-4">
         {renderSubHeader(t('Couleurs des workouts', 'Workout colors'), t('Étiquettes visuelles libres', 'Free visual labels'))}
 
-        <BentoBox span={2} className="space-y-3 p-4 text-xs">
-          <p className="text-zinc-400">
+        <BentoBox span={2} className="space-y-3 p-4 text-body-small">
+          <p className="text-on-surface-variant">
             {t("Les couleurs servent uniquement à organiser visuellement tes modèles et ton journal — elles ne sont liées à aucun type d'exercice. Tu peux nommer librement chaque couleur ou laisser son nom d'origine.", 'Colors are only used to visually organize your templates and log — they are not tied to any exercise type. You can name each color freely or keep its original name.')}
           </p>
 
@@ -974,7 +977,7 @@ export function SettingsView({
             {WORKOUT_COLORS.map((c) => (
               <label
                 key={c.id}
-                className="flex items-center gap-2 rounded-2xl bg-black/45 px-3 py-2.5"
+                className="flex items-center gap-2 rounded-2xl bg-surface-container-lowest/45 px-3 py-2.5"
               >
                 <span
                   className="h-3.5 w-3.5 shrink-0 rounded-full"
@@ -992,17 +995,16 @@ export function SettingsView({
                       },
                     })
                   }
-                  className="w-full bg-transparent text-white placeholder:text-zinc-500 outline-none"
+                  className="w-full bg-transparent text-on-surface placeholder:text-outline outline-none"
                 />
               </label>
             ))}
           </div>
 
           <Button
-            variant="tonal"
+            variant="outlined"
             size="sm"
             fullWidth
-            className="gap-1.5"
             onClick={() => updateSettings({ colorTags: {} })}
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -1029,7 +1031,7 @@ export function SettingsView({
         <SectionTitle>
           {t('Général', 'General')}
         </SectionTitle>
-        <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
           <SettingRow
             icon={Globe}
             label={t('Langue', 'Language')}
@@ -1067,12 +1069,11 @@ export function SettingsView({
             label={t('Objectif hebdo', 'Weekly goal')}
             description={t('Séances par semaine', 'Workouts per week')}
           >
-            <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-black/40 p-1">
+            <div className="flex items-center gap-1 rounded-full border border-outline-variant/50 bg-surface-container-lowest/40 p-1">
               <IconButton
-                variant="ghost"
+                variant="standard"
                 size="sm"
                 icon={Minus}
-                iconClassName="h-3.5 w-3.5"
                 label={t('Diminuer l’objectif', 'Decrease goal')}
                 disabled={(settings.weeklyWorkoutGoal ?? 4) <= 1}
                 onClick={() =>
@@ -1081,14 +1082,13 @@ export function SettingsView({
                   })
                 }
               />
-              <span className="w-6 text-center text-[14px] font-semibold text-white tabular-nums">
+              <span className="w-6 text-center text-body-medium font-semibold text-on-surface tabular-nums">
                 {settings.weeklyWorkoutGoal ?? 4}
               </span>
               <IconButton
-                variant="ghost"
+                variant="standard"
                 size="sm"
                 icon={Plus}
-                iconClassName="h-3.5 w-3.5"
                 label={t('Augmenter l’objectif', 'Increase goal')}
                 disabled={(settings.weeklyWorkoutGoal ?? 4) >= 14}
                 onClick={() =>
@@ -1117,6 +1117,13 @@ export function SettingsView({
           </SettingRow>
 
           <ListRow
+            icon={Paintbrush}
+            label={t('Thème', 'Theme')}
+            value={t('Material 3', 'Material 3')}
+            onClick={() => setSubPage('theme')}
+          />
+
+          <ListRow
             icon={Palette}
             label={t('Couleurs des workouts', 'Workout colors')}
             onClick={() => setSubPage('colors')}
@@ -1129,7 +1136,7 @@ export function SettingsView({
         <SectionTitle>
           {t('Entraînement', 'Workout Settings')}
         </SectionTitle>
-        <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
           <ListRow
             icon={UserCheck}
             label={t('Carte musculaire', 'Muscle map')}
@@ -1262,7 +1269,7 @@ export function SettingsView({
         <SectionTitle>
           {t('Outils & Données', 'Tools & Data')}
         </SectionTitle>
-        <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
           {onOpenCalculators && (
             <ListRow
               icon={Calculator}
@@ -1271,7 +1278,7 @@ export function SettingsView({
             />
           )}
 
-          <div className="space-y-3 p-4 text-xs">
+          <div className="space-y-3 p-4 text-body-small">
             <input
               ref={fileInputRef}
               type="file"
@@ -1281,18 +1288,18 @@ export function SettingsView({
             />
 
             <Button
-              variant="secondary"
-              size="md"
+              variant="tonal"
+              size="sm"
               fullWidth
               onClick={() => fileInputRef.current?.click()}
             >
-              <Upload className="h-4 w-4 text-zinc-200" />
+              <Upload className="h-4 w-4 text-on-surface" />
               {t('Importer un export CSV StrengthLog', 'Import a StrengthLog CSV export')}
             </Button>
 
             {importPreview && (
-              <div className="space-y-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3">
-                <p className="font-semibold text-white">
+              <div className="space-y-2 rounded-2xl border border-success/30 bg-success/10 p-3">
+                <p className="font-semibold text-on-surface">
                   {t('Prêt à importer :', 'Ready to import:')} {importPreview.workoutsCount}{' '}
                   {t('séances', 'workouts')} ({importPreview.setsCount} {t('séries', 'sets')})
                   {importPreview.newExercisesCount > 0
@@ -1304,15 +1311,14 @@ export function SettingsView({
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
-                    variant="secondary"
+                    variant="tonal"
                     size="sm"
-                    className="font-medium"
                     onClick={() => setImportPreview(null)}
                   >
                     {t('Annuler', 'Cancel')}
                   </Button>
                   <Button
-                    variant="confirm"
+                    variant="success"
                     size="sm"
                     onClick={confirmCsvImport}
                   >
@@ -1324,9 +1330,9 @@ export function SettingsView({
 
             <div className="grid grid-cols-2 gap-2">
               <Button
-                variant="tonal"
+                variant="outlined"
                 size="sm"
-                className="flex gap-1.5 text-zinc-200"
+                className="flex"
                 onClick={() => {
                   triggerFileDownload(
                     `sdf-lift-export-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -1340,9 +1346,9 @@ export function SettingsView({
                 {t('Exporter CSV', 'Export CSV')}
               </Button>
               <Button
-                variant="tonal"
+                variant="outlined"
                 size="sm"
-                className="flex gap-1.5 text-zinc-200"
+                className="flex"
                 onClick={() => {
                   triggerFileDownload(
                     `sdf-lift-backup-${new Date().toISOString().slice(0, 10)}.json`,

@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import type { VolumeTrendPoint } from '@/lib/statsEngine'
 import { cn, formatFrenchNumber } from '@/lib/utils'
+import { themeColor } from '@/theme/cssColor'
 
 interface BentoTrendChartProps {
   data: VolumeTrendPoint[]
@@ -32,13 +33,13 @@ export function BentoTrendChart({
   return (
     <div className="space-y-2.5">
       {showLegend && (
-        <div className="flex items-center justify-center gap-4 text-[11px]">
+        <div className="flex items-center justify-center gap-4 text-label-small">
           <button
             type="button"
             onClick={() => setShowDataPoints((v) => !v)}
             className={cn(
               'flex items-center gap-1.5 transition-opacity',
-              showDataPoints ? 'text-zinc-200' : 'text-zinc-600 line-through',
+              showDataPoints ? 'text-on-surface' : 'text-outline-variant line-through',
             )}
           >
             <span
@@ -52,7 +53,7 @@ export function BentoTrendChart({
             onClick={() => setShowTrendLine((v) => !v)}
             className={cn(
               'flex items-center gap-1.5 transition-opacity',
-              showTrendLine ? 'text-zinc-200' : 'text-zinc-600 line-through',
+              showTrendLine ? 'text-on-surface' : 'text-outline-variant line-through',
             )}
           >
             <span
@@ -71,46 +72,46 @@ export function BentoTrendChart({
             margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
           >
             <CartesianGrid
-              stroke="rgba(255,255,255,0.06)"
+              stroke={themeColor('on-surface', 0.06)}
               strokeDasharray="4 4"
             />
             <XAxis
               dataKey="label"
-              axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+              axisLine={{ stroke: themeColor('on-surface', 0.12) }}
               tickLine={false}
-              tick={{ fill: '#71717a', fontSize: 10 }}
+              tick={{ fill: themeColor('outline'), fontSize: 10 }}
               minTickGap={28}
             />
             <YAxis
               axisLine={false}
               tickLine={false}
-              tick={{ fill: '#71717a', fontSize: 10 }}
+              tick={{ fill: themeColor('outline'), fontSize: 10 }}
               tickFormatter={(v: number) =>
                 v >= 1000 ? `${Math.round(v / 1000)}k` : `${v}`
               }
             />
             <Tooltip
               cursor={{
-                stroke: 'rgba(255,255,255,0.18)',
+                stroke: themeColor('on-surface', 0.18),
                 strokeDasharray: '2 2',
               }}
               content={({ active, payload }) => {
                 if (!active || !payload || payload.length === 0) return null
                 const pt = payload[0].payload as VolumeTrendPoint
                 return (
-                  <div className="bento-glass rounded-2xl px-3 py-2 text-xs">
-                    <p className="font-medium text-zinc-400">
+                  <div className="bento-glass rounded-2xl px-3 py-2 text-body-small">
+                    <p className="font-medium text-on-surface-variant">
                       {pt.fullDateLabel}
                     </p>
                     {pt.workoutTitles.length > 0 && (
-                      <p className="mt-0.5 max-w-[190px] truncate text-[11px] text-zinc-300">
+                      <p className="mt-0.5 max-w-[190px] truncate text-label-small text-on-surface-variant">
                         {pt.workoutTitles.join(', ')}
                       </p>
                     )}
-                    <p className="mt-1 font-semibold text-white tabular-nums">
+                    <p className="mt-1 font-semibold text-on-surface tabular-nums">
                       {t('Volume :', 'Volume:')} {formatFrenchNumber(pt.dataPointKg)} kg
                     </p>
-                    <p className="text-[11px] text-sky-300 tabular-nums">
+                    <p className="text-label-small text-sky-300 tabular-nums">
                       {t('Tendance :', 'Trend:')} {formatFrenchNumber(pt.trendLineKg)} kg
                     </p>
                   </div>
@@ -125,7 +126,7 @@ export function BentoTrendChart({
                 strokeOpacity={0.42}
                 strokeWidth={1.3}
                 dot={{ r: 1.8, fill: accentColor, fillOpacity: 0.65, strokeWidth: 0 }}
-                activeDot={{ r: 3.5, fill: '#ffffff', strokeWidth: 0 }}
+                activeDot={{ r: 3.5, fill: themeColor('on-surface'), strokeWidth: 0 }}
               />
             )}
             {showTrendLine && (
@@ -137,7 +138,7 @@ export function BentoTrendChart({
                 dot={false}
                 activeDot={{
                   r: 4.5,
-                  fill: '#ffffff',
+                  fill: themeColor('on-surface'),
                   stroke: accentColor,
                   strokeWidth: 2,
                 }}

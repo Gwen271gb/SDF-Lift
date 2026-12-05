@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useLayoutEffect, useState } from 'react'
 import { Toaster } from 'sonner'
 import { FloatingNavBar } from '@/components/layout/FloatingNavBar'
 import { PhonePreviewShell } from '@/components/layout/PhonePreviewShell'
@@ -12,8 +12,10 @@ import { WorkoutBuilderDrawer } from '@/features/workout-launcher/WorkoutBuilder
 import { WorkoutLauncherDrawer } from '@/features/workout-launcher/WorkoutLauncherDrawer'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { applyTheme } from '@/theme'
 import { AppDataProvider, useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, WorkoutTemplate } from '@/types/workout'
+import { themeColor } from '@/theme/cssColor'
 
 // Secondary tabs are code-split to keep the initial mobile bundle small.
 // Home + active workout stay eager: they must open instantly in the gym.
@@ -233,13 +235,20 @@ function renderToaster(bottomPx: number) {
     position="bottom-center"
     offset={offset}
     mobileOffset={offset}
-    theme="dark"
+    theme="light"
     duration={3000}
     toastOptions={{
       style: {
-        background: '#18181b',
-        border: '1px solid rgba(255,255,255,0.08)',
-        color: '#fff',
+        // M3 snackbar colors
+        background: themeColor('inverse-surface'),
+        border: 'none',
+        color: themeColor('inverse-on-surface'),
+      },
+      // M3 snackbar action: text button in inverse primary
+      actionButtonStyle: {
+        background: 'transparent',
+        color: themeColor('inverse-primary'),
+        fontWeight: 500,
       },
     }}
   />
@@ -248,7 +257,13 @@ function renderToaster(bottomPx: number) {
 
 /** Premier lancement (ou après "Tout effacer") : onboarding à la place de l'app. */
 function AppGate() {
-  const { dataMode } = useAppData()
+  const { dataMode, settings } = useAppData()
+  const { themeSeedColor, themePaletteStyle } = settings
+
+  // Before paint, so changing the palette never flashes the previous one.
+  useLayoutEffect(() => {
+    applyTheme({ seed: themeSeedColor, style: themePaletteStyle })
+  }, [themeSeedColor, themePaletteStyle])
   if (dataMode === null) {
     return (
       <PhonePreviewShell scrollResetKey="onboarding" statusBarTone="default" fixedOverlay={renderToaster(96)}>

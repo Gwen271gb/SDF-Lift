@@ -72,7 +72,7 @@ const HUB_GROUPS: Array<{ title: string; titleEn: string; items: CalcMenuItem[] 
         helpTextEn:
           'Estimates your 1RM from any set (Epley or Brzycki depending on your settings) and shows target weights from 60% to 100%.',
         icon: Dumbbell,
-        iconColor: 'text-amber-400',
+        iconColor: 'text-warning',
       },
       {
         id: 'plates',
@@ -98,7 +98,7 @@ const HUB_GROUPS: Array<{ title: string; titleEn: string; items: CalcMenuItem[] 
         helpTextEn:
           'From a set rated in RPE (6–10) or RIR (4–0), estimates your 1RM for the day and builds the weight grid for your next sets.',
         icon: BarChart3,
-        iconColor: 'text-rose-400',
+        iconColor: 'text-error',
       },
     ],
   },
@@ -117,7 +117,7 @@ const HUB_GROUPS: Array<{ title: string; titleEn: string; items: CalcMenuItem[] 
         helpTextEn:
           'Plan a progressive ramp-up without excess fatigue, whether before your working sets or to go for a true 100% PR.',
         icon: TrendingUp,
-        iconColor: 'text-red-400',
+        iconColor: 'text-error',
       },
       {
         id: 'strength-scores',
@@ -149,7 +149,7 @@ const HUB_GROUPS: Array<{ title: string; titleEn: string; items: CalcMenuItem[] 
         helpTextEn:
           'Estimates your daily calorie expenditure (Mifflin-St Jeor) and your recommended protein range (1.6 to 2.2 g/kg).',
         icon: Flame,
-        iconColor: 'text-emerald-400',
+        iconColor: 'text-success',
       },
     ],
   },
@@ -273,7 +273,7 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
               <SectionTitle>
                 {isEn ? group.titleEn : group.title}
               </SectionTitle>
-              <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+              <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
                 {group.items.map((item) => {
                   const Icon = item.icon
                   const helpOpen = openHelpId === item.id
@@ -285,8 +285,8 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                           onClick={() => setPage(item.id)}
                           className="flex min-w-0 flex-1 items-center gap-3 text-left"
                         >
-                          <Icon className="h-[18px] w-[18px] shrink-0 text-zinc-300" />
-                          <span className="truncate text-[14px] font-medium text-white">
+                          <Icon className="h-[18px] w-[18px] shrink-0 text-on-surface-variant" />
+                          <span className="truncate text-body-medium font-medium text-on-surface">
                             {isEn ? item.labelEn : item.label}
                           </span>
                         </button>
@@ -303,8 +303,8 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                             className={cn(
                               'flex h-8 w-8 items-center justify-center rounded-full transition-colors',
                               helpOpen
-                                ? 'bg-white/10 text-white'
-                                : 'text-zinc-500 hover:text-zinc-300',
+                                ? 'bg-on-surface/10 text-on-surface'
+                                : 'text-outline hover:text-on-surface-variant',
                             )}
                           >
                             <HelpCircle className="h-4 w-4" />
@@ -313,7 +313,7 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                             type="button"
                             onClick={() => setPage(item.id)}
                             aria-label={t(`Ouvrir ${item.label}`, `Open ${item.labelEn}`)}
-                            className="flex h-7 w-6 items-center justify-center text-zinc-600"
+                            className="flex h-7 w-6 items-center justify-center text-outline-variant"
                           >
                             <ChevronRight className="h-4 w-4" />
                           </button>
@@ -321,7 +321,7 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                       </div>
 
                       {helpOpen && (
-                        <p className="border-t border-white/[0.04] bg-black/35 px-4 py-2.5 text-xs text-zinc-400">
+                        <p className="border-t border-outline-variant/50 bg-surface-container-lowest/35 px-4 py-2.5 text-body-small text-on-surface-variant">
                           {isEn ? item.helpTextEn : item.helpText}
                         </p>
                       )}
@@ -340,8 +340,8 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
         <div className="space-y-4">
           <BentoBox span={2} className="space-y-4 p-4">
             <div className="grid grid-cols-2 gap-3">
-              <label className="rounded-2xl bg-black/45 p-3">
-                <span className="text-[11px] text-zinc-500">{t('Charge (kg)', 'Weight (kg)')}</span>
+              <label className="rounded-2xl bg-surface-container-lowest/45 p-3">
+                <span className="text-label-small text-outline">{t('Charge (kg)', 'Weight (kg)')}</span>
                 <input
                   type="number"
                   step="0.5"
@@ -350,11 +350,11 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                   onChange={(e) =>
                     setCalcWeight(Math.max(0, parseFloat(e.target.value) || 0))
                   }
-                  className="mt-1 w-full bg-transparent text-2xl font-bold text-white tabular-nums outline-none"
+                  className="mt-1 w-full bg-transparent text-headline-small font-bold text-on-surface tabular-nums outline-none"
                 />
               </label>
-              <label className="rounded-2xl bg-black/45 p-3">
-                <span className="text-[11px] text-zinc-500">{t('Répétitions', 'Reps')}</span>
+              <label className="rounded-2xl bg-surface-container-lowest/45 p-3">
+                <span className="text-label-small text-outline">{t('Répétitions', 'Reps')}</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -362,30 +362,30 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                   onChange={(e) =>
                     setCalcReps(Math.max(1, parseInt(e.target.value, 10) || 1))
                   }
-                  className="mt-1 w-full bg-transparent text-2xl font-bold text-white tabular-nums outline-none"
+                  className="mt-1 w-full bg-transparent text-headline-small font-bold text-on-surface tabular-nums outline-none"
                 />
               </label>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4 text-center">
-              <p className="text-xs text-zinc-400">
+            <div className="rounded-2xl border border-outline-variant/50 bg-on-surface/[0.04] p-4 text-center">
+              <p className="text-body-small text-on-surface-variant">
                 {t('1RM estimé', 'Estimated 1RM')} (
                 {settings.oneRmFormula === 'brzycki' ? 'Brzycki' : 'Epley'})
               </p>
-              <p className="mt-1 text-3xl font-bold text-white tabular-nums">
+              <p className="mt-1 text-headline-large font-bold text-on-surface tabular-nums">
                 {est1RM} kg
               </p>
             </div>
           </BentoBox>
 
-          <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+          <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
             {PCT_TABLE.map((pct) => (
               <div
                 key={pct}
-                className="flex items-center justify-between px-4 py-2.5 text-xs tabular-nums"
+                className="flex items-center justify-between px-4 py-2.5 text-body-small tabular-nums"
               >
-                <span className="font-semibold text-zinc-400">{pct}%</span>
-                <span className="text-sm font-bold text-white">
+                <span className="font-semibold text-on-surface-variant">{pct}%</span>
+                <span className="text-body-medium font-bold text-on-surface">
                   {Math.round(((est1RM * pct) / 100) * 2) / 2} kg
                 </span>
               </div>
@@ -398,8 +398,8 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
         <div className="space-y-4">
           <BentoBox span={2} className="space-y-4 p-4">
             <div className="grid grid-cols-2 gap-3">
-              <label className="rounded-2xl bg-black/45 p-3">
-                <span className="text-[11px] text-zinc-500">{t('Charge (kg)', 'Weight (kg)')}</span>
+              <label className="rounded-2xl bg-surface-container-lowest/45 p-3">
+                <span className="text-label-small text-outline">{t('Charge (kg)', 'Weight (kg)')}</span>
                 <input
                   type="number"
                   step="2.5"
@@ -408,11 +408,11 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                   onChange={(e) =>
                     setRpeWeight(Math.max(0, parseFloat(e.target.value) || 0))
                   }
-                  className="mt-1 w-full bg-transparent text-2xl font-bold text-white tabular-nums outline-none"
+                  className="mt-1 w-full bg-transparent text-headline-small font-bold text-on-surface tabular-nums outline-none"
                 />
               </label>
-              <label className="rounded-2xl bg-black/45 p-3">
-                <span className="text-[11px] text-zinc-500">{t('Répétitions', 'Reps')}</span>
+              <label className="rounded-2xl bg-surface-container-lowest/45 p-3">
+                <span className="text-label-small text-outline">{t('Répétitions', 'Reps')}</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -422,13 +422,13 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                       Math.min(12, Math.max(1, parseInt(e.target.value, 10) || 1)),
                     )
                   }
-                  className="mt-1 w-full bg-transparent text-2xl font-bold text-white tabular-nums outline-none"
+                  className="mt-1 w-full bg-transparent text-headline-small font-bold text-on-surface tabular-nums outline-none"
                 />
               </label>
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs text-zinc-400">
+              <div className="flex items-center justify-between text-body-small text-on-surface-variant">
                 <span>{t('RPE ressenti', 'Perceived RPE')}</span>
                 <span className="font-semibold text-sky-300 tabular-nums">
                   RIR {Math.max(0, 10 - rpeVal)}
@@ -451,45 +451,45 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4 text-center">
-              <p className="text-xs text-zinc-400">
+            <div className="rounded-2xl border border-outline-variant/50 bg-on-surface/[0.04] p-4 text-center">
+              <p className="text-body-small text-on-surface-variant">
                 {t('1RM estimé', 'Estimated 1RM')} ({rpeResult.pctUsed}% {t('utilisés', 'used')})
               </p>
-              <p className="mt-1 text-3xl font-bold text-white tabular-nums">
+              <p className="mt-1 text-headline-large font-bold text-on-surface tabular-nums">
                 {rpeResult.estimated1RM} kg
               </p>
             </div>
           </BentoBox>
 
           <BentoBox span={2} className="space-y-2 p-4">
-            <p className="text-xs font-semibold text-zinc-400">
+            <p className="text-body-small font-semibold text-on-surface-variant">
               {t(
                 `Charges cibles par Reps × RPE / RIR (arrondi ${settings.weightRoundStepKg} kg)`,
                 `Target weights by Reps × RPE / RIR (rounded to ${settings.weightRoundStepKg} kg)`,
               )}
             </p>
-            <div className="grid grid-cols-5 gap-1 border-b border-white/[0.06] pb-1.5 text-center text-[10px] font-semibold text-zinc-500">
+            <div className="grid grid-cols-5 gap-1 border-b border-outline-variant/50 pb-1.5 text-center text-[10px] font-semibold text-outline">
               <span className="text-left">Reps</span>
               <span>RPE 10</span>
               <span>RPE 9</span>
               <span>RPE 8</span>
               <span>RPE 7</span>
             </div>
-            <div className="divide-y divide-white/[0.05] text-center text-xs tabular-nums">
+            <div className="divide-y divide-outline-variant/50 text-center text-body-small tabular-nums">
               {rpeResult.matrix.map((row) => (
                 <div
                   key={row.reps}
                   className="grid grid-cols-5 items-center py-2"
                 >
-                  <span className="text-left font-bold text-zinc-300">
+                  <span className="text-left font-bold text-on-surface-variant">
                     {row.reps}
                   </span>
-                  <span className="font-semibold text-rose-300">
+                  <span className="font-semibold text-error">
                     {row.rpe10Kg}
                   </span>
-                  <span className="text-white">{row.rpe9Kg}</span>
-                  <span className="text-zinc-200">{row.rpe8Kg}</span>
-                  <span className="text-zinc-400">{row.rpe7Kg}</span>
+                  <span className="text-on-surface">{row.rpe9Kg}</span>
+                  <span className="text-on-surface">{row.rpe8Kg}</span>
+                  <span className="text-on-surface-variant">{row.rpe7Kg}</span>
                 </div>
               ))}
             </div>
@@ -511,7 +511,7 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
 
           <BentoBox span={2} className="p-4">
             <label className="block">
-              <span className="text-xs text-zinc-400">
+              <span className="text-body-small text-on-surface-variant">
                 {warmupMode === 'max'
                   ? t('Barre maximale visée (kg)', 'Target max weight (kg)')
                   : t('Charge de travail visée (kg)', 'Target working weight (kg)')}
@@ -524,31 +524,31 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                 onChange={(e) =>
                   setWarmupTarget(Math.max(0, parseFloat(e.target.value) || 0))
                 }
-                className="mt-1 w-full bg-transparent text-3xl font-bold text-white tabular-nums outline-none"
+                className="mt-1 w-full bg-transparent text-headline-large font-bold text-on-surface tabular-nums outline-none"
               />
             </label>
           </BentoBox>
 
-          <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+          <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
             {warmupSteps.map((step) => (
               <div
                 key={step.stepNumber}
-                className="flex items-center justify-between px-4 py-3 text-xs tabular-nums"
+                className="flex items-center justify-between px-4 py-3 text-body-small tabular-nums"
               >
-                <span className="font-semibold text-zinc-400">
+                <span className="font-semibold text-on-surface-variant">
                   {t('Échauffement', 'Warm-up')} {step.stepNumber} ({step.percent}%)
                 </span>
-                <span className="text-sm font-bold text-white">
+                <span className="text-body-medium font-bold text-on-surface">
                   {step.weightKg} kg × {step.reps} reps
                 </span>
               </div>
             ))}
             {warmupMode === 'max' && (
-              <div className="flex items-center justify-between bg-emerald-500/10 px-4 py-3 text-xs tabular-nums">
-                <span className="font-semibold text-emerald-300">
+              <div className="flex items-center justify-between bg-success/10 px-4 py-3 text-body-small tabular-nums">
+                <span className="font-semibold text-success">
                   {t('Tentative PR (100%)', 'PR attempt (100%)')}
                 </span>
-                <span className="text-sm font-bold text-white">
+                <span className="text-body-medium font-bold text-on-surface">
                   {warmupTarget} kg × 1 rep
                 </span>
               </div>
@@ -556,26 +556,26 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
           </BentoBox>
 
           {warmupMode === 'max' && (
-            <BentoBox span={2} className="space-y-2.5 p-4 text-xs">
-              <p className="font-semibold text-white">
+            <BentoBox span={2} className="space-y-2.5 p-4 text-body-small">
+              <p className="font-semibold text-on-surface">
                 {t('Stratégie 3 essais (Test max / Compétition)', '3-attempt strategy (Max test / Meet)')}
               </p>
               <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
-                <div className="rounded-2xl bg-black/45 p-2.5">
-                  <p className="text-[10px] text-zinc-500">{t('1ère barre (91%)', '1st attempt (91%)')}</p>
-                  <p className="mt-0.5 text-base font-bold text-emerald-400">
+                <div className="rounded-2xl bg-surface-container-lowest/45 p-2.5">
+                  <p className="text-[10px] text-outline">{t('1ère barre (91%)', '1st attempt (91%)')}</p>
+                  <p className="mt-0.5 text-body-large font-bold text-success">
                     {meetAttempts.openerKg} kg
                   </p>
                 </div>
-                <div className="rounded-2xl bg-black/45 p-2.5">
-                  <p className="text-[10px] text-zinc-500">{t('2e barre (96%)', '2nd attempt (96%)')}</p>
-                  <p className="mt-0.5 text-base font-bold text-sky-400">
+                <div className="rounded-2xl bg-surface-container-lowest/45 p-2.5">
+                  <p className="text-[10px] text-outline">{t('2e barre (96%)', '2nd attempt (96%)')}</p>
+                  <p className="mt-0.5 text-body-large font-bold text-sky-400">
                     {meetAttempts.secondKg} kg
                   </p>
                 </div>
-                <div className="rounded-2xl bg-black/45 p-2.5">
-                  <p className="text-[10px] text-zinc-500">{t('3e barre (100%)', '3rd attempt (100%)')}</p>
-                  <p className="mt-0.5 text-base font-bold text-rose-400">
+                <div className="rounded-2xl bg-surface-container-lowest/45 p-2.5">
+                  <p className="text-[10px] text-outline">{t('3e barre (100%)', '3rd attempt (100%)')}</p>
+                  <p className="mt-0.5 text-body-large font-bold text-error">
                     {meetAttempts.thirdKg} kg
                   </p>
                 </div>
@@ -598,8 +598,8 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
           />
 
           <BentoBox span={2} className="grid grid-cols-2 gap-3 p-4">
-            <label className="rounded-2xl bg-black/45 p-3">
-              <span className="text-[11px] text-zinc-500">
+            <label className="rounded-2xl bg-surface-container-lowest/45 p-3">
+              <span className="text-label-small text-outline">
                 {t('Poids de corps (kg)', 'Bodyweight (kg)')}
               </span>
               <input
@@ -609,11 +609,11 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                 onChange={(e) =>
                   setScoreBw(Math.max(35, parseFloat(e.target.value) || 75))
                 }
-                className="mt-1 w-full bg-transparent text-2xl font-bold text-white tabular-nums outline-none"
+                className="mt-1 w-full bg-transparent text-headline-small font-bold text-on-surface tabular-nums outline-none"
               />
             </label>
-            <label className="rounded-2xl bg-black/45 p-3">
-              <span className="text-[11px] text-zinc-500">
+            <label className="rounded-2xl bg-surface-container-lowest/45 p-3">
+              <span className="text-label-small text-outline">
                 {t('Total SBD ou barre (kg)', 'SBD total or bar (kg)')}
               </span>
               <input
@@ -623,27 +623,27 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                 onChange={(e) =>
                   setScoreTotal(Math.max(0, parseFloat(e.target.value) || 0))
                 }
-                className="mt-1 w-full bg-transparent text-2xl font-bold text-white tabular-nums outline-none"
+                className="mt-1 w-full bg-transparent text-headline-small font-bold text-on-surface tabular-nums outline-none"
               />
             </label>
           </BentoBox>
 
           <BentoBox span={2} className="grid grid-cols-3 gap-2 p-4 text-center tabular-nums">
-            <div className="rounded-2xl bg-black/45 p-3">
-              <p className="text-[11px] text-zinc-500">DOTS</p>
-              <p className="mt-1 text-xl font-bold text-violet-300">
+            <div className="rounded-2xl bg-surface-container-lowest/45 p-3">
+              <p className="text-label-small text-outline">DOTS</p>
+              <p className="mt-1 text-title-large font-bold text-violet-300">
                 {scores.dots}
               </p>
             </div>
-            <div className="rounded-2xl bg-black/45 p-3">
-              <p className="text-[11px] text-zinc-500">IPF GL</p>
-              <p className="mt-1 text-xl font-bold text-sky-300">
+            <div className="rounded-2xl bg-surface-container-lowest/45 p-3">
+              <p className="text-label-small text-outline">IPF GL</p>
+              <p className="mt-1 text-title-large font-bold text-sky-300">
                 {scores.ipfGlPoints}
               </p>
             </div>
-            <div className="rounded-2xl bg-black/45 p-3">
-              <p className="text-[11px] text-zinc-500">{t('Ratio PDC', 'BW ratio')}</p>
-              <p className="mt-1 text-xl font-bold text-white">
+            <div className="rounded-2xl bg-surface-container-lowest/45 p-3">
+              <p className="text-label-small text-outline">{t('Ratio PDC', 'BW ratio')}</p>
+              <p className="mt-1 text-title-large font-bold text-on-surface">
                 {scores.bodyweightRatio}×
               </p>
             </div>
@@ -663,10 +663,10 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
             ]}
           />
 
-          <BentoBox span={2} className="space-y-3 p-4 text-xs">
+          <BentoBox span={2} className="space-y-3 p-4 text-body-small">
             <div className="grid grid-cols-3 gap-2">
-              <label className="rounded-2xl bg-black/45 p-2.5">
-                <span className="text-[10px] text-zinc-500">{t('Poids (kg)', 'Weight (kg)')}</span>
+              <label className="rounded-2xl bg-surface-container-lowest/45 p-2.5">
+                <span className="text-[10px] text-outline">{t('Poids (kg)', 'Weight (kg)')}</span>
                 <input
                   type="number"
                   step="0.5"
@@ -676,11 +676,11 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                       Math.max(35, parseFloat(e.target.value) || 75),
                     )
                   }
-                  className="mt-0.5 w-full bg-transparent text-lg font-bold text-white tabular-nums outline-none"
+                  className="mt-0.5 w-full bg-transparent text-title-medium font-bold text-on-surface tabular-nums outline-none"
                 />
               </label>
-              <label className="rounded-2xl bg-black/45 p-2.5">
-                <span className="text-[10px] text-zinc-500">{t('Taille (cm)', 'Height (cm)')}</span>
+              <label className="rounded-2xl bg-surface-container-lowest/45 p-2.5">
+                <span className="text-[10px] text-outline">{t('Taille (cm)', 'Height (cm)')}</span>
                 <input
                   type="number"
                   value={nutriHeight}
@@ -689,11 +689,11 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                       Math.max(120, parseInt(e.target.value, 10) || 175),
                     )
                   }
-                  className="mt-0.5 w-full bg-transparent text-lg font-bold text-white tabular-nums outline-none"
+                  className="mt-0.5 w-full bg-transparent text-title-medium font-bold text-on-surface tabular-nums outline-none"
                 />
               </label>
-              <label className="rounded-2xl bg-black/45 p-2.5">
-                <span className="text-[10px] text-zinc-500">{t('Âge (ans)', 'Age (years)')}</span>
+              <label className="rounded-2xl bg-surface-container-lowest/45 p-2.5">
+                <span className="text-[10px] text-outline">{t('Âge (ans)', 'Age (years)')}</span>
                 <input
                   type="number"
                   value={nutriAge}
@@ -702,13 +702,13 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                       Math.max(14, parseInt(e.target.value, 10) || 25),
                     )
                   }
-                  className="mt-0.5 w-full bg-transparent text-lg font-bold text-white tabular-nums outline-none"
+                  className="mt-0.5 w-full bg-transparent text-title-medium font-bold text-on-surface tabular-nums outline-none"
                 />
               </label>
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-zinc-400">{t("Niveau d'activité", 'Activity level')}</span>
+              <span className="text-on-surface-variant">{t("Niveau d'activité", 'Activity level')}</span>
               <div className="grid grid-cols-4 gap-1.5">
                 {[
                   { factor: 1.2, label: t('Sédentaire', 'Sedentary') },
@@ -723,8 +723,8 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                     className={cn(
                       'rounded-xl border px-1.5 py-2 text-[10px] font-semibold',
                       activityFactor === act.factor
-                        ? 'border-white bg-white text-black'
-                        : 'border-white/[0.08] bg-black/45 text-zinc-300',
+                        ? 'border-primary bg-primary text-on-primary'
+                        : 'border-outline-variant/50 bg-surface-container-lowest/45 text-on-surface-variant',
                     )}
                   >
                     {act.label}
@@ -734,52 +734,52 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
             </div>
           </BentoBox>
 
-          <BentoBox span={2} className="space-y-3 p-4 text-xs tabular-nums">
-            <p className="font-semibold text-white">
+          <BentoBox span={2} className="space-y-3 p-4 text-body-small tabular-nums">
+            <p className="font-semibold text-on-surface">
               {t('Besoins journaliers estimés', 'Estimated daily needs')}
             </p>
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-2xl bg-black/45 p-2.5">
-                <p className="text-[10px] text-zinc-500">{t('Sèche (-350)', 'Cut (-350)')}</p>
-                <p className="mt-0.5 text-base font-bold text-amber-300">
+              <div className="rounded-2xl bg-surface-container-lowest/45 p-2.5">
+                <p className="text-[10px] text-outline">{t('Sèche (-350)', 'Cut (-350)')}</p>
+                <p className="mt-0.5 text-body-large font-bold text-warning">
                   {formatFrenchNumber(nutrition.cutKcal)}
                 </p>
-                <p className="text-[10px] text-zinc-500">kcal</p>
+                <p className="text-[10px] text-outline">kcal</p>
               </div>
-              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-2.5">
-                <p className="text-[10px] text-emerald-300">{t('Maintien', 'Maintenance')}</p>
-                <p className="mt-0.5 text-base font-bold text-white">
+              <div className="rounded-2xl border border-success/30 bg-success/10 p-2.5">
+                <p className="text-[10px] text-success">{t('Maintien', 'Maintenance')}</p>
+                <p className="mt-0.5 text-body-large font-bold text-on-surface">
                   {formatFrenchNumber(nutrition.maintenanceKcal)}
                 </p>
-                <p className="text-[10px] text-zinc-400">kcal</p>
+                <p className="text-[10px] text-on-surface-variant">kcal</p>
               </div>
-              <div className="rounded-2xl bg-black/45 p-2.5">
-                <p className="text-[10px] text-zinc-500">{t('Masse (+300)', 'Bulk (+300)')}</p>
-                <p className="mt-0.5 text-base font-bold text-sky-300">
+              <div className="rounded-2xl bg-surface-container-lowest/45 p-2.5">
+                <p className="text-[10px] text-outline">{t('Masse (+300)', 'Bulk (+300)')}</p>
+                <p className="mt-0.5 text-body-large font-bold text-sky-300">
                   {formatFrenchNumber(nutrition.bulkKcal)}
                 </p>
-                <p className="text-[10px] text-zinc-500">kcal</p>
+                <p className="text-[10px] text-outline">kcal</p>
               </div>
             </div>
 
-            <div className="rounded-2xl bg-black/45 p-3">
-              <p className="mb-1.5 text-[11px] text-zinc-400">
+            <div className="rounded-2xl bg-surface-container-lowest/45 p-3">
+              <p className="mb-1.5 text-label-small text-on-surface-variant">
                 {t('Protéines recommandées (musculation)', 'Recommended protein (strength training)')}
               </p>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-300">
+                <span className="text-on-surface-variant">
                   {t('1,6 g/kg :', '1.6 g/kg:')}{' '}
-                  <strong className="text-white">{nutrition.proteinMinG} g</strong>
+                  <strong className="text-on-surface">{nutrition.proteinMinG} g</strong>
                 </span>
-                <span className="text-emerald-300">
+                <span className="text-success">
                   {t('2,0 g/kg :', '2.0 g/kg:')}{' '}
-                  <strong className="text-white">
+                  <strong className="text-on-surface">
                     {nutrition.proteinOptimalG} g
                   </strong>
                 </span>
-                <span className="text-zinc-300">
+                <span className="text-on-surface-variant">
                   {t('2,2 g/kg :', '2.2 g/kg:')}{' '}
-                  <strong className="text-white">
+                  <strong className="text-on-surface">
                     {nutrition.proteinHighG} g
                   </strong>
                 </span>

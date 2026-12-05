@@ -106,11 +106,11 @@ export function MostTrainedExercisesView({
 
       {/* Graphique vertical : X = Exercice, Y = Fréquence / Séries / Volume */}
       <BentoBox span={2} className="space-y-2 p-4">
-        <p className="text-xs text-zinc-400">
+        <p className="text-body-small text-on-surface-variant">
           {t('Top 8 (appuie sur une barre pour ouvrir la fiche)', 'Top 8 (tap a bar to open the exercise)')}
         </p>
         {chartData.length === 0 ? (
-          <p className="py-8 text-center text-sm text-zinc-500">
+          <p className="py-8 text-center text-body-medium text-outline">
             {t('Aucun exercice sur cette période.', 'No exercises in this period.')}
           </p>
         ) : (
@@ -156,7 +156,7 @@ export function MostTrainedExercisesView({
 
       {/* Top 1, 2, 3 par défaut + bouton pour déplier tout le tableau */}
       {items.length > 0 && (
-        <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
           {(showAllExercises || query.trim().length > 0
             ? items
             : items.slice(0, 3)
@@ -175,17 +175,17 @@ export function MostTrainedExercisesView({
                 key={item.exerciseId}
                 type="button"
                 onClick={() => onSelectExercise(item.exerciseId)}
-                className="flex w-full items-center justify-between px-4 py-3 text-left text-xs transition-colors hover:bg-white/[0.02]"
+                className="flex w-full items-center justify-between px-4 py-3 text-left text-body-small transition-colors hover:bg-on-surface/[0.02]"
               >
-                <span className="flex min-w-0 items-center gap-2 pr-2 font-medium text-white">
-                  <span className="w-5 text-zinc-500 tabular-nums">
+                <span className="flex min-w-0 items-center gap-2 pr-2 font-medium text-on-surface">
+                  <span className="w-5 text-outline tabular-nums">
                     {idx + 1}.
                   </span>
                   <span className="truncate">{item.name}</span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1 font-semibold text-zinc-300 tabular-nums">
+                <span className="flex shrink-0 items-center gap-1 font-semibold text-on-surface-variant tabular-nums">
                   {valLabel}
-                  <ChevronRight className="h-3.5 w-3.5 text-zinc-500" />
+                  <ChevronRight className="h-3.5 w-3.5 text-outline" />
                 </span>
               </button>
             )
@@ -195,7 +195,7 @@ export function MostTrainedExercisesView({
             <button
               type="button"
               onClick={() => setShowAllExercises((v) => !v)}
-              className="flex w-full items-center justify-center gap-1.5 px-4 py-3 text-xs font-medium text-zinc-400 transition-colors hover:text-white"
+              className="flex w-full items-center justify-center gap-1.5 px-4 py-3 text-body-small font-medium text-on-surface-variant transition-colors hover:text-on-surface"
             >
               <span>
                 {showAllExercises

@@ -124,14 +124,13 @@ export function WorkoutLauncherDrawer({
             <IconButton
               icon={ArrowLeft}
               label={t('Retour', 'Back')}
-              size="md"
               onClick={() => setPreviewProgram(null)}
             />
             <div className="min-w-0">
-              <Drawer.Title className="truncate text-[17px] font-bold text-white">
+              <Drawer.Title className="truncate text-title-medium font-bold text-on-surface">
                 {previewProgram.name}
               </Drawer.Title>
-              <Drawer.Description className="text-xs text-zinc-400">
+              <Drawer.Description className="text-body-small text-on-surface-variant">
                 {isEn
                   ? previewProgram.frequencyEn
                   : previewProgram.frequency}{' '}
@@ -141,7 +140,7 @@ export function WorkoutLauncherDrawer({
           </div>
 
           <div className="bento-surface space-y-2 rounded-[20px] p-4">
-            <p className="text-xs leading-relaxed text-zinc-300">
+            <p className="text-body-small leading-relaxed text-on-surface-variant">
               {isEn
                 ? previewProgram.descriptionEn
                 : previewProgram.description}
@@ -178,14 +177,14 @@ export function WorkoutLauncherDrawer({
                     }}
                   />
                   <div className="min-w-0 pr-2">
-                    <p className="truncate text-[14px] font-medium text-white">
+                    <p className="truncate text-body-medium font-medium text-on-surface">
                       {tpl.name}
                     </p>
-                    <p className="truncate text-[11px] text-zinc-500">
+                    <p className="truncate text-label-small text-outline">
                       {summarizeTemplateMuscles(tpl, lang)}
                     </p>
                   </div>
-                  <Play className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <Play className="h-4 w-4 shrink-0 text-success" />
                 </button>
               )
             })}
@@ -198,7 +197,7 @@ export function WorkoutLauncherDrawer({
             )
             return (
               <Button
-                size="lg"
+                size="md"
                 fullWidth
                 onClick={() => handleFollowProgram(previewProgram)}
               >
@@ -221,7 +220,7 @@ export function WorkoutLauncherDrawer({
       <div className="no-scrollbar flex-1 space-y-6 overflow-y-auto px-4 pt-2 pb-6">
         {/* Programmes rapides */}
         <section className="space-y-2.5">
-          <Drawer.Title className="text-[16px] font-semibold text-white">
+          <Drawer.Title className="text-body-large font-semibold text-on-surface">
             {t('Suivre un programme', 'Follow a program')}
           </Drawer.Title>
           <Drawer.Description className="sr-only">
@@ -245,16 +244,16 @@ export function WorkoutLauncherDrawer({
                 >
                   <div className="flex items-center gap-3.5">
                     <span
-                      className="flex h-10 w-10 items-center justify-center rounded-xl text-black"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl text-on-primary"
                       style={{ backgroundColor: program.color }}
                     >
                       <Dumbbell className="h-5 w-5" />
                     </span>
                     <div>
-                      <p className="text-[14px] font-semibold text-white">
+                      <p className="text-body-medium font-semibold text-on-surface">
                         {program.name}
                       </p>
-                      <p className="text-xs text-zinc-400">
+                      <p className="text-body-small text-on-surface-variant">
                         {isEn ? program.frequencyEn : program.frequency}
                         {alreadyAdded
                           ? ` · ${t('Suivi', 'Following')}`
@@ -262,7 +261,7 @@ export function WorkoutLauncherDrawer({
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-zinc-600" />
+                  <ChevronRight className="h-4 w-4 text-outline-variant" />
                 </button>
               )
             })}
@@ -277,14 +276,14 @@ export function WorkoutLauncherDrawer({
                 className="bento-surface flex items-center justify-between rounded-[18px] px-3 py-3 text-left transition-transform active:scale-[0.985]"
               >
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] text-white">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-on-surface/[0.08] text-on-surface">
                     <Layers className="h-4 w-4" />
                   </span>
-                  <span className="text-xs font-medium text-white">
+                  <span className="text-body-small font-medium text-on-surface">
                     {t('Programmes', 'Programs')}
                   </span>
                 </div>
-                <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
+                <ChevronRight className="h-3.5 w-3.5 text-outline-variant" />
               </button>
 
               <button
@@ -296,14 +295,14 @@ export function WorkoutLauncherDrawer({
                 className="bento-surface flex items-center justify-between rounded-[18px] px-3 py-3 text-left transition-transform active:scale-[0.985]"
               >
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] text-white">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-on-surface/[0.08] text-on-surface">
                     <Palette className="h-4 w-4" />
                   </span>
-                  <span className="text-xs font-medium text-white">
+                  <span className="text-body-small font-medium text-on-surface">
                     {t('Créer modèle', 'New template')}
                   </span>
                 </div>
-                <Plus className="h-3.5 w-3.5 text-zinc-400" />
+                <Plus className="h-3.5 w-3.5 text-on-surface-variant" />
               </button>
             </div>
           </div>
@@ -312,10 +311,10 @@ export function WorkoutLauncherDrawer({
         {/* Séances favorites */}
         <section className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-[15px] font-semibold text-white">
+            <h3 className="text-body-large font-semibold text-on-surface">
               {t('Séances favorites', 'Favorite workouts')}
             </h3>
-            <span className="text-xs text-zinc-500">
+            <span className="text-body-small text-outline">
               {favorites.length}{' '}
               {t(
                 `modèle${favorites.length > 1 ? 's' : ''}`,
@@ -325,7 +324,7 @@ export function WorkoutLauncherDrawer({
           </div>
 
           {favorites.length === 0 ? (
-            <div className="bento-surface rounded-[18px] p-4 text-center text-xs text-zinc-500">
+            <div className="bento-surface rounded-[18px] p-4 text-center text-body-small text-outline">
               {t(
                 'Ajoute un ♥ sur tes workouts dans Programmes pour les retrouver ici.',
                 'Tap ♥ on your workouts in Programs to pin them here.',
@@ -351,10 +350,10 @@ export function WorkoutLauncherDrawer({
                     }}
                     className="min-w-0 flex-1 pr-2 text-left"
                   >
-                    <p className="truncate text-[14px] font-medium text-white">
+                    <p className="truncate text-body-medium font-medium text-on-surface">
                       {tpl.name}
                     </p>
-                    <p className="truncate text-xs text-zinc-500">
+                    <p className="truncate text-body-small text-outline">
                       {summarizeTemplateMuscles(tpl, lang)}
                     </p>
                   </button>
@@ -362,12 +361,12 @@ export function WorkoutLauncherDrawer({
                     type="button"
                     onClick={() => toggleFavoriteTemplate(tpl.id)}
                     aria-label={t(`Retirer ${tpl.name} des favoris`, `Remove ${tpl.name} from favorites`)}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-90"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface transition-transform active:scale-90"
                   >
                     <Heart
                       className={cn(
                         'h-4 w-4',
-                        tpl.favorite && 'fill-white',
+                        tpl.favorite && 'fill-on-surface',
                       )}
                     />
                   </button>
@@ -379,7 +378,7 @@ export function WorkoutLauncherDrawer({
 
         {/* Refaire une séance passée */}
         <section className="space-y-2.5">
-          <h3 className="text-[15px] font-semibold text-white">
+          <h3 className="text-body-large font-semibold text-on-surface">
             {t('Refaire une séance passée', 'Repeat a previous workout')}
           </h3>
           <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
@@ -398,17 +397,17 @@ export function WorkoutLauncherDrawer({
                   className="absolute inset-y-0 left-0 w-[3.5px]"
                   style={{ backgroundColor: getWorkoutColorHex(log.colorId) }}
                 />
-                <p className="line-clamp-1 text-[13px] font-semibold text-white">
+                <p className="line-clamp-1 text-body-medium font-semibold text-on-surface">
                   {log.title}
                 </p>
-                <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-500">
+                <div className="mt-2 flex items-center justify-between text-label-small text-outline">
                   <span>
                     {new Date(log.startedAt).toLocaleDateString(isEn ? 'en-US' : 'fr-FR', {
                       day: '2-digit',
                       month: 'short',
                     })}
                   </span>
-                  <Play className="h-3 w-3 text-zinc-400" />
+                  <Play className="h-3 w-3 text-on-surface-variant" />
                 </div>
               </button>
             ))}
@@ -418,11 +417,10 @@ export function WorkoutLauncherDrawer({
       )}
 
       {!previewProgram && (
-      <div className="shrink-0 border-t border-white/[0.06] bg-[#0d0d10]/95 px-4 pt-3 pb-safe">
+      <div className="shrink-0 border-t border-outline-variant/50 bg-surface-container-low/95 px-4 pt-3 pb-safe">
         <Button
-          size="xl"
+          size="md"
           fullWidth
-          className="h-13 shadow-[0_8px_24px_rgba(255,255,255,0.12)]"
           onClick={() => {
             onOpenChange(false)
             onStartFreeWorkout()

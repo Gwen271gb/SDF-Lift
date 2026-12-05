@@ -43,12 +43,12 @@ export function ChartPinButton({
       className={cn(
         'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all active:scale-90',
         pinned
-          ? 'border-amber-400/40 bg-amber-400/15 text-amber-300'
-          : 'border-white/[0.08] bg-black/40 text-zinc-500 hover:text-white',
+          ? 'border-warning/40 bg-warning/15 text-warning'
+          : 'border-outline-variant/50 bg-surface-container-lowest/40 text-outline hover:text-on-surface',
         className,
       )}
     >
-      <Star className={cn('h-3.5 w-3.5', pinned && 'fill-amber-300')} />
+      <Star className={cn('h-3.5 w-3.5', pinned && 'fill-warning')} />
     </button>
   )
 }

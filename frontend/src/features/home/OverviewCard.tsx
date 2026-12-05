@@ -185,7 +185,7 @@ export function OverviewCard({
     <section className="space-y-2.5">
       {showHeader && (
         <div className="flex items-center justify-between gap-2 px-0.5">
-          <h2 className="text-[19px] font-bold tracking-tight text-white">
+          <h2 className="text-[19px] font-bold tracking-tight text-on-surface">
             {t('Aperçu', 'Overview')}
           </h2>
         </div>
@@ -208,10 +208,10 @@ export function OverviewCard({
               className="h-2.5 w-2.5 self-center rounded-full"
               style={{ backgroundColor: activeMetric.color }}
             />
-            <span className="text-[14px] font-semibold text-white">
+            <span className="text-[14px] font-semibold text-on-surface">
               {isEn ? activeMetric.labelEn : activeMetric.label}
             </span>
-            <span className="text-[13px] font-semibold text-zinc-300 tabular-nums">
+            <span className="text-[13px] font-semibold text-on-surface-variant tabular-nums">
               {activeMetric.formatValue(activeTotal)}
             </span>
           </div>
@@ -224,7 +224,7 @@ export function OverviewCard({
                   m === 'cumulative' ? 'per-session' : 'cumulative',
                 )
               }
-              className="rounded-full border border-white/[0.08] bg-black/40 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:text-white active:scale-95"
+              className="rounded-full border border-outline-variant/50 bg-surface-container-lowest/40 px-2.5 py-1 text-[11px] font-medium text-on-surface-variant transition-colors hover:text-on-surface active:scale-95"
             >
               {curveMode === 'cumulative'
                 ? t('Cumulé', 'Cumulative')
@@ -253,7 +253,7 @@ export function OverviewCard({
           formatTooltip={activeMetric.formatValue}
         />
 
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-white/[0.06] pt-3">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-outline-variant/50 pt-3">
           {METRICS_CONFIG.map((metric) => {
             const curVal = getMetricValue(curKpis, metric.id)
             const prevVal = getMetricValue(prevKpis, metric.id)
@@ -270,7 +270,7 @@ export function OverviewCard({
                 onClick={() => setActiveMetricId(metric.id)}
                 className={cn(
                   'flex items-start gap-2 rounded-xl px-2 py-1.5 text-left transition-colors active:scale-[0.98]',
-                  isActive ? 'bg-white/[0.07]' : 'hover:bg-white/[0.03]',
+                  isActive ? 'bg-on-surface/[0.07]' : 'hover:bg-on-surface/[0.03]',
                 )}
               >
                 <span
@@ -278,24 +278,24 @@ export function OverviewCard({
                   style={{ backgroundColor: metric.color }}
                 >
                   {isActive && (
-                    <span className="h-1 w-1 rounded-full bg-black" />
+                    <span className="h-1 w-1 rounded-full bg-surface-container-lowest" />
                   )}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-[11px] text-zinc-400">
+                  <p className="truncate text-[11px] text-on-surface-variant">
                     {isEn ? metric.labelEn : metric.label}
                   </p>
-                  <p className="truncate text-[13px] font-semibold text-white tabular-nums">
+                  <p className="truncate text-[13px] font-semibold text-on-surface tabular-nums">
                     {metric.formatValue(curVal)}
                   </p>
                   <p
                     className={cn(
                       'text-[10px] tabular-nums',
                       delta.neutral
-                        ? 'text-zinc-500'
+                        ? 'text-outline'
                         : delta.positive
-                          ? 'text-emerald-400/90'
-                          : 'text-zinc-400',
+                          ? 'text-success/90'
+                          : 'text-on-surface-variant',
                     )}
                   >
                     {delta.label}

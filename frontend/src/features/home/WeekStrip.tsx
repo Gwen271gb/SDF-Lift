@@ -119,17 +119,17 @@ export function WeekStrip({
               onClick={() => setSelectedKey(day.key)}
               className="flex flex-col items-center gap-1 rounded-2xl py-0.5 transition-colors"
             >
-              <span className="text-[10px] font-medium tracking-wider text-zinc-500">
+              <span className="text-[10px] font-medium tracking-wider text-outline">
                 {day.shortLabel}
               </span>
               <span
                 className={cn(
-                  'flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums transition-colors',
+                  'flex h-7 w-7 items-center justify-center rounded-full text-body-medium font-semibold tabular-nums transition-colors',
                   isSelected
-                    ? 'bg-white text-black'
+                    ? 'bg-primary text-on-primary'
                     : day.isToday
-                      ? 'bg-white/12 text-white'
-                      : 'text-zinc-300',
+                      ? 'bg-on-surface/12 text-on-surface'
+                      : 'text-on-surface-variant',
                 )}
               >
                 {day.dayNumber}
@@ -144,7 +144,7 @@ export function WeekStrip({
       </div>
 
       {activeDay?.workout && (
-        <div className="relative flex w-full items-center justify-between overflow-hidden rounded-[16px] border border-white/[0.06] bg-black/45 py-2 pr-1.5 pl-4">
+        <div className="relative flex w-full items-center justify-between overflow-hidden rounded-[16px] border border-outline-variant/50 bg-surface-container-lowest/45 py-2 pr-1.5 pl-4">
           <span
             aria-hidden="true"
             className="absolute top-0 bottom-0 left-0 w-[3.5px]"
@@ -157,22 +157,21 @@ export function WeekStrip({
             onClick={() => onSelectLoggedWorkout(activeDay.workout!)}
             className="min-w-0 flex-1 py-0.5 pr-2 text-left transition-transform active:scale-[0.99]"
           >
-            <p className="truncate text-[14px] font-semibold text-white">
+            <p className="truncate text-body-medium font-semibold text-on-surface">
               {activeDay.workout.title}
             </p>
-            <p className="mt-0.5 truncate text-[11px] text-zinc-500">
+            <p className="mt-0.5 truncate text-label-small text-outline">
               {activeExercisesPreview}
             </p>
           </button>
           <div className="flex shrink-0 items-center gap-0.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-success/15 text-success">
               <Check className="h-3.5 w-3.5" strokeWidth={2.6} />
             </span>
             <IconButton
-              variant="plain"
+              variant="standard"
               size="sm"
               icon={MoreVertical}
-              className="text-zinc-500 hover:bg-white/[0.06]"
               label={t('Options de la séance', 'Workout options')}
               onClick={() => setMenuWorkout(activeDay.workout!)}
             />
@@ -183,18 +182,18 @@ export function WeekStrip({
       {/* Menu contextuel ⋮ de la séance du jour */}
       {menuWorkout && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/75 px-4 backdrop-blur-md"
           onClick={() => setMenuWorkout(null)}
         >
           <div
-            className="bento-surface w-full max-w-sm divide-y divide-white/[0.06] overflow-hidden rounded-[24px]"
+            className="bento-surface w-full max-w-sm divide-y divide-outline-variant/50 overflow-hidden rounded-[24px]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3">
-              <p className="truncate text-sm font-bold text-white">
+              <p className="truncate text-body-medium font-bold text-on-surface">
                 {menuWorkout.title}
               </p>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-label-small text-outline">
                 {menuWorkout.entries.length}{' '}
                 {t('exercices', 'exercises')} · {menuWorkout.durationMinutes} min
               </p>
@@ -212,7 +211,7 @@ export function WeekStrip({
             {onTrainAgain && (
               <MenuItem
                 icon={Play}
-                iconClassName="text-emerald-400"
+                iconClassName="text-success"
                 onClick={() => {
                   const target = menuWorkout
                   setMenuWorkout(null)

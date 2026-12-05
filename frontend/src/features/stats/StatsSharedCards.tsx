@@ -18,6 +18,7 @@ import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, StatsPeriod } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
+import { themeColor } from '@/theme/cssColor'
 
 export function ConsistencyCalendarCard({
   logs,
@@ -38,16 +39,16 @@ export function ConsistencyCalendarCard({
     <BentoBox span={2} className="space-y-3.5 p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[15px] font-semibold text-white">
+          <p className="text-body-large font-semibold text-on-surface">
             {t('Régularité (12 semaines)', 'Consistency (12 weeks)')}
           </p>
-          <p className="text-xs text-zinc-500">
+          <p className="text-body-small text-outline">
             {grid.activeDaysCount} {t('jours actifs · points blancs = entraîné', 'active days · white dots = trained')}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="flex items-center gap-1 rounded-full bg-white/[0.08] px-2.5 py-1 text-xs font-semibold text-white tabular-nums">
-            <Flame className="h-3.5 w-3.5 text-zinc-300" />
+          <span className="flex items-center gap-1 rounded-full bg-on-surface/[0.08] px-2.5 py-1 text-body-small font-semibold text-on-surface tabular-nums">
+            <Flame className="h-3.5 w-3.5 text-on-surface-variant" />
             {grid.currentStreakWeeks} {t('sem.', 'wk')}
           </span>
           {showPin && (
@@ -60,7 +61,7 @@ export function ConsistencyCalendarCard({
         </div>
       </div>
 
-      <div className="grid grid-cols-12 gap-1.5 rounded-2xl bg-black/45 p-3">
+      <div className="grid grid-cols-12 gap-1.5 rounded-2xl bg-surface-container-lowest/45 p-3">
         {grid.weeks.map((week) => (
           <div key={week.weekLabel} className="flex flex-col items-center gap-1.5">
             {week.days.map((day) => (
@@ -74,11 +75,8 @@ export function ConsistencyCalendarCard({
                 className="h-2.5 w-2.5 rounded-full transition-transform"
                 style={{
                   backgroundColor: day.colorHex
-                    ? '#ffffff'
-                    : 'rgba(255,255,255,0.12)',
-                  boxShadow: day.colorHex
-                    ? '0 0 8px rgba(255,255,255,0.6)'
-                    : undefined,
+                    ? themeColor('on-surface')
+                    : themeColor('on-surface', 0.12),
                 }}
               />
             ))}
@@ -86,7 +84,7 @@ export function ConsistencyCalendarCard({
         ))}
       </div>
 
-      <div className="flex items-center justify-between px-0.5 text-[10px] text-zinc-500">
+      <div className="flex items-center justify-between px-0.5 text-[10px] text-outline">
         <span>{grid.weeks[0]?.weekLabel}</span>
         <span>
           {settings.weekStartsOn === 'sunday'
@@ -118,10 +116,10 @@ export function ColorDistributionCard({
     <BentoBox span={2} className="space-y-3.5 p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[15px] font-semibold text-white">
+          <p className="text-body-large font-semibold text-on-surface">
             {t('Répartition par couleur', 'Color distribution')}
           </p>
-          <p className="text-xs text-zinc-500">
+          <p className="text-body-small text-outline">
             {t('Basé sur la couleur attribuée à tes workouts', 'Based on the color assigned to your workouts')}
           </p>
         </div>
@@ -135,12 +133,12 @@ export function ColorDistributionCard({
       </div>
 
       {distribution.length === 0 ? (
-        <p className="py-4 text-center text-xs text-zinc-500">
+        <p className="py-4 text-center text-body-small text-outline">
           {t('Aucune séance sur la période sélectionnée.', 'No workouts in the selected period.')}
         </p>
       ) : (
         <>
-          <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="flex h-3 w-full overflow-hidden rounded-full bg-on-surface/[0.06]">
             {distribution.map((item) => (
               <div
                 key={item.colorId}
@@ -157,7 +155,7 @@ export function ColorDistributionCard({
             {distribution.map((item) => (
               <div
                 key={item.colorId}
-                className="flex items-center justify-between rounded-2xl bg-black/35 px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-2xl bg-surface-container-lowest/35 px-3 py-2 text-body-small"
               >
                 <div className="flex items-center gap-2">
                   <span
@@ -165,13 +163,13 @@ export function ColorDistributionCard({
                     style={{ backgroundColor: item.hex }}
                   />
                   <div>
-                    <p className="font-medium text-white">{item.tag}</p>
-                    <p className="text-[10px] text-zinc-500 tabular-nums">
+                    <p className="font-medium text-on-surface">{item.tag}</p>
+                    <p className="text-[10px] text-outline tabular-nums">
                       {formatFrenchNumber(item.volumeKg)} kg
                     </p>
                   </div>
                 </div>
-                <span className="font-semibold text-zinc-200 tabular-nums">
+                <span className="font-semibold text-on-surface tabular-nums">
                   {item.workoutsCount} ({item.percentage}%)
                 </span>
               </div>
@@ -204,8 +202,8 @@ export function VolumeTrendPreviewCard({
     <BentoBox span={2} className="space-y-3 p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[15px] font-semibold text-white">Volume</p>
-          <p className="text-xs text-zinc-500">{t('kg · points réels & tendance', 'kg · data points & trend')}</p>
+          <p className="text-body-large font-semibold text-on-surface">Volume</p>
+          <p className="text-body-small text-outline">{t('kg · points réels & tendance', 'kg · data points & trend')}</p>
         </div>
         <div className="flex items-center gap-1.5">
           {showPin && (
@@ -217,10 +215,9 @@ export function VolumeTrendPreviewCard({
           )}
           {onExpand && (
             <IconButton
-              variant="outline"
+              variant="outlined"
               size="sm"
               icon={SquareArrowOutUpRight}
-              iconClassName="h-3.5 w-3.5"
               label={t('Ouvrir la page Volume', 'Open Volume page')}
               onClick={onExpand}
             />
@@ -229,7 +226,7 @@ export function VolumeTrendPreviewCard({
       </div>
 
       {series.length === 0 ? (
-        <p className="py-8 text-center text-xs text-zinc-500">
+        <p className="py-8 text-center text-body-small text-outline">
           {t('Aucune donnée sur cette période.', 'No data in this period.')}
         </p>
       ) : (
@@ -291,10 +288,10 @@ export function MostTrainedMusclesPreviewCard({
     <BentoBox span={2} className="space-y-3 p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[15px] font-semibold text-white">
+          <p className="text-body-large font-semibold text-on-surface">
             {t('Groupes musculaires les plus entraînés', 'Most trained muscle groups')}
           </p>
-          <p className="text-xs text-zinc-500">{subtitleText}</p>
+          <p className="text-body-small text-outline">{subtitleText}</p>
         </div>
         <div className="flex items-center gap-1.5">
           {showPin && (
@@ -306,10 +303,9 @@ export function MostTrainedMusclesPreviewCard({
           )}
           {onExpand && (
             <IconButton
-              variant="outline"
+              variant="outlined"
               size="sm"
               icon={SquareArrowOutUpRight}
-              iconClassName="h-3.5 w-3.5"
               label={t('Ouvrir la page Groupes musculaires', 'Open Muscle groups page')}
               onClick={onExpand}
             />
@@ -328,19 +324,19 @@ export function MostTrainedMusclesPreviewCard({
         ]}
       />
 
-      <div className="flex items-center justify-center gap-4 text-[11px] text-zinc-400">
+      <div className="flex items-center justify-center gap-4 text-label-small text-on-surface-variant">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#dc2626]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-error" />
           {t('Principal', 'Primary')}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#f87171]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-error" />
           {t('Secondaire', 'Secondary')}
         </span>
       </div>
 
       {chartData.length === 0 ? (
-        <p className="py-8 text-center text-xs text-zinc-500">
+        <p className="py-8 text-center text-body-small text-outline">
           {t('Aucune série enregistrée sur cette période.', 'No sets recorded in this period.')}
         </p>
       ) : (
@@ -394,10 +390,10 @@ export function MostTrainedExercisesPreviewCard({
     <BentoBox span={2} className="space-y-3 p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[15px] font-semibold text-white">
+          <p className="text-body-large font-semibold text-on-surface">
             {t('Exercices les plus pratiqués', 'Most trained exercises')}
           </p>
-          <p className="text-xs text-zinc-500">
+          <p className="text-body-small text-outline">
             {t('Nombre de séances par exercice', 'Number of workouts per exercise')}
           </p>
         </div>
@@ -411,10 +407,9 @@ export function MostTrainedExercisesPreviewCard({
           )}
           {onExpand && (
             <IconButton
-              variant="outline"
+              variant="outlined"
               size="sm"
               icon={SquareArrowOutUpRight}
-              iconClassName="h-3.5 w-3.5"
               label={t('Voir tous les exercices pratiqués', 'View all trained exercises')}
               onClick={onExpand}
             />
@@ -423,7 +418,7 @@ export function MostTrainedExercisesPreviewCard({
       </div>
 
       {chartData.length === 0 ? (
-        <p className="py-8 text-center text-xs text-zinc-500">
+        <p className="py-8 text-center text-body-small text-outline">
           {t('Aucun exercice sur cette période.', 'No exercises in this period.')}
         </p>
       ) : (

@@ -4,6 +4,8 @@ import { motion } from 'motion/react'
 import { ActiveWorkoutBar } from '@/components/workout/ActiveWorkoutBar'
 import { NAV_TABS, type AppTabId } from '@/config/navigation'
 import { cn } from '@/lib/utils'
+import { radius, springs } from '@/theme'
+import { FabBaseline } from '@/theme/m3/tokens.generated'
 
 interface FloatingNavBarProps {
   activeTab: AppTabId
@@ -20,7 +22,7 @@ export function FloatingNavBar({
 }: FloatingNavBarProps) {
   const { t, isEn } = useI18n()
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md bg-gradient-to-t from-black via-black/95 to-transparent px-4 pt-7 pb-safe">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md bg-gradient-to-t from-surface via-surface/95 to-transparent px-4 pt-7 pb-safe">
       <div className="pointer-events-auto flex flex-col gap-2 pb-1">
         <ActiveWorkoutBar onOpenTimerSettings={onOpenTimerSettings} />
 
@@ -28,7 +30,7 @@ export function FloatingNavBar({
           {/* Pilule flottante 4 onglets (UX StrengthLog × UI Bento monochrome) */}
           <nav
             aria-label={t('Navigation principale', 'Main navigation')}
-            className="bento-glass grid flex-1 grid-cols-4 items-center rounded-full p-1.5"
+            className="grid h-16 flex-1 grid-cols-4 items-center rounded-full bg-surface-container px-2 shadow-[0_3px_6px_rgb(0_0_0/0.3)]"
           >
             {NAV_TABS.map(({ id, label: labelFr, labelEn, icon: Icon }) => {
               const label = isEn ? labelEn : labelFr
@@ -41,26 +43,22 @@ export function FloatingNavBar({
                   aria-label={label}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'relative flex h-10 items-center justify-center rounded-full transition-colors',
+                    'relative flex h-12 items-center justify-center rounded-full transition-colors duration-m3-short-4',
                     isActive
-                      ? 'text-white'
-                      : 'text-zinc-500 hover:text-zinc-300',
+                      ? 'text-on-secondary-container'
+                      : 'text-on-surface-variant',
                   )}
                 >
                   {isActive && (
                     <motion.span
                       layoutId="floating-nav-pill"
-                      transition={{
-                        type: 'spring',
-                        stiffness: 420,
-                        damping: 32,
-                      }}
-                      className="absolute inset-0 rounded-full bg-white/[0.13]"
+                      transition={springs.defaultSpatial}
+                      className="absolute inset-x-1.5 inset-y-1 rounded-full bg-secondary-container"
                     />
                   )}
                   <Icon
-                    className="relative z-10 h-[20px] w-[20px]"
-                    strokeWidth={isActive ? 2.2 : 1.75}
+                    className="relative z-10 h-6 w-6"
+                    strokeWidth={isActive ? 2.25 : 1.75}
                   />
                 </button>
               )
@@ -71,12 +69,14 @@ export function FloatingNavBar({
           <motion.button
             type="button"
             onClick={onOpenLauncher}
-            whileTap={{ scale: 0.92 }}
-            transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+            initial={false}
+            style={{ borderRadius: radius(FabBaseline.ContainerShape) }}
+            whileTap={{ borderRadius: radius('corner-extra-large'), scale: 0.96 }}
+            transition={springs.fastSpatial}
             aria-label={t('Lancer une séance', 'Start a workout')}
-            className="bento-glass flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border border-white/[0.14] text-white"
+            className="state-layer flex h-16 w-16 shrink-0 items-center justify-center bg-primary-container text-on-primary-container shadow-[0_3px_6px_rgb(0_0_0/0.3)]"
           >
-            <Plus className="h-5 w-5" strokeWidth={2.2} />
+            <Plus className="h-6 w-6" strokeWidth={2.4} />
           </motion.button>
         </div>
       </div>

@@ -293,16 +293,16 @@ export function ActiveWorkoutView({
       <div key={entry.exerciseId} id={`ex-card-${entry.exerciseId}`} className="scroll-mt-20">
       <BentoBox span={2} className="overflow-hidden p-0">
         {/* En-tête de l'exercice façon StrengthLog */}
-        <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] bg-white/[0.025] px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-2 border-b border-outline-variant/50 bg-on-surface/[0.025] px-3.5 py-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {reorderMode && dragHandle}
             <div className="flex min-w-0 flex-1 items-center gap-2">
-              <p className="truncate text-[14.5px] font-semibold text-white">
+              <p className="truncate text-[14.5px] font-semibold text-on-surface">
                 {def.name}
               </p>
               {settings.showRirInExerciseHeader &&
                 quick.lastAvgRir !== null && (
-                  <span className="shrink-0 rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] font-semibold text-zinc-300 tabular-nums">
+                  <span className="shrink-0 rounded-full bg-on-surface/[0.08] px-2 py-0.5 text-[10px] font-semibold text-on-surface-variant tabular-nums">
                     RIR {quick.lastAvgRir}
                   </span>
                 )}
@@ -311,10 +311,9 @@ export function ActiveWorkoutView({
 
           <div className="flex shrink-0 items-center gap-0.5">
             <IconButton
-              variant="plain"
-              size="xs"
+              variant="standard"
+              size="sm"
               icon={HelpCircle}
-              iconClassName="h-[15px] w-[15px]"
               label={t('Infos muscles', 'Muscle info')}
               onClick={() =>
                 setInfoExId((prev) =>
@@ -323,10 +322,9 @@ export function ActiveWorkoutView({
               }
             />
             <IconButton
-              variant="plain"
-              size="xs"
+              variant="standard"
+              size="sm"
               icon={MoreVertical}
-              iconClassName="h-[15px] w-[15px]"
               label={t('Menu exercice', 'Exercise menu')}
               onClick={() =>
                 setExMenuTarget({
@@ -348,22 +346,22 @@ export function ActiveWorkoutView({
                 subView: 'comment',
               })
             }
-            className="flex w-full items-center gap-1.5 border-b border-white/[0.05] px-3.5 py-1.5 text-left text-[11.5px] text-zinc-400 hover:text-zinc-200"
+            className="flex w-full items-center gap-1.5 border-b border-outline-variant/50 px-3.5 py-1.5 text-left text-[11.5px] text-on-surface-variant hover:text-on-surface"
           >
-            <MessageSquare className="h-3 w-3 shrink-0 text-zinc-500" />
+            <MessageSquare className="h-3 w-3 shrink-0 text-outline" />
             <span className="truncate">{entry.note}</span>
           </button>
         )}
 
         {/* Infos muscles dépliables */}
         {infoExId === entry.exerciseId && (
-          <div className="border-b border-white/[0.05] bg-black/35 px-3.5 py-2 text-[11.5px] text-zinc-400">
-            <span className="font-semibold text-zinc-200">
+          <div className="border-b border-outline-variant/50 bg-surface-container-lowest/35 px-3.5 py-2 text-[11.5px] text-on-surface-variant">
+            <span className="font-semibold text-on-surface">
               {t('Muscles : ', 'Muscles: ')}
             </span>
             {def.primaryMuscles.map((m) => getMuscleLabel(m, lang)).join(', ')}
             {quick.lastTopSetLabel && (
-              <span className="block pt-0.5 text-[11px] text-zinc-500">
+              <span className="block pt-0.5 text-label-small text-outline">
                 {t('Dernière perf : ', 'Last best: ')}
                 {quick.lastTopSetLabel} ({quick.lastSessionDateLabel})
               </span>
@@ -373,7 +371,7 @@ export function ActiveWorkoutView({
 
         {/* Suggestion de surcharge progressive */}
         {overload && (
-          <div className="flex items-center justify-between border-b border-emerald-500/15 bg-emerald-500/[0.06] px-3.5 py-1.5 text-[11px] text-emerald-300">
+          <div className="flex items-center justify-between border-b border-success/15 bg-success/[0.06] px-3.5 py-1.5 text-label-small text-success">
             <span className="flex items-center gap-1.5">
               <TrendingUp className="h-3 w-3 shrink-0" />
               <span>{overload.reason}</span>
@@ -386,9 +384,9 @@ export function ActiveWorkoutView({
           <button
             type="button"
             onClick={() => addSetToActiveExercise(entry.exerciseId, 'warmup')}
-            className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-300 hover:text-white active:opacity-75"
+            className="flex items-center gap-1.5 text-body-small font-medium text-on-surface-variant hover:text-on-surface active:opacity-75"
           >
-            <Plus className="h-3.5 w-3.5 text-zinc-400" />
+            <Plus className="h-3.5 w-3.5 text-on-surface-variant" />
             {t('Échauffement', 'Warm-up')}
           </button>
           <button
@@ -410,14 +408,14 @@ export function ActiveWorkoutView({
                 ),
               )
             }}
-            className="text-[11px] text-zinc-500 hover:text-zinc-300"
+            className="text-label-small text-outline hover:text-on-surface-variant"
           >
             {t('+ Rampe auto', '+ Auto ramp')}
           </button>
         </div>
 
         {/* Lignes de séries fines et aérées façon StrengthLog */}
-        <div className="divide-y divide-white/[0.05] border-y border-white/[0.06]">
+        <div className="divide-y divide-outline-variant/50 border-y border-outline-variant/50">
           {entry.sets.map((s) => {
             const type: SetType = s.setType ?? (s.isWarmup ? 'warmup' : 'working')
             if (type === 'working') workingNum += 1
@@ -427,7 +425,7 @@ export function ActiveWorkoutView({
                 key={s.id}
                 className={cn(
                   'px-3.5 py-[7px] transition-colors',
-                  s.completed && 'bg-emerald-500/[0.07]',
+                  s.completed && 'bg-success/[0.07]',
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -473,14 +471,14 @@ export function ActiveWorkoutView({
                       s.completed ? t('Décocher la série', 'Uncheck set') : t('Valider la série', 'Complete set')
                     }
                     className={cn(
-                      'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold transition-all active:scale-90',
+                      'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-label-small font-semibold transition-all active:scale-90',
                       s.completed
-                        ? 'border-emerald-400 bg-emerald-400 text-black'
+                        ? 'border-success bg-success text-on-primary'
                         : type === 'warmup'
-                          ? 'border-white/25 bg-white/[0.06] text-zinc-300'
+                          ? 'border-outline bg-on-surface/[0.06] text-on-surface-variant'
                           : type === 'dropset'
-                            ? 'border-amber-400/40 bg-amber-400/15 text-amber-300'
-                            : 'border-white/20 bg-white/[0.03] text-zinc-200',
+                            ? 'border-warning/40 bg-warning/15 text-warning'
+                            : 'border-outline bg-on-surface/[0.03] text-on-surface',
                     )}
                   >
                     {s.completed ? (
@@ -510,9 +508,9 @@ export function ActiveWorkoutView({
                             ),
                           })
                         }
-                        className="w-12 bg-transparent text-right text-[14px] font-semibold text-white tabular-nums outline-none"
+                        className="w-12 bg-transparent text-right text-body-medium font-semibold text-on-surface tabular-nums outline-none"
                       />
-                      <span className="text-[11px] text-zinc-400">kg</span>
+                      <span className="text-label-small text-on-surface-variant">kg</span>
                     </div>
 
                     <div className="flex items-baseline justify-end gap-1">
@@ -525,9 +523,9 @@ export function ActiveWorkoutView({
                             reps: Math.max(0, parseInt(e.target.value, 10) || 0),
                           })
                         }
-                        className="w-9 bg-transparent text-right text-[14px] font-semibold text-white tabular-nums outline-none"
+                        className="w-9 bg-transparent text-right text-body-medium font-semibold text-on-surface tabular-nums outline-none"
                       />
-                      <span className="text-[11px] text-zinc-400">reps</span>
+                      <span className="text-label-small text-on-surface-variant">reps</span>
                     </div>
                   </div>
 
@@ -535,10 +533,9 @@ export function ActiveWorkoutView({
                   <div className="flex shrink-0 items-center gap-0.5">
                     {settings.showPlateCalculatorOnSets && (
                       <IconButton
-                        variant="plain"
-                        size="2xs"
+                        variant="standard"
+                        size="xs"
                         icon={Disc}
-                        className="text-zinc-500"
                         label={t('Calculateur de disques', 'Plate calculator')}
                         onClick={() =>
                           setPlateCalcTarget({
@@ -551,10 +548,9 @@ export function ActiveWorkoutView({
                       />
                     )}
                     <IconButton
-                      variant="plain"
-                      size="2xs"
+                      variant="standard"
+                      size="xs"
                       icon={MoreVertical}
-                      className="text-zinc-500"
                       label={t('Options de la série', 'Set options')}
                       onClick={() =>
                         setSetMenuTarget({
@@ -568,8 +564,8 @@ export function ActiveWorkoutView({
                 </div>
 
                 {s.note?.trim() && (
-                  <p className="mt-1 flex items-center gap-1.5 pl-9 text-[11px] text-zinc-400">
-                    <MessageSquare className="h-3 w-3 shrink-0 text-zinc-500" />
+                  <p className="mt-1 flex items-center gap-1.5 pl-9 text-label-small text-on-surface-variant">
+                    <MessageSquare className="h-3 w-3 shrink-0 text-outline" />
                     <span className="truncate">{s.note}</span>
                   </p>
                 )}
@@ -583,13 +579,13 @@ export function ActiveWorkoutView({
           <button
             type="button"
             onClick={() => addSetToActiveExercise(entry.exerciseId, 'working')}
-            className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-300 hover:text-white active:opacity-75"
+            className="flex items-center gap-1.5 text-body-small font-medium text-on-surface-variant hover:text-on-surface active:opacity-75"
           >
-            <Plus className="h-3.5 w-3.5 text-zinc-400" />
+            <Plus className="h-3.5 w-3.5 text-on-surface-variant" />
             {t('Série', 'Set')}
           </button>
           {settings.showExerciseSummaryInWorkout && entry.sets.length > 0 && (
-            <span className="text-[11px] text-zinc-500 tabular-nums">
+            <span className="text-label-small text-outline tabular-nums">
               {formatFrenchNumber(
                 Math.round(
                   entry.sets.reduce(
@@ -631,13 +627,13 @@ export function ActiveWorkoutView({
   return (
     <div className="space-y-4 pb-16">
       {/* Top Bar monochrome façon StrengthLog */}
-      <header className="sticky top-0 z-20 -mx-4 flex items-center justify-between gap-2 border-b border-white/[0.06] bg-black/95 px-4 py-2.5 backdrop-blur-md">
+      <header className="sticky top-0 z-20 -mx-4 flex items-center justify-between gap-2 border-b border-outline-variant/50 bg-surface-container-lowest/95 px-4 py-2.5 backdrop-blur-md">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             onClick={() => setCancelConfirm(true)}
             aria-label={t('Annuler la séance', 'Cancel workout')}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#16161a] text-zinc-300 active:scale-90"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-outline-variant/50 bg-surface-container text-on-surface-variant active:scale-90"
           >
             <X className="h-4 w-4" strokeWidth={2.4} />
           </button>
@@ -653,23 +649,23 @@ export function ActiveWorkoutView({
                 className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
                 style={{ backgroundColor: colorMeta.hex }}
               />
-              <p className="truncate text-[13px] font-medium text-zinc-300">
+              <p className="truncate text-body-medium font-medium text-on-surface-variant">
                 {activeSession.title}
               </p>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-outline" />
             </div>
             <div className="flex items-center gap-2">
               {isEditing ? (
-                <p className="text-[15px] font-bold text-amber-300">
+                <p className="text-body-large font-bold text-warning">
                   {t('Modification', 'Editing')}
                 </p>
               ) : (
-                <p className="text-[15px] font-bold text-white tabular-nums">
+                <p className="text-body-large font-bold text-on-surface tabular-nums">
                   {formatHHMMSS(activeSession.elapsedSeconds)}
                 </p>
               )}
               {!isEditing && estFinishLabel && (
-                <span className="text-[11px] font-medium text-zinc-500 tabular-nums">
+                <span className="text-label-small font-medium text-outline tabular-nums">
                   · {t('Fin', 'End')} ~{estFinishLabel}
                 </span>
               )}
@@ -685,18 +681,16 @@ export function ActiveWorkoutView({
               updateActiveSessionMeta({ paused: !activeSession.paused })
             }
             aria-label={activeSession.paused ? t('Reprendre', 'Resume') : 'Pause'}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#16161a] text-white active:scale-90"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant/50 bg-surface-container text-on-surface active:scale-90"
           >
             {activeSession.paused ? (
-              <Play className="h-4 w-4 fill-white" />
+              <Play className="h-4 w-4 fill-on-surface" />
             ) : (
               <Pause className="h-4 w-4" />
             )}
           </button>
 
           <IconButton
-            variant="surface"
-            size="md"
             icon={Settings}
             label={t('Réglages séance', 'Workout settings')}
             onClick={() => setWorkoutConfigOpen(true)}
@@ -710,7 +704,7 @@ export function ActiveWorkoutView({
                 ? t('Enregistrer les modifications', 'Save changes')
                 : t('Terminer la séance', 'Finish workout')
             }
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 active:scale-90"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-success/20 text-success active:scale-90"
           >
             <Check className="h-4 w-4" strokeWidth={2.8} />
           </button>
@@ -718,9 +712,9 @@ export function ActiveWorkoutView({
       </header>
 
       {isEditing && (
-        <BentoBox span={2} className="space-y-px overflow-hidden p-0 text-[13px]">
+        <BentoBox span={2} className="space-y-px overflow-hidden p-0 text-body-medium">
           <label className="flex items-center justify-between gap-3 px-4 py-3">
-            <span className="text-zinc-400">{t('Date & heure', 'Date & time')}</span>
+            <span className="text-on-surface-variant">{t('Date & heure', 'Date & time')}</span>
             <input
               type="datetime-local"
               value={toDateTimeInputValue(activeSession.startedAtIso)}
@@ -729,11 +723,11 @@ export function ActiveWorkoutView({
                 if (!e.target.value) return
                 updateActiveSessionMeta({ startedAtIso: `${e.target.value}:00` })
               }}
-              className="bg-transparent text-right font-semibold text-white outline-none [color-scheme:dark]"
+              className="bg-transparent text-right font-semibold text-on-surface outline-none [color-scheme:dark]"
             />
           </label>
-          <label className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-4 py-3">
-            <span className="text-zinc-400">{t('Durée', 'Duration')}</span>
+          <label className="flex items-center justify-between gap-3 border-t border-outline-variant/50 px-4 py-3">
+            <span className="text-on-surface-variant">{t('Durée', 'Duration')}</span>
             <span className="flex items-center gap-1">
               <input
                 type="number"
@@ -746,12 +740,12 @@ export function ActiveWorkoutView({
                     editDurationMinutes: Math.min(600, Math.max(1, Number(e.target.value) || 1)),
                   })
                 }
-                className="w-14 bg-transparent text-right font-semibold text-white tabular-nums outline-none"
+                className="w-14 bg-transparent text-right font-semibold text-on-surface tabular-nums outline-none"
               />
-              <span className="text-zinc-500">min</span>
+              <span className="text-outline">min</span>
             </span>
           </label>
-          <p className="border-t border-white/[0.06] px-4 py-2.5 text-[11px] text-zinc-500">
+          <p className="border-t border-outline-variant/50 px-4 py-2.5 text-label-small text-outline">
             {t(
               'Corrige charges, reps, séries ou exercices puis valide avec ✓. Toute série avec des reps est enregistrée.',
               'Fix weights, reps, sets or exercises then save with ✓. Every set with reps is kept.',
@@ -761,12 +755,12 @@ export function ActiveWorkoutView({
       )}
 
       {reorderMode && (
-        <div className="flex items-center justify-between rounded-2xl border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs text-zinc-200">
+        <div className="flex items-center justify-between rounded-2xl border border-outline-variant bg-on-surface/[0.06] px-3.5 py-2 text-body-small text-on-surface">
           <span>{t('Glisse les poignées pour réordonner', 'Drag the handles to reorder')}</span>
           <button
             type="button"
             onClick={() => setReorderMode(false)}
-            className="font-bold text-white"
+            className="font-bold text-on-surface"
           >
             {t('Terminé', 'Done')}
           </button>
@@ -775,7 +769,7 @@ export function ActiveWorkoutView({
 
       {/* Liste des exercices */}
       {activeSession.entries.length === 0 ? (
-        <BentoBox span={2} className="p-6 text-center text-sm text-zinc-500">
+        <BentoBox span={2} className="p-6 text-center text-body-medium text-outline">
           {t('Aucun exercice dans cette séance. Ajoute ton premier exercice ci-dessous.', 'No exercises in this workout. Add your first exercise below.')}
         </BentoBox>
       ) : reorderMode ? (
@@ -814,7 +808,7 @@ export function ActiveWorkoutView({
           setExSearch('')
           setPickerState({ open: true })
         }}
-        className="flex w-full items-center justify-center gap-2 rounded-[22px] border border-dashed border-white/15 py-3.5 text-sm font-semibold text-zinc-300 hover:text-white active:scale-[0.99]"
+        className="flex w-full items-center justify-center gap-2 rounded-[22px] border border-dashed border-outline-variant py-3.5 text-body-medium font-semibold text-on-surface-variant hover:text-on-surface active:scale-[0.99]"
       >
         <Plus className="h-4 w-4" />
         {t('Ajouter un exercice', 'Add exercise')}
@@ -822,14 +816,14 @@ export function ActiveWorkoutView({
 
       {/* Confirmation annuler séance */}
       {cancelConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/80 px-4 backdrop-blur-sm">
           <div className="bento-surface w-full max-w-sm space-y-4 rounded-[26px] p-5">
-            <p className="text-[16px] font-bold text-white">
+            <p className="text-body-large font-bold text-on-surface">
               {isEditing
                 ? t('Annuler les modifications ?', 'Discard changes?')
                 : t('Abandonner cette séance ?', 'Discard this workout?')}
             </p>
-            <p className="text-xs text-zinc-400">
+            <p className="text-body-small text-on-surface-variant">
               {isEditing
                 ? t(
                     'La séance enregistrée restera telle qu’elle était.',
@@ -842,17 +836,15 @@ export function ActiveWorkoutView({
             </p>
             <div className="grid grid-cols-2 gap-2">
               <Button
-                variant="secondary"
-                size="md"
-                className="text-xs"
+                variant="tonal"
+                size="sm"
                 onClick={() => setCancelConfirm(false)}
               >
                 {t('Continuer', 'Continue')}
               </Button>
               <Button
-                variant="danger"
-                size="md"
-                className="text-xs"
+                variant="error"
+                size="sm"
                 onClick={() => {
                   setCancelConfirm(false)
                   cancelActiveSession()
@@ -869,44 +861,42 @@ export function ActiveWorkoutView({
       {finishModalOpen && (
         <div
           onClick={() => setFinishModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/80 px-4 backdrop-blur-sm"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bento-surface w-full max-w-sm space-y-4 rounded-[26px] p-5 text-xs"
+            className="bento-surface w-full max-w-sm space-y-4 rounded-[26px] p-5 text-body-small"
           >
             <div className="flex items-center justify-between">
-              <p className="text-[16px] font-bold text-white">
+              <p className="text-body-large font-bold text-on-surface">
                 {t('Enregistrer la séance', 'Save workout')}
               </p>
               <IconButton
-                variant="subtle"
-                size="xs"
+                size="sm"
                 icon={X}
-                iconClassName="h-4 w-4"
                 label={t('Fermer', 'Close')}
                 onClick={() => setFinishModalOpen(false)}
               />
             </div>
 
             <label className="block space-y-1">
-              <span className="text-zinc-400">{t('Nom', 'Name')}</span>
+              <span className="text-on-surface-variant">{t('Nom', 'Name')}</span>
               <input
                 type="text"
                 value={activeSession.title}
                 onChange={(e) =>
                   updateActiveSessionMeta({ title: e.target.value })
                 }
-                className="w-full rounded-2xl border border-white/[0.08] bg-black/45 px-3 py-2 text-sm font-semibold text-white outline-none"
+                className="w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3 py-2 text-body-medium font-semibold text-on-surface outline-none"
               />
             </label>
 
-            <div className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-black/45 px-3 py-2.5">
+            <div className="flex items-center justify-between rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3 py-2.5">
               <div>
-                <p className="font-semibold text-white">
+                <p className="font-semibold text-on-surface">
                   {t('Enregistrer en tant que modèle', 'Save as template')}
                 </p>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-label-small text-outline">
                   {t('Réutilisable dans Mes workouts', 'Reusable in My workouts')}
                 </p>
               </div>
@@ -919,7 +909,7 @@ export function ActiveWorkoutView({
 
             {saveAsTplOnFinish && (
               <div className="space-y-1.5">
-                <span className="text-zinc-400">{t('Couleur du modèle', 'Template color')}</span>
+                <span className="text-on-surface-variant">{t('Couleur du modèle', 'Template color')}</span>
                 <div className="grid grid-cols-8 gap-1.5">
                   {WORKOUT_COLORS.map((c) => (
                     <button
@@ -930,14 +920,14 @@ export function ActiveWorkoutView({
                       className={cn(
                         'flex h-8 w-full items-center justify-center rounded-lg border',
                         activeSession.colorId === c.id
-                          ? 'scale-105 border-white ring-2 ring-white/25'
-                          : 'border-white/10 opacity-75',
+                          ? 'scale-105 border-primary ring-2 ring-outline'
+                          : 'border-outline-variant opacity-75',
                       )}
                       style={{ backgroundColor: c.hex }}
                     >
                       {activeSession.colorId === c.id && (
                         <Check
-                          className="h-3.5 w-3.5 text-black"
+                          className="h-3.5 w-3.5 text-on-primary"
                           strokeWidth={3}
                         />
                       )}
@@ -949,15 +939,15 @@ export function ActiveWorkoutView({
 
             <div className="grid grid-cols-2 gap-2 pt-1">
               <Button
-                variant="secondary"
-                size="md"
+                variant="tonal"
+                size="sm"
                 onClick={() => setFinishModalOpen(false)}
               >
                 {t('Continuer', 'Continue')}
               </Button>
               <Button
-                variant="confirm"
-                size="md"
+                variant="success"
+                size="sm"
                 onClick={() => completeSession(saveAsTplOnFinish)}
               >
                 {t('Enregistrer', 'Save')}
@@ -970,7 +960,7 @@ export function ActiveWorkoutView({
       {/* Menu contextuel Série ⋮ (pasted-image-15-01-28 & 15-01-29) */}
       {setMenuTarget && setMenuData && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/75 px-4 backdrop-blur-md"
           onClick={() => setSetMenuTarget(null)}
         >
           <div
@@ -978,7 +968,7 @@ export function ActiveWorkoutView({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Ligne de série mise en avant */}
-            <div className="bento-surface flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold text-white tabular-nums">
+            <div className="bento-surface flex items-center justify-between rounded-2xl px-4 py-3 text-body-medium font-semibold text-on-surface tabular-nums">
               <span>
                 {setMenuData.setObj.setType === 'warmup'
                   ? t('Échauffement', 'Warm-up')
@@ -992,7 +982,7 @@ export function ActiveWorkoutView({
             </div>
 
             {setMenuTarget.subView === 'menu' && (
-              <div className="bento-surface divide-y divide-white/[0.06] overflow-hidden rounded-[22px]">
+              <div className="bento-surface divide-y divide-outline-variant/50 overflow-hidden rounded-[22px]">
                 <MenuItem
                   icon={BarChart2}
                   onClick={() =>
@@ -1047,14 +1037,14 @@ export function ActiveWorkoutView({
 
             {setMenuTarget.subView === 'set-type' && (
               <div className="bento-surface space-y-3 rounded-[22px] p-4">
-                <div className="flex items-center justify-between text-sm font-semibold text-white">
+                <div className="flex items-center justify-between text-body-medium font-semibold text-on-surface">
                   <span>{t('Type de série', 'Set type')}</span>
                   <button
                     type="button"
                     onClick={() =>
                       setSetMenuTarget({ ...setMenuTarget, subView: 'menu' })
                     }
-                    className="text-xs text-zinc-400 hover:text-white"
+                    className="text-body-small text-on-surface-variant hover:text-on-surface"
                   >
                     {t('Retour', 'Back')}
                   </button>
@@ -1073,7 +1063,7 @@ export function ActiveWorkoutView({
                     { value: 'dropset', label: 'Drop set' },
                   ]}
                 />
-                <p className="text-[11px] text-zinc-400">
+                <p className="text-label-small text-on-surface-variant">
                   {t(
                     "Les séries d'échauffement restent prises en compte dans tes PRs personnels.",
                     'Warm-up sets still count toward your personal PRs.',
@@ -1084,22 +1074,22 @@ export function ActiveWorkoutView({
 
             {setMenuTarget.subView === 'quick-stats' && (
               <div className="bento-surface space-y-3 rounded-[22px] p-4">
-                <div className="flex items-center justify-between text-sm font-semibold text-white">
+                <div className="flex items-center justify-between text-body-medium font-semibold text-on-surface">
                   <span>Quick stats & RIR</span>
                   <button
                     type="button"
                     onClick={() =>
                       setSetMenuTarget({ ...setMenuTarget, subView: 'menu' })
                     }
-                    className="text-xs text-zinc-400 hover:text-white"
+                    className="text-body-small text-on-surface-variant hover:text-on-surface"
                   >
                     {t('Retour', 'Back')}
                   </button>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-xl bg-black/45 p-3">
-                    <p className="text-zinc-500">{t('1RM estimé (série)', 'Estimated 1RM (set)')}</p>
-                    <p className="mt-1 text-base font-bold text-white tabular-nums">
+                <div className="grid grid-cols-2 gap-2 text-body-small">
+                  <div className="rounded-xl bg-surface-container-lowest/45 p-3">
+                    <p className="text-outline">{t('1RM estimé (série)', 'Estimated 1RM (set)')}</p>
+                    <p className="mt-1 text-body-large font-bold text-on-surface tabular-nums">
                       {estimateOneRepMax(
                         setMenuData.setObj.weightKg,
                         setMenuData.setObj.reps,
@@ -1107,9 +1097,9 @@ export function ActiveWorkoutView({
                       kg
                     </p>
                   </div>
-                  <div className="rounded-xl bg-black/45 p-3">
-                    <p className="text-zinc-500">{t('Tonnage série', 'Set tonnage')}</p>
-                    <p className="mt-1 text-base font-bold text-white tabular-nums">
+                  <div className="rounded-xl bg-surface-container-lowest/45 p-3">
+                    <p className="text-outline">{t('Tonnage série', 'Set tonnage')}</p>
+                    <p className="mt-1 text-body-large font-bold text-on-surface tabular-nums">
                       {formatFrenchNumber(
                         setMenuData.setObj.weightKg * setMenuData.setObj.reps,
                       )}{' '}
@@ -1118,7 +1108,7 @@ export function ActiveWorkoutView({
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-body-small text-on-surface-variant">
                     {t('RIR (répétitions en réserve)', 'RIR (reps in reserve)')}
                   </p>
                   <div className="grid grid-cols-6 gap-1.5">
@@ -1134,10 +1124,10 @@ export function ActiveWorkoutView({
                           )
                         }
                         className={cn(
-                          'rounded-xl py-2 text-xs font-bold tabular-nums',
+                          'rounded-xl py-2 text-body-small font-bold tabular-nums',
                           setMenuData.setObj.rir === rirVal
-                            ? 'bg-white text-black'
-                            : 'bg-black/50 text-zinc-300',
+                            ? 'bg-primary text-on-primary'
+                            : 'bg-surface-container-lowest/50 text-on-surface-variant',
                         )}
                       >
                         {rirVal}
@@ -1150,12 +1140,12 @@ export function ActiveWorkoutView({
 
             {setMenuTarget.subView === 'note' && (
               <div className="bento-surface space-y-3 rounded-[22px] p-4">
-                <div className="flex items-center justify-between text-sm font-semibold text-white">
+                <div className="flex items-center justify-between text-body-medium font-semibold text-on-surface">
                   <span>{t('Note sur la série', 'Set note')}</span>
                   <button
                     type="button"
                     onClick={() => setSetMenuTarget(null)}
-                    className="text-xs font-semibold text-emerald-400"
+                    className="text-body-small font-semibold text-success"
                   >
                     OK
                   </button>
@@ -1171,7 +1161,7 @@ export function ActiveWorkoutView({
                     )
                   }
                   placeholder={t('Ex: Pause en bas, tempo contrôlé…', 'E.g. Pause at the bottom, controlled tempo…')}
-                  className="w-full rounded-xl border border-white/[0.08] bg-black/50 px-3 py-2.5 text-sm text-white outline-none"
+                  className="w-full rounded-xl border border-outline-variant/50 bg-surface-container-lowest/50 px-3 py-2.5 text-body-medium text-on-surface outline-none"
                   autoFocus
                 />
               </div>
@@ -1183,19 +1173,19 @@ export function ActiveWorkoutView({
       {/* Menu contextuel Exercice ⋮ (pasted-image-15-04-41) */}
       {exMenuTarget && exMenuObj && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/75 px-4 backdrop-blur-md"
           onClick={() => setExMenuTarget(null)}
         >
           <div
             className="w-full max-w-sm space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bento-surface rounded-2xl px-4 py-3 text-[15px] font-bold text-white">
+            <div className="bento-surface rounded-2xl px-4 py-3 text-body-large font-bold text-on-surface">
               {getExerciseById(exMenuTarget.exerciseId)?.name}
             </div>
 
             {exMenuTarget.subView === 'menu' && (
-              <div className="bento-surface divide-y divide-white/[0.06] overflow-hidden rounded-[22px]">
+              <div className="bento-surface divide-y divide-outline-variant/50 overflow-hidden rounded-[22px]">
                 <MenuItem
                   icon={BarChart2}
                   onClick={() =>
@@ -1293,40 +1283,40 @@ export function ActiveWorkoutView({
               const q = computeQuickExerciseStats(logs, exMenuTarget.exerciseId)
               return (
                 <div className="bento-surface space-y-3 rounded-[22px] p-4">
-                  <div className="flex items-center justify-between text-sm font-semibold text-white">
+                  <div className="flex items-center justify-between text-body-medium font-semibold text-on-surface">
                     <span>Quick stats</span>
                     <button
                       type="button"
                       onClick={() =>
                         setExMenuTarget({ ...exMenuTarget, subView: 'menu' })
                       }
-                      className="text-xs text-zinc-400 hover:text-white"
+                      className="text-body-small text-on-surface-variant hover:text-on-surface"
                     >
                       {t('Retour', 'Back')}
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 gap-2.5 text-xs">
-                    <div className="rounded-xl bg-black/45 p-3">
-                      <p className="text-zinc-500">{t('1RM estimé', 'Estimated 1RM')}</p>
-                      <p className="mt-1 text-base font-bold text-white tabular-nums">
+                  <div className="grid grid-cols-2 gap-2.5 text-body-small">
+                    <div className="rounded-xl bg-surface-container-lowest/45 p-3">
+                      <p className="text-outline">{t('1RM estimé', 'Estimated 1RM')}</p>
+                      <p className="mt-1 text-body-large font-bold text-on-surface tabular-nums">
                         {q.best1RM > 0 ? `${q.best1RM} kg` : '—'}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-black/45 p-3">
-                      <p className="text-zinc-500">{t('RIR moyen récent', 'Recent avg RIR')}</p>
-                      <p className="mt-1 text-base font-bold text-white tabular-nums">
+                    <div className="rounded-xl bg-surface-container-lowest/45 p-3">
+                      <p className="text-outline">{t('RIR moyen récent', 'Recent avg RIR')}</p>
+                      <p className="mt-1 text-body-large font-bold text-on-surface tabular-nums">
                         {q.lastAvgRir !== null ? q.lastAvgRir : t('Non saisi', 'Not entered')}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-black/45 p-3">
-                      <p className="text-zinc-500">{t('Dernière perf', 'Last performance')}</p>
-                      <p className="mt-1 font-bold text-white tabular-nums">
+                    <div className="rounded-xl bg-surface-container-lowest/45 p-3">
+                      <p className="text-outline">{t('Dernière perf', 'Last performance')}</p>
+                      <p className="mt-1 font-bold text-on-surface tabular-nums">
                         {q.lastTopSetLabel ?? '—'}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-black/45 p-3">
-                      <p className="text-zinc-500">{t('Volume dernier', 'Last volume')}</p>
-                      <p className="mt-1 font-bold text-white tabular-nums">
+                    <div className="rounded-xl bg-surface-container-lowest/45 p-3">
+                      <p className="text-outline">{t('Volume dernier', 'Last volume')}</p>
+                      <p className="mt-1 font-bold text-on-surface tabular-nums">
                         {formatFrenchNumber(q.lastVolumeKg)} kg
                       </p>
                     </div>
@@ -1337,12 +1327,12 @@ export function ActiveWorkoutView({
 
             {exMenuTarget.subView === 'comment' && (
               <div className="bento-surface space-y-3 rounded-[22px] p-4">
-                <div className="flex items-center justify-between text-sm font-semibold text-white">
+                <div className="flex items-center justify-between text-body-medium font-semibold text-on-surface">
                   <span>{t('Commentaire exercice', 'Exercise comment')}</span>
                   <button
                     type="button"
                     onClick={() => setExMenuTarget(null)}
-                    className="text-xs font-semibold text-emerald-400"
+                    className="text-body-small font-semibold text-success"
                   >
                     {t('Enregistrer', 'Save')}
                   </button>
@@ -1357,22 +1347,22 @@ export function ActiveWorkoutView({
                     )
                   }
                   placeholder={t('Ex: Perfect form, réglage siège cran 4…', 'E.g. Perfect form, seat set to notch 4…')}
-                  className="w-full rounded-xl border border-white/[0.08] bg-black/50 p-3 text-sm text-white outline-none"
+                  className="w-full rounded-xl border border-outline-variant/50 bg-surface-container-lowest/50 p-3 text-body-medium text-on-surface outline-none"
                   autoFocus
                 />
               </div>
             )}
 
             {exMenuTarget.subView === 'manage' && (
-              <div className="bento-surface space-y-3 rounded-[22px] p-4 text-xs">
-                <div className="flex items-center justify-between text-sm font-semibold text-white">
+              <div className="bento-surface space-y-3 rounded-[22px] p-4 text-body-small">
+                <div className="flex items-center justify-between text-body-medium font-semibold text-on-surface">
                   <span>{t("Gérer l'exercice", 'Manage exercise')}</span>
                   <button
                     type="button"
                     onClick={() =>
                       setExMenuTarget({ ...exMenuTarget, subView: 'menu' })
                     }
-                    className="text-xs text-zinc-400 hover:text-white"
+                    className="text-body-small text-on-surface-variant hover:text-on-surface"
                   >
                     {t('Retour', 'Back')}
                   </button>
@@ -1387,7 +1377,7 @@ export function ActiveWorkoutView({
                       setExSearch('')
                       setPickerState({ open: true, replacingExerciseId: id })
                     }}
-                    className="rounded-xl border border-white/[0.08] bg-black/45 py-2.5 font-medium text-white"
+                    className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest/45 py-2.5 font-medium text-on-surface"
                   >
                     {t("Remplacer l'exo", 'Replace exercise')}
                   </button>
@@ -1397,13 +1387,13 @@ export function ActiveWorkoutView({
                       setExMenuTarget(null)
                       setReorderMode(true)
                     }}
-                    className="rounded-xl border border-white/[0.08] bg-black/45 py-2.5 font-medium text-white"
+                    className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest/45 py-2.5 font-medium text-on-surface"
                   >
                     {t('Réordonner (DnD)', 'Reorder (drag)')}
                   </button>
                 </div>
 
-                <label className="flex items-center justify-between rounded-xl bg-black/45 px-3 py-2.5 text-zinc-300">
+                <label className="flex items-center justify-between rounded-xl bg-surface-container-lowest/45 px-3 py-2.5 text-on-surface-variant">
                   <span>{t('Repos spécifique (sec)', 'Specific rest (sec)')}</span>
                   <input
                     type="number"
@@ -1417,13 +1407,13 @@ export function ActiveWorkoutView({
                           : undefined,
                       )
                     }
-                    className="w-16 bg-transparent text-right font-semibold text-white tabular-nums outline-none"
+                    className="w-16 bg-transparent text-right font-semibold text-on-surface tabular-nums outline-none"
                   />
                 </label>
 
-                <div className="space-y-2 rounded-xl bg-black/45 p-3">
+                <div className="space-y-2 rounded-xl bg-surface-container-lowest/45 p-3">
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-white">
+                    <span className="font-medium text-on-surface">
                       {t('Surcharge progressive', 'Progressive overload')}
                     </span>
                     <input
@@ -1443,7 +1433,7 @@ export function ActiveWorkoutView({
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <label className="flex items-center justify-between text-zinc-400">
+                    <label className="flex items-center justify-between text-on-surface-variant">
                       <span>+kg</span>
                       <input
                         type="number"
@@ -1467,10 +1457,10 @@ export function ActiveWorkoutView({
                             },
                           )
                         }}
-                        className="w-12 rounded bg-black/50 px-1.5 py-1 text-right text-white"
+                        className="w-12 rounded bg-surface-container-lowest/50 px-1.5 py-1 text-right text-on-surface"
                       />
                     </label>
-                    <label className="flex items-center justify-between text-zinc-400">
+                    <label className="flex items-center justify-between text-on-surface-variant">
                       <span>{t('Reps cible', 'Target reps')}</span>
                       <input
                         type="number"
@@ -1492,7 +1482,7 @@ export function ActiveWorkoutView({
                             },
                           )
                         }}
-                        className="w-12 rounded bg-black/50 px-1.5 py-1 text-right text-white"
+                        className="w-12 rounded bg-surface-container-lowest/50 px-1.5 py-1 text-right text-on-surface"
                       />
                     </label>
                   </div>
@@ -1510,21 +1500,21 @@ export function ActiveWorkoutView({
           description={t('Paramètres de la séance en cours', 'Settings for the current workout')}
         />
 
-        <div className="space-y-4 pb-6 text-xs">
+        <div className="space-y-4 pb-6 text-body-small">
           <label className="block space-y-1">
-            <span className="text-zinc-400">{t('Nom de la séance', 'Workout name')}</span>
+            <span className="text-on-surface-variant">{t('Nom de la séance', 'Workout name')}</span>
             <input
               type="text"
               value={activeSession.title}
               onChange={(e) =>
                 updateActiveSessionMeta({ title: e.target.value })
               }
-              className="w-full rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-2.5 text-sm font-semibold text-white outline-none"
+              className="w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3.5 py-2.5 text-body-medium font-semibold text-on-surface outline-none"
             />
           </label>
 
           <div className="space-y-1.5">
-            <span className="text-zinc-400">{t('Couleur attribuée au workout', 'Workout color')}</span>
+            <span className="text-on-surface-variant">{t('Couleur attribuée au workout', 'Workout color')}</span>
             <div className="grid grid-cols-8 gap-2">
               {WORKOUT_COLORS.map((c) => (
                 <button
@@ -1535,33 +1525,33 @@ export function ActiveWorkoutView({
                   className={cn(
                     'flex h-8 w-full items-center justify-center rounded-lg border',
                     activeSession.colorId === c.id
-                      ? 'scale-105 border-white ring-2 ring-white/25'
-                      : 'border-white/10 opacity-75',
+                      ? 'scale-105 border-primary ring-2 ring-outline'
+                      : 'border-outline-variant opacity-75',
                   )}
                   style={{ backgroundColor: c.hex }}
                 >
                   {activeSession.colorId === c.id && (
-                    <Check className="h-3.5 w-3.5 text-black" strokeWidth={3} />
+                    <Check className="h-3.5 w-3.5 text-on-primary" strokeWidth={3} />
                   )}
                 </button>
               ))}
             </div>
           </div>
 
-          <label className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-2.5">
-            <span className="text-zinc-300">{t("Date d'enregistrement", 'Log date')}</span>
+          <label className="flex items-center justify-between rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3.5 py-2.5">
+            <span className="text-on-surface-variant">{t("Date d'enregistrement", 'Log date')}</span>
             <input
               type="date"
               value={
                 dateOverride || activeSession.startedAtIso.slice(0, 10)
               }
               onChange={(e) => setDateOverride(e.target.value)}
-              className="bg-transparent font-semibold text-white outline-none"
+              className="bg-transparent font-semibold text-on-surface outline-none"
             />
           </label>
 
-          <div className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-2.5">
-            <span className="text-zinc-300">
+          <div className="flex items-center justify-between rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3.5 py-2.5">
+            <span className="text-on-surface-variant">
               {t("Afficher RIR en en-tête d'exercice", 'Show RIR in exercise header')}
             </span>
             <ToggleSwitch
@@ -1575,9 +1565,8 @@ export function ActiveWorkoutView({
 
           <Button
             variant="success"
-            size="md"
+            size="sm"
             fullWidth
-            className="text-xs"
             onClick={() => {
               const createdTpl = saveActiveSessionAsTemplate()
               if (createdTpl) {
@@ -1598,10 +1587,9 @@ export function ActiveWorkoutView({
           </Button>
 
           <Button
-            variant="secondary"
-            size="md"
+            variant="tonal"
+            size="sm"
             fullWidth
-            className="text-xs"
             onClick={() => {
               setWorkoutConfigOpen(false)
               setActiveSessionOpen(false)
@@ -1653,10 +1641,10 @@ export function ActiveWorkoutView({
                 }
                 setPickerState({ open: false })
               }}
-              className="flex w-full items-center justify-between rounded-2xl border border-white/[0.06] bg-black/40 px-3.5 py-2.5 text-left text-xs text-white hover:bg-white/[0.06]"
+              className="flex w-full items-center justify-between rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/40 px-3.5 py-2.5 text-left text-body-small text-on-surface hover:bg-on-surface/[0.06]"
             >
               <span>{ex.name}</span>
-              <Plus className="h-4 w-4 text-zinc-400" />
+              <Plus className="h-4 w-4 text-on-surface-variant" />
             </button>
           ))}
         </div>

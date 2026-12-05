@@ -198,6 +198,10 @@ export interface AppSettings {
   showEstimatedFinishTime: boolean
   largeActiveWorkoutBar: boolean
   secondaryMuscleWeight: 0 | 0.5 | 1
+  /** Seed color (#RRGGBB) the Material 3 palette is generated from. */
+  themeSeedColor: string
+  /** How colorful the generated palette is. */
+  themePaletteStyle: 'tonal' | 'vibrant' | 'expressive'
 }
 
 export interface ActiveSetDraft extends SetLog {

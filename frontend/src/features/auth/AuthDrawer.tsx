@@ -23,7 +23,7 @@ interface AuthDrawerProps {
 }
 
 const inputClass =
-  'h-14 w-full rounded-2xl border border-white/[0.08] bg-black/40 px-4 text-[16px] text-white outline-none placeholder:text-zinc-600 focus:border-white/30'
+  'h-14 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/40 px-4 text-[16px] text-on-surface outline-none placeholder:text-outline-variant focus:border-outline'
 
 export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: AuthDrawerProps) {
   const { login, register } = useAppData()
@@ -117,7 +117,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
 
   const serverField = (
     <div className="space-y-1.5">
-      <label className="block px-1 text-[12px] font-medium text-zinc-400">
+      <label className="block px-1 text-[12px] font-medium text-on-surface-variant">
         {t('Serveur', 'Server')}
       </label>
       <input
@@ -137,11 +137,11 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
         className={inputClass}
       />
       {serverInvalidMessage ? (
-        <p role="alert" className="px-1 text-[12px] text-red-400">
+        <p role="alert" className="px-1 text-[12px] text-error">
           {serverInvalidMessage}
         </p>
       ) : (
-        <p className="px-1 text-[11px] text-zinc-500">
+        <p className="px-1 text-[11px] text-outline">
           {native
             ? t(
                 'Adresse HTTPS de ton serveur SDF Lift (optionnel pour utiliser l’app hors-ligne).',
@@ -171,7 +171,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
           void submit()
         }}
       >
-        <div className="flex rounded-full border border-white/[0.08] bg-white/[0.03] p-1 text-[13px] font-semibold">
+        <div className="flex rounded-full border border-outline-variant/50 bg-on-surface/[0.03] p-1 text-[13px] font-semibold">
           {(['login', 'register'] as const).map((id) => (
             <button
               key={id}
@@ -182,7 +182,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
               }}
               className={cn(
                 'h-10 flex-1 rounded-full transition-colors',
-                tab === id ? 'bg-white text-black' : 'text-zinc-400',
+                tab === id ? 'bg-primary text-on-primary' : 'text-on-surface-variant',
               )}
             >
               {id === 'login' ? t('Connexion', 'Sign in') : t('Créer un compte', 'Create account')}
@@ -235,7 +235,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
               type="button"
               onClick={() => setShowAdvancedServer((v) => !v)}
               aria-expanded={showAdvancedServer}
-              className="flex w-full items-center justify-between px-1 py-1 text-[12px] font-medium text-zinc-400 hover:text-zinc-200"
+              className="flex w-full items-center justify-between px-1 py-1 text-[12px] font-medium text-on-surface-variant hover:text-on-surface"
             >
               <span className="flex items-center gap-1.5">
                 <Globe className="h-3.5 w-3.5" />
@@ -253,7 +253,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
         )}
 
         {replacesDemo && (
-          <p className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-[12px] leading-relaxed text-amber-200">
+          <p className="rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-[12px] leading-relaxed text-on-warning-container">
             {t(
               'Les données de démo seront remplacées par celles de ton compte.',
               'Demo data will be replaced by your account data.',
@@ -261,13 +261,13 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
           </p>
         )}
         {error && (
-          <p role="alert" className="px-1 text-[13px] text-red-400">
+          <p role="alert" className="px-1 text-[13px] text-error">
             {error}
           </p>
         )}
 
         <Button
-          size="xl"
+          size="md"
           fullWidth
           type="submit"
           disabled={!canSubmit}
@@ -277,7 +277,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
             ? t('Créer mon compte', 'Create my account')
             : t('Se connecter', 'Sign in')}
         </Button>
-        <p className="px-2 text-center text-[11px] leading-relaxed text-zinc-600">
+        <p className="px-2 text-center text-[11px] leading-relaxed text-outline-variant">
           {t(
             "Tes données restent sur ton téléphone et se synchronisent automatiquement quand tu as du réseau.",
             'Your data stays on your phone and syncs automatically when online.',

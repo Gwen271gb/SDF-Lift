@@ -92,10 +92,10 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
       <BentoBox span={2} className="space-y-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-[15px] font-semibold text-white">
+            <p className="text-body-large font-semibold text-on-surface">
               {t('Volume hebdomadaire par couleur', 'Weekly volume by color')}
             </p>
-            <p className="text-xs text-zinc-500">
+            <p className="text-body-small text-outline">
               {t('10 dernières semaines (empilé par couleur de workout)', 'Last 10 weeks (stacked by workout color)')}
             </p>
           </div>
@@ -123,10 +123,10 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
 
       <BentoBox span={2} className="space-y-3 p-4">
         <div>
-          <p className="text-[15px] font-semibold text-white">
+          <p className="text-body-large font-semibold text-on-surface">
             {t('Fréquence hebdomadaire', 'Weekly frequency')}
           </p>
-          <p className="text-xs text-zinc-500">{t('Nombre de séances par semaine', 'Number of workouts per week')}</p>
+          <p className="text-body-small text-outline">{t('Nombre de séances par semaine', 'Number of workouts per week')}</p>
         </div>
 
         <BentoBarChart
@@ -149,10 +149,10 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
       <BentoBox span={2} className="space-y-3.5 p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-[15px] font-semibold text-white">
+            <p className="text-body-large font-semibold text-on-surface">
               {t('Zones de répétitions', 'Rep zones')}
             </p>
-            <p className="text-xs text-zinc-500">
+            <p className="text-body-small text-outline">
               {t('Répartition des séries de travail sur la période', 'Working set split over the period')}
             </p>
           </div>
@@ -166,16 +166,16 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
         <div className="space-y-2.5">
           {repZones.map((zone) => (
             <div key={zone.id} className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-white">
+              <div className="flex items-center justify-between text-body-small">
+                <span className="font-medium text-on-surface">
                   {zone.label}{' '}
-                  <span className="text-zinc-500">({zone.rangeLabel})</span>
+                  <span className="text-outline">({zone.rangeLabel})</span>
                 </span>
-                <span className="text-zinc-300 tabular-nums">
+                <span className="text-on-surface-variant tabular-nums">
                   {zone.sets} {t('séries', 'sets')} · <strong>{zone.percentage}%</strong>
                 </span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-on-surface/[0.06]">
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
@@ -191,10 +191,10 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
 
       <BentoBox span={2} className="space-y-3 p-4">
         <div>
-          <p className="text-[15px] font-semibold text-white">
+          <p className="text-body-large font-semibold text-on-surface">
             {t("Densité d'entraînement", 'Training density')}
           </p>
-          <p className="text-xs text-zinc-500">
+          <p className="text-body-small text-outline">
             {t('Charge moyenne soulevée par minute (kg/min)', 'Average weight lifted per minute (kg/min)')}
           </p>
         </div>

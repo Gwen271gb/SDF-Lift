@@ -42,13 +42,13 @@ export function PageHeader({
         <div className="min-w-0">
           <h1
             className={cn(
-              'font-bold tracking-tight text-white',
-              size === 'md' ? 'text-[21px]' : 'truncate text-[19px]',
+              'text-on-surface',
+              size === 'md' ? 'text-headline-small-emphasized' : 'truncate text-title-large-emphasized',
             )}
           >
             {title}
           </h1>
-          {subtitle && <p className="text-xs text-zinc-500">{subtitle}</p>}
+          {subtitle && <p className="text-body-medium text-on-surface-variant">{subtitle}</p>}
         </div>
       </div>
       {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}

@@ -20,7 +20,7 @@ export function BentoBox({
   const baseClass = cn(
     'bento-surface relative overflow-hidden rounded-[var(--radius-bento)] p-4',
     span === 2 ? 'col-span-2' : 'col-span-1',
-    onClick && 'w-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30',
+    onClick && 'w-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-outline',
     className,
   )
 
