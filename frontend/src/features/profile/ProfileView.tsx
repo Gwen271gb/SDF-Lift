@@ -31,6 +31,9 @@ import { FriendsView } from '@/features/friends/FriendsView'
 import { useI18n } from '@/lib/i18n'
 import { formatAgo } from '@/lib/sync'
 import { useAppData } from '@/store/AppDataContext'
+import { Button } from '@/components/ui/Button'
+import { IconButton } from '@/components/ui/IconButton'
+import { ListRow } from '@/components/ui/ListRow'
 
 export type ProfileSubView =
   | 'root'
@@ -190,14 +193,13 @@ export function ProfileView({
         <h1 className="text-[26px] font-bold tracking-tight text-white">
           {t('Mon profil', 'My Profile')}
         </h1>
-        <button
-          type="button"
+        <IconButton
+          variant="surface"
+          size="md"
+          icon={Settings}
+          label={t('Paramètres globaux', 'Global settings')}
           onClick={() => setSubView('settings')}
-          aria-label={t('Paramètres globaux', 'Global settings')}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-        >
-          <Settings className="h-4 w-4" />
-        </button>
+        />
       </header>
 
       {dataMode === 'demo' && (
@@ -213,8 +215,8 @@ export function ProfileView({
               )}
             </p>
           </div>
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={() => {
               if (pendingAction !== 'erase') {
                 setPendingAction('erase')
@@ -223,10 +225,9 @@ export function ProfileView({
               setPendingAction(null)
               eraseAllData()
             }}
-            className="shrink-0 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-black active:scale-95"
           >
             {pendingAction === 'erase' ? t('Confirmer', 'Confirm') : t('Commencer', 'Start')}
-          </button>
+          </Button>
         </BentoBox>
       )}
 
@@ -319,15 +320,15 @@ export function ProfileView({
         </div>
         {authUsername ? (
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
+            <Button
+              size="md"
+              className="flex"
               onClick={() => syncNow()}
               disabled={syncStatus === 'syncing' || dataMode !== 'real'}
-              className="flex h-11 items-center justify-center gap-2 rounded-full bg-white text-[13px] font-semibold text-black active:scale-95 disabled:opacity-40"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', syncStatus === 'syncing' && 'animate-spin')} />
               {t('Synchroniser', 'Sync now')}
-            </button>
+            </Button>
             <button
               type="button"
               onClick={() => {
@@ -363,13 +364,13 @@ export function ProfileView({
             </button>
           </div>
         ) : (
-          <button
-            type="button"
+          <Button
+            size="md"
+            fullWidth
             onClick={() => setAuthOpen(true)}
-            className="flex h-11 w-full items-center justify-center rounded-full bg-white text-[13px] font-semibold text-black active:scale-95"
           >
             {t('Se connecter', 'Sign in')}
-          </button>
+          </Button>
         )}
         {authUsername && dataMode === 'real' && <AccountSection />}
       </BentoBox>
@@ -387,25 +388,13 @@ export function ProfileView({
           className="divide-y divide-white/[0.06] p-0"
         >
           {group.map((item) => (
-            <button
+            <ListRow
               key={item.id}
-              type="button"
+              icon={item.icon}
+              label={item.label}
+              value={item.meta}
               onClick={item.onClick}
-              className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]"
-            >
-              <div className="flex items-center gap-3">
-                <item.icon className="h-[18px] w-[18px] text-zinc-400" />
-                <span className="text-[14px] font-medium text-white">
-                  {item.label}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                {item.meta && (
-                  <span className="text-xs text-zinc-500">{item.meta}</span>
-                )}
-                <ChevronRight className="h-4 w-4 text-zinc-600" />
-              </div>
-            </button>
+            />
           ))}
         </BentoBox>
       ))}

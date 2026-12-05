@@ -5,6 +5,8 @@ import { BARBELL_OPTIONS, computeBarbellPlates } from '@/lib/workoutTools'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { Button } from '@/components/ui/Button'
+import { IconButton } from '@/components/ui/IconButton'
 
 const PLATE_COLORS: Record<number, string> = {
   25: '#ef4444',
@@ -48,14 +50,14 @@ export function PlateCalculatorPanel({
     <div className="space-y-4">
       {/* Saisie charge cible */}
       <div className="bento-surface flex items-center justify-between rounded-[22px] p-4">
-        <button
-          type="button"
+        <IconButton
+          variant="tonal"
+          size="lg"
+          icon={Minus}
+          iconClassName="h-4 w-4"
+          label={t('Diminuer de 2.5 kg', 'Decrease by 2.5 kg')}
           onClick={() => setTargetWeight((w) => Math.max(0, w - 2.5))}
-          aria-label={t('Diminuer de 2.5 kg', 'Decrease by 2.5 kg')}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.08] text-white active:scale-90"
-        >
-          <Minus className="h-4 w-4" />
-        </button>
+        />
         <div className="text-center">
           <p className="text-[11px] text-zinc-500">{t('Charge totale cible', 'Target total weight')}</p>
           <div className="mt-0.5 flex items-baseline justify-center gap-1">
@@ -72,14 +74,14 @@ export function PlateCalculatorPanel({
             <span className="text-sm font-medium text-zinc-400">kg</span>
           </div>
         </div>
-        <button
-          type="button"
+        <IconButton
+          variant="tonal"
+          size="lg"
+          icon={Plus}
+          iconClassName="h-4 w-4"
+          label={t('Augmenter de 2.5 kg', 'Increase by 2.5 kg')}
           onClick={() => setTargetWeight((w) => w + 2.5)}
-          aria-label={t('Augmenter de 2.5 kg', 'Increase by 2.5 kg')}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.08] text-white active:scale-90"
-        >
-          <Plus className="h-4 w-4" />
-        </button>
+        />
       </div>
 
       {/* Choix de la barre */}
@@ -178,16 +180,16 @@ export function PlateCalculatorPanel({
       </div>
 
       {onApplyWeight && (
-        <button
-          type="button"
+        <Button
+          size="lg"
+          fullWidth
           onClick={() => onApplyWeight(breakdown.achievableTotalKg)}
-          className="flex h-12 w-full items-center justify-center rounded-full bg-white text-sm font-semibold text-black active:scale-[0.98]"
         >
           {t(
             `Appliquer ${breakdown.achievableTotalKg} kg à la série`,
             `Apply ${breakdown.achievableTotalKg} kg to the set`,
           )}
-        </button>
+        </Button>
       )}
     </div>
   )

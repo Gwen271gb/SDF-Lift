@@ -6,6 +6,7 @@ import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { useI18n } from '@/lib/i18n'
 import { toLocalIso } from '@/lib/clock'
 import { useAppData } from '@/store/AppDataContext'
+import { Button } from '@/components/ui/Button'
 
 function formatDay(date: string, lang: string): string {
   const [y, m, d] = date.split('-').map(Number)
@@ -74,14 +75,14 @@ export function BodyweightDrawer({ open, onOpenChange }: BodyweightDrawerProps) 
             />
             <span className="text-sm font-medium text-zinc-400">kg</span>
           </div>
-          <button
-            type="button"
+          <Button
+            size="lg"
+            className="px-6"
             onClick={submit}
             disabled={!valid}
-            className="h-12 shrink-0 rounded-full bg-white px-6 text-sm font-semibold text-black transition-opacity active:scale-95 disabled:opacity-30"
           >
             {t('Ajouter', 'Add')}
-          </button>
+          </Button>
         </div>
 
         {bodyweightLog.length === 0 ? (

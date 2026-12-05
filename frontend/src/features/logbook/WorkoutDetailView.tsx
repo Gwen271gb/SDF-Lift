@@ -33,6 +33,7 @@ import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, WorkoutColorToken } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Button } from '@/components/ui/Button'
 
 interface WorkoutDetailViewProps {
   workout: LoggedWorkout
@@ -223,22 +224,24 @@ export function WorkoutDetailView({
       </div>
 
       <div className="grid grid-cols-[1fr_1.6fr] gap-2">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="lg"
+          className="flex bg-transparent"
           onClick={handleEdit}
-          className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-transparent text-sm font-semibold text-white transition-transform active:scale-[0.98]"
         >
           <Pencil className="h-4 w-4" />
           {t('Modifier', 'Edit')}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
+          size="lg"
+          className="flex"
           onClick={() => onTrainAgain(liveWorkout)}
-          className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] text-sm font-semibold text-white transition-transform active:scale-[0.98]"
         >
           <Play className="h-4 w-4 fill-white" />
           {t('Refaire', 'Repeat')}
-        </button>
+        </Button>
       </div>
 
       {/* Carte Résumé + Heatmap musculaire (pasted-image-11-34-19) */}

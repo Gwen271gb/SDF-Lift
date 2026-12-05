@@ -55,6 +55,9 @@ import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { ActiveExerciseDraft, SetType } from '@/types/workout'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { Button } from '@/components/ui/Button'
+import { IconButton } from '@/components/ui/IconButton'
+import { MenuItem } from '@/components/ui/MenuItem'
 
 function formatHHMMSS(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec))
@@ -307,31 +310,31 @@ export function ActiveWorkoutView({
           </div>
 
           <div className="flex shrink-0 items-center gap-0.5">
-            <button
-              type="button"
+            <IconButton
+              variant="plain"
+              size="xs"
+              icon={HelpCircle}
+              iconClassName="h-[15px] w-[15px]"
+              label={t('Infos muscles', 'Muscle info')}
               onClick={() =>
                 setInfoExId((prev) =>
                   prev === entry.exerciseId ? null : entry.exerciseId,
                 )
               }
-              aria-label={t('Infos muscles', 'Muscle info')}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 hover:text-white"
-            >
-              <HelpCircle className="h-[15px] w-[15px]" />
-            </button>
-            <button
-              type="button"
+            />
+            <IconButton
+              variant="plain"
+              size="xs"
+              icon={MoreVertical}
+              iconClassName="h-[15px] w-[15px]"
+              label={t('Menu exercice', 'Exercise menu')}
               onClick={() =>
                 setExMenuTarget({
                   exerciseId: entry.exerciseId,
                   subView: 'menu',
                 })
               }
-              aria-label={t('Menu exercice', 'Exercise menu')}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 hover:text-white"
-            >
-              <MoreVertical className="h-[15px] w-[15px]" />
-            </button>
+            />
           </div>
         </div>
 
@@ -531,8 +534,12 @@ export function ActiveWorkoutView({
                   {/* Raccourci discret disques + Menu série ⋮ */}
                   <div className="flex shrink-0 items-center gap-0.5">
                     {settings.showPlateCalculatorOnSets && (
-                      <button
-                        type="button"
+                      <IconButton
+                        variant="plain"
+                        size="2xs"
+                        icon={Disc}
+                        className="text-zinc-500"
+                        label={t('Calculateur de disques', 'Plate calculator')}
                         onClick={() =>
                           setPlateCalcTarget({
                             open: true,
@@ -541,14 +548,14 @@ export function ActiveWorkoutView({
                             weightKg: s.weightKg,
                           })
                         }
-                        aria-label={t('Calculateur de disques', 'Plate calculator')}
-                        className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-500 hover:text-white"
-                      >
-                        <Disc className="h-3.5 w-3.5" />
-                      </button>
+                      />
                     )}
-                    <button
-                      type="button"
+                    <IconButton
+                      variant="plain"
+                      size="2xs"
+                      icon={MoreVertical}
+                      className="text-zinc-500"
+                      label={t('Options de la série', 'Set options')}
                       onClick={() =>
                         setSetMenuTarget({
                           exerciseId: entry.exerciseId,
@@ -556,11 +563,7 @@ export function ActiveWorkoutView({
                           subView: 'menu',
                         })
                       }
-                      aria-label={t('Options de la série', 'Set options')}
-                      className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-500 hover:text-white"
-                    >
-                      <MoreVertical className="h-3.5 w-3.5" />
-                    </button>
+                    />
                   </div>
                 </div>
 
@@ -691,14 +694,13 @@ export function ActiveWorkoutView({
             )}
           </button>
 
-          <button
-            type="button"
+          <IconButton
+            variant="surface"
+            size="md"
+            icon={Settings}
+            label={t('Réglages séance', 'Workout settings')}
             onClick={() => setWorkoutConfigOpen(true)}
-            aria-label={t('Réglages séance', 'Workout settings')}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#16161a] text-white active:scale-90"
-          >
-            <Settings className="h-4 w-4" />
-          </button>
+          />
 
           <button
             type="button"
@@ -839,23 +841,25 @@ export function ActiveWorkoutView({
                   )}
             </p>
             <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="md"
+                className="text-xs"
                 onClick={() => setCancelConfirm(false)}
-                className="h-11 rounded-full bg-white/[0.08] text-xs font-semibold text-white"
               >
                 {t('Continuer', 'Continue')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="danger"
+                size="md"
+                className="text-xs"
                 onClick={() => {
                   setCancelConfirm(false)
                   cancelActiveSession()
                 }}
-                className="h-11 rounded-full bg-rose-500 text-xs font-semibold text-white"
               >
                 {isEditing ? t('Annuler', 'Discard') : t('Abandonner', 'Discard')}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -875,14 +879,14 @@ export function ActiveWorkoutView({
               <p className="text-[16px] font-bold text-white">
                 {t('Enregistrer la séance', 'Save workout')}
               </p>
-              <button
-                type="button"
+              <IconButton
+                variant="subtle"
+                size="xs"
+                icon={X}
+                iconClassName="h-4 w-4"
+                label={t('Fermer', 'Close')}
                 onClick={() => setFinishModalOpen(false)}
-                aria-label={t('Fermer', 'Close')}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              />
             </div>
 
             <label className="block space-y-1">
@@ -944,20 +948,20 @@ export function ActiveWorkoutView({
             )}
 
             <div className="grid grid-cols-2 gap-2 pt-1">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="md"
                 onClick={() => setFinishModalOpen(false)}
-                className="h-11 rounded-full bg-white/[0.08] font-semibold text-white"
               >
                 {t('Continuer', 'Continue')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="confirm"
+                size="md"
                 onClick={() => completeSession(saveAsTplOnFinish)}
-                className="h-11 rounded-full bg-emerald-400 font-bold text-black"
               >
                 {t('Enregistrer', 'Save')}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -989,28 +993,24 @@ export function ActiveWorkoutView({
 
             {setMenuTarget.subView === 'menu' && (
               <div className="bento-surface divide-y divide-white/[0.06] overflow-hidden rounded-[22px]">
-                <button
-                  type="button"
+                <MenuItem
+                  icon={BarChart2}
                   onClick={() =>
                     setSetMenuTarget({ ...setMenuTarget, subView: 'quick-stats' })
                   }
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/[0.04]"
                 >
-                  <BarChart2 className="h-4 w-4 text-zinc-300" />
                   {t('Quick stats & RIR', 'Quick stats & RIR')}
-                </button>
-                <button
-                  type="button"
+                </MenuItem>
+                <MenuItem
+                  icon={RefreshCw}
                   onClick={() =>
                     setSetMenuTarget({ ...setMenuTarget, subView: 'set-type' })
                   }
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/[0.04]"
                 >
-                  <RefreshCw className="h-4 w-4 text-zinc-300" />
                   {t('Type de série', 'Set type')}
-                </button>
-                <button
-                  type="button"
+                </MenuItem>
+                <MenuItem
+                  icon={Disc}
                   onClick={() => {
                     const target = setMenuTarget
                     setSetMenuTarget(null)
@@ -1021,32 +1021,27 @@ export function ActiveWorkoutView({
                       weightKg: setMenuData.setObj.weightKg,
                     })
                   }}
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/[0.04]"
                 >
-                  <Disc className="h-4 w-4 text-zinc-300" />
                   {t('Calculateur de disques', 'Plate calculator')}
-                </button>
-                <button
-                  type="button"
+                </MenuItem>
+                <MenuItem
+                  icon={Pencil}
                   onClick={() =>
                     setSetMenuTarget({ ...setMenuTarget, subView: 'note' })
                   }
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/[0.04]"
                 >
-                  <Pencil className="h-4 w-4 text-zinc-300" />
                   {t('Note sur la série', 'Set note')}
-                </button>
-                <button
-                  type="button"
+                </MenuItem>
+                <MenuItem
+                  destructive
+                  icon={X}
                   onClick={() => {
                     removeActiveSet(setMenuTarget.exerciseId, setMenuTarget.setId)
                     setSetMenuTarget(null)
                   }}
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-rose-400 hover:bg-white/[0.04]"
                 >
-                  <X className="h-4 w-4" />
                   {t('Supprimer la série', 'Delete set')}
-                </button>
+                </MenuItem>
               </div>
             )}
 
@@ -1201,60 +1196,50 @@ export function ActiveWorkoutView({
 
             {exMenuTarget.subView === 'menu' && (
               <div className="bento-surface divide-y divide-white/[0.06] overflow-hidden rounded-[22px]">
-                <button
-                  type="button"
+                <MenuItem
+                  icon={BarChart2}
                   onClick={() =>
                     setExMenuTarget({ ...exMenuTarget, subView: 'quick-stats' })
                   }
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/[0.04]"
                 >
-                  <BarChart2 className="h-4 w-4 text-zinc-300" />
                   {t('Quick stats (RIR & e1RM)', 'Quick stats (RIR & e1RM)')}
-                </button>
-                <button
-                  type="button"
+                </MenuItem>
+                <MenuItem
+                  icon={Star}
                   onClick={() => {
                     const id = exMenuTarget.exerciseId
                     setExMenuTarget(null)
                     setInspectExercise({ exerciseId: id, tab: 'records' })
                   }}
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/[0.04]"
                 >
-                  <Star className="h-4 w-4 text-zinc-300" />
                   Records
-                </button>
-                <button
-                  type="button"
+                </MenuItem>
+                <MenuItem
+                  icon={History}
                   onClick={() => {
                     const id = exMenuTarget.exerciseId
                     setExMenuTarget(null)
                     setInspectExercise({ exerciseId: id, tab: 'history' })
                   }}
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/[0.04]"
                 >
-                  <History className="h-4 w-4 text-zinc-300" />
                   {t('Historique', 'History')}
-                </button>
-                <button
-                  type="button"
+                </MenuItem>
+                <MenuItem
+                  icon={Pencil}
                   onClick={() =>
                     setExMenuTarget({ ...exMenuTarget, subView: 'manage' })
                   }
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/[0.04]"
                 >
-                  <Pencil className="h-4 w-4 text-zinc-300" />
                   {t("Gérer l'exercice", 'Manage exercise')}
-                </button>
-                <button
-                  type="button"
+                </MenuItem>
+                <MenuItem
+                  icon={MessageSquare}
                   onClick={() =>
                     setExMenuTarget({ ...exMenuTarget, subView: 'comment' })
                   }
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/[0.04]"
                 >
-                  <MessageSquare className="h-4 w-4 text-zinc-300" />
                   {t('Commentaire', 'Comment')}
-                </button>
+                </MenuItem>
                 {(() => {
                   const at = activeSession.entries.findIndex(
                     (e) => e.exerciseId === exMenuTarget.exerciseId,
@@ -1264,48 +1249,43 @@ export function ActiveWorkoutView({
                   return (
                     <>
                       {canLink && (
-                        <button
-                          type="button"
+                        <MenuItem
+                          icon={Link2}
                           onClick={() => {
                             linkActiveExerciseWithNext(exMenuTarget.exerciseId)
                             setExMenuTarget(null)
                           }}
-                          className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/[0.04]"
                         >
-                          <Link2 className="h-4 w-4 text-zinc-300" />
                           {t(
                             'Créer un superset avec l’exercice suivant',
                             'Create a superset with the next exercise',
                           )}
-                        </button>
+                        </MenuItem>
                       )}
                       {inGroup && (
-                        <button
-                          type="button"
+                        <MenuItem
+                          icon={Unlink}
                           onClick={() => {
                             unlinkActiveExercise(exMenuTarget.exerciseId)
                             setExMenuTarget(null)
                           }}
-                          className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/[0.04]"
                         >
-                          <Unlink className="h-4 w-4 text-zinc-300" />
                           {t('Retirer du superset', 'Remove from superset')}
-                        </button>
+                        </MenuItem>
                       )}
                     </>
                   )
                 })()}
-                <button
-                  type="button"
+                <MenuItem
+                  destructive
+                  icon={X}
                   onClick={() => {
                     removeActiveExercise(exMenuTarget.exerciseId)
                     setExMenuTarget(null)
                   }}
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-medium text-rose-400 hover:bg-white/[0.04]"
                 >
-                  <X className="h-4 w-4" />
                   {t('Supprimer', 'Delete')}
-                </button>
+                </MenuItem>
               </div>
             )}
 
@@ -1593,8 +1573,11 @@ export function ActiveWorkoutView({
             />
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="success"
+            size="md"
+            fullWidth
+            className="text-xs"
             onClick={() => {
               const createdTpl = saveActiveSessionAsTemplate()
               if (createdTpl) {
@@ -1609,24 +1592,25 @@ export function ActiveWorkoutView({
                 toast.error(t('Ajoute au moins un exercice pour créer un modèle', 'Add at least one exercise to create a template'))
               }
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/15 py-3 text-xs font-semibold text-emerald-300 active:scale-[0.98]"
           >
             <BookmarkPlus className="h-3.5 w-3.5" />
             {t('Enregistrer ce workout comme modèle', 'Save this workout as a template')}
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="md"
+            fullWidth
+            className="text-xs"
             onClick={() => {
               setWorkoutConfigOpen(false)
               setActiveSessionOpen(false)
               onOpenGlobalSettings()
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] py-3 text-xs font-semibold text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             {t('Ouvrir les paramètres globaux', 'Open global settings')}
-          </button>
+          </Button>
         </div>
       </Sheet>
 

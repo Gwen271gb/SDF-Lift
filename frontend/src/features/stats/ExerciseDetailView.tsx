@@ -30,6 +30,7 @@ import {
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { IconButton } from '@/components/ui/IconButton'
 
 export type ExerciseDetailTab = 'about' | 'records' | 'stats' | 'history'
 type RecordMode = 'weight' | 'reps'
@@ -143,14 +144,14 @@ export function ExerciseDetailView({
                 ]}
               />
             </div>
-            <button
-              type="button"
+            <IconButton
+              variant="surface"
+              size="md"
+              icon={LineChart}
+              className="text-zinc-200 hover:text-white"
+              label={t('Voir les courbes', 'View charts')}
               onClick={() => setActiveTab('stats')}
-              aria-label={t('Voir les courbes', 'View charts')}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-zinc-200 hover:text-white active:scale-90"
-            >
-              <LineChart className="h-4 w-4" />
-            </button>
+            />
           </div>
 
           {/* Pilules PR / Année */}

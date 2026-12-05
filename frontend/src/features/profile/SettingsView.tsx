@@ -58,6 +58,10 @@ import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { IconButton } from '@/components/ui/IconButton'
+import { ListRow } from '@/components/ui/ListRow'
+import { SettingRow, SwitchRow } from '@/components/ui/SettingRow'
 
 export type SettingsSubPage =
   | 'root'
@@ -205,18 +209,14 @@ export function SettingsView({
 
         {/* Interrupteur maître (fidèle à Activate set timer) */}
         <BentoBox span={2} className="p-0">
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <p className="text-[14px] font-medium text-white">
-              {t('Activer le chronomètre de repos', 'Enable rest timer')}
-            </p>
-            <ToggleSwitch
-              checked={settings.restTimerEnabled ?? true}
-              ariaLabel={t('Activer le chronomètre de repos', 'Enable rest timer')}
-              onChange={(checked) =>
-                updateSettings({ restTimerEnabled: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            label={t('Activer le chronomètre de repos', 'Enable rest timer')}
+            checked={settings.restTimerEnabled ?? true}
+            ariaLabel={t('Activer le chronomètre de repos', 'Enable rest timer')}
+            onChange={(checked) =>
+              updateSettings({ restTimerEnabled: checked })
+            }
+          />
         </BentoBox>
 
         {/* Paramètres principaux du chronomètre */}
@@ -242,75 +242,45 @@ export function SettingsView({
             </span>
           </button>
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div>
-              <p className="text-[14px] font-medium text-white">
-                {t('Démarrage automatique', 'Auto-start')}
-              </p>
-              <p className="text-zinc-500">
-                {t("Lance le chrono dès qu'une série est cochée", 'Starts the timer as soon as a set is checked')}
-              </p>
-            </div>
-            <ToggleSwitch
-              checked={settings.autoStartRestOnCheck}
-              ariaLabel={t('Démarrage automatique du chrono', 'Auto-start timer')}
-              onChange={(checked) =>
-                updateSettings({ autoStartRestOnCheck: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            label={t('Démarrage automatique', 'Auto-start')}
+            description={t("Lance le chrono dès qu'une série est cochée", 'Starts the timer as soon as a set is checked')}
+            checked={settings.autoStartRestOnCheck}
+            ariaLabel={t('Démarrage automatique du chrono', 'Auto-start timer')}
+            onChange={(checked) =>
+              updateSettings({ autoStartRestOnCheck: checked })
+            }
+          />
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div>
-              <p className="text-[14px] font-medium text-white">
-                {t('Compte croissant', 'Count up')}
-              </p>
-              <p className="text-zinc-500">
-                {t("Compte en montant jusqu'à l'arrêt ou au cochage suivant", 'Counts up until stopped or the next check')}
-              </p>
-            </div>
-            <ToggleSwitch
-              checked={Boolean(settings.restTimerCountUp)}
-              ariaLabel={t('Compte croissant', 'Count up')}
-              onChange={(checked) =>
-                updateSettings({ restTimerCountUp: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            label={t('Compte croissant', 'Count up')}
+            description={t("Compte en montant jusqu'à l'arrêt ou au cochage suivant", 'Counts up until stopped or the next check')}
+            checked={Boolean(settings.restTimerCountUp)}
+            ariaLabel={t('Compte croissant', 'Count up')}
+            onChange={(checked) =>
+              updateSettings({ restTimerCountUp: checked })
+            }
+          />
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div>
-              <p className="text-[14px] font-medium text-white">
-                {t('Afficher la barre de progression', 'Show progress bar')}
-              </p>
-              <p className="text-zinc-500">
-                {t('Remplissage visuel au fil du décompte', 'Visual fill as the countdown runs')}
-              </p>
-            </div>
-            <ToggleSwitch
-              checked={settings.restTimerShowProgress ?? true}
-              ariaLabel={t('Afficher la barre de progression', 'Show progress bar')}
-              onChange={(checked) =>
-                updateSettings({ restTimerShowProgress: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            label={t('Afficher la barre de progression', 'Show progress bar')}
+            description={t('Remplissage visuel au fil du décompte', 'Visual fill as the countdown runs')}
+            checked={settings.restTimerShowProgress ?? true}
+            ariaLabel={t('Afficher la barre de progression', 'Show progress bar')}
+            onChange={(checked) =>
+              updateSettings({ restTimerShowProgress: checked })
+            }
+          />
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div>
-              <p className="text-[14px] font-medium text-white">{t('Chrono XL', 'Large timer')}</p>
-              <p className="text-zinc-500">
-                {t("Format agrandi en séance et sur l'accueil", 'Larger format in workout and on home')}
-              </p>
-            </div>
-            <ToggleSwitch
-              checked={settings.largeActiveWorkoutBar}
-              ariaLabel={t('Agrandir le compteur et la barre de séance active', 'Enlarge the counter and active workout bar')}
-              onChange={(checked) =>
-                updateSettings({ largeActiveWorkoutBar: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            label={t('Chrono XL', 'Large timer')}
+            description={t("Format agrandi en séance et sur l'accueil", 'Larger format in workout and on home')}
+            checked={settings.largeActiveWorkoutBar}
+            ariaLabel={t('Agrandir le compteur et la barre de séance active', 'Enlarge the counter and active workout bar')}
+            onChange={(checked) =>
+              updateSettings({ largeActiveWorkoutBar: checked })
+            }
+          />
 
           <div>
             <div className="flex items-center justify-between gap-2 px-4 py-3.5">
@@ -326,14 +296,14 @@ export function SettingsView({
               </button>
               <div className="flex items-center gap-2">
                 {currentSound !== 'silent' && (
-                  <button
-                    type="button"
+                  <IconButton
+                    variant="subtle"
+                    size="xs"
+                    icon={Volume2}
+                    className="text-zinc-300 hover:text-white"
+                    label={t('Tester le son', 'Test sound')}
                     onClick={() => playRestTimerBeep(currentSound)}
-                    aria-label={t('Tester le son', 'Test sound')}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.06] text-zinc-300 hover:text-white"
-                  >
-                    <Volume2 className="h-3.5 w-3.5" />
-                  </button>
+                  />
                 )}
                 <button
                   type="button"
@@ -378,19 +348,15 @@ export function SettingsView({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div>
-              <p className="text-[14px] font-medium text-white">{t('Vibration', 'Vibration')}</p>
-              <p className="text-zinc-500">{t('Signal haptique fin de repos', 'Haptic signal at end of rest')}</p>
-            </div>
-            <ToggleSwitch
-              checked={settings.restVibrationEnabled}
-              ariaLabel={t('Vibration fin de repos', 'End-of-rest vibration')}
-              onChange={(checked) =>
-                updateSettings({ restVibrationEnabled: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            label={t('Vibration', 'Vibration')}
+            description={t('Signal haptique fin de repos', 'Haptic signal at end of rest')}
+            checked={settings.restVibrationEnabled}
+            ariaLabel={t('Vibration fin de repos', 'End-of-rest vibration')}
+            onChange={(checked) =>
+              updateSettings({ restVibrationEnabled: checked })
+            }
+          />
 
           <div className="px-4 py-3 text-[11px] leading-relaxed text-zinc-500">
             {t('En mode silencieux sur téléphone, les alertes sonores du navigateur peuvent être coupées.', 'In silent mode on phones, browser sound alerts may be muted.')}
@@ -431,30 +397,31 @@ export function SettingsView({
                 >
                   {formatRestMMSS(item.seconds)}
                 </button>
-                <button
-                  type="button"
+                <IconButton
+                  variant="plain"
+                  size="xs"
+                  icon={X}
+                  className="text-zinc-500"
+                  label={t(`Supprimer le repos pour ${item.name}`, `Remove rest time for ${item.name}`)}
                   onClick={() => removeExerciseRest(item.exerciseId)}
-                  aria-label={t(`Supprimer le repos pour ${item.name}`, `Remove rest time for ${item.name}`)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 hover:text-white"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
+                />
               </div>
             </div>
           ))}
         </BentoBox>
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="lg"
+          fullWidth
           onClick={() => {
             setExerciseRestSearch('')
             setExerciseRestPickerOpen(true)
           }}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-white/12 bg-[#16161b] text-sm font-semibold text-white transition-transform active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" />
           {t('Ajouter un exercice', 'Add an exercise')}
-        </button>
+        </Button>
 
         {/* Tiroir pavé numérique pour éditer la durée globale ou d'un exercice */}
         <RestTimerKeypadDrawer
@@ -716,14 +683,15 @@ export function SettingsView({
 
               {/* Pourcentage */}
               <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-black/45 px-1.5 py-1">
-                <button
-                  type="button"
+                <IconButton
+                  variant="plain"
+                  size="2xs"
+                  icon={Minus}
+                  iconClassName="h-3 w-3"
+                  className="hover:bg-white/[0.08]"
+                  label={t(`Diminuer le pourcentage série ${idx + 1}`, `Decrease percentage for set ${idx + 1}`)}
                   onClick={() => updateStep(idx, { percent: s.percent - 5 })}
-                  aria-label={t(`Diminuer le pourcentage série ${idx + 1}`, `Decrease percentage for set ${idx + 1}`)}
-                  className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 hover:bg-white/[0.08] hover:text-white"
-                >
-                  <Minus className="h-3 w-3" />
-                </button>
+                />
                 <div className="flex items-baseline gap-0.5 px-1">
                   <input
                     type="number"
@@ -740,14 +708,15 @@ export function SettingsView({
                   />
                   <span className="text-[11px] text-zinc-400">%</span>
                 </div>
-                <button
-                  type="button"
+                <IconButton
+                  variant="plain"
+                  size="2xs"
+                  icon={Plus}
+                  iconClassName="h-3 w-3"
+                  className="hover:bg-white/[0.08]"
+                  label={t(`Augmenter le pourcentage série ${idx + 1}`, `Increase percentage for set ${idx + 1}`)}
                   onClick={() => updateStep(idx, { percent: s.percent + 5 })}
-                  aria-label={t(`Augmenter le pourcentage série ${idx + 1}`, `Increase percentage for set ${idx + 1}`)}
-                  className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 hover:bg-white/[0.08] hover:text-white"
-                >
-                  <Plus className="h-3 w-3" />
-                </button>
+                />
               </div>
 
               {/* Répétitions */}
@@ -769,15 +738,15 @@ export function SettingsView({
               </label>
 
               {/* Supprimer le palier */}
-              <button
-                type="button"
+              <IconButton
+                variant="plain"
+                size="xs"
+                icon={X}
+                className="text-zinc-500"
+                label={t(`Supprimer série ${idx + 1}`, `Delete set ${idx + 1}`)}
                 disabled={steps.length <= 1}
                 onClick={() => removeStep(idx)}
-                aria-label={t(`Supprimer série ${idx + 1}`, `Delete set ${idx + 1}`)}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:text-white disabled:opacity-25"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+              />
             </div>
           ))}
 
@@ -839,16 +808,18 @@ export function SettingsView({
           </p>
         </BentoBox>
 
-        <button
-          type="button"
+        <Button
+          variant="tonal"
+          size="sm"
+          fullWidth
+          className="gap-1.5 bg-[#141418]"
           onClick={() =>
             updateSettings({ warmupRampSteps: DEFAULT_WARMUP_RAMP_STEPS })
           }
-          className="flex w-full items-center justify-center gap-1.5 rounded-full border border-white/[0.08] bg-[#141418] py-2.5 text-xs font-medium text-zinc-300 active:scale-[0.99]"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           {t('Réinitialiser la rampe par défaut', 'Reset default ramp')}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -1039,14 +1010,16 @@ export function SettingsView({
             ))}
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="tonal"
+            size="sm"
+            fullWidth
+            className="gap-1.5"
             onClick={() => updateSettings({ colorTags: {} })}
-            className="flex w-full items-center justify-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 py-2.5 font-medium text-zinc-300"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {t('Revenir aux noms de couleurs simples', 'Revert to simple color names')}
-          </button>
+          </Button>
         </BentoBox>
       </div>
     )
@@ -1069,13 +1042,10 @@ export function SettingsView({
           {t('Général', 'General')}
         </h2>
         <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <Globe className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Langue', 'Language')}
-              </p>
-            </div>
+          <SettingRow
+            icon={Globe}
+            label={t('Langue', 'Language')}
+          >
             <SegmentedControl
               layoutId="settings-language"
               className="w-36"
@@ -1086,15 +1056,12 @@ export function SettingsView({
                 { value: 'en', label: 'EN' },
               ]}
             />
-          </div>
+          </SettingRow>
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <Calendar className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Début de semaine', 'Week starts on')}
-              </p>
-            </div>
+          <SettingRow
+            icon={Calendar}
+            label={t('Début de semaine', 'Week starts on')}
+          >
             <SegmentedControl
               layoutId="settings-week-start"
               className="w-36"
@@ -1105,60 +1072,50 @@ export function SettingsView({
                 { value: 'sunday', label: t('Dim', 'Sun') },
               ]}
             />
-          </div>
+          </SettingRow>
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <Target className="h-[18px] w-[18px] text-zinc-300" />
-              <div>
-                <p className="text-[14px] font-medium text-white">
-                  {t('Objectif hebdo', 'Weekly goal')}
-                </p>
-                <p className="text-[11px] text-zinc-500">
-                  {t('Séances par semaine', 'Workouts per week')}
-                </p>
-              </div>
-            </div>
+          <SettingRow
+            icon={Target}
+            label={t('Objectif hebdo', 'Weekly goal')}
+            description={t('Séances par semaine', 'Workouts per week')}
+          >
             <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-black/40 p-1">
-              <button
-                type="button"
-                aria-label={t('Diminuer l’objectif', 'Decrease goal')}
+              <IconButton
+                variant="ghost"
+                size="sm"
+                icon={Minus}
+                iconClassName="h-3.5 w-3.5"
+                label={t('Diminuer l’objectif', 'Decrease goal')}
                 disabled={(settings.weeklyWorkoutGoal ?? 4) <= 1}
                 onClick={() =>
                   updateSettings({
                     weeklyWorkoutGoal: Math.max(1, (settings.weeklyWorkoutGoal ?? 4) - 1),
                   })
                 }
-                className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 active:bg-white/10 disabled:opacity-30"
-              >
-                <Minus className="h-3.5 w-3.5" />
-              </button>
+              />
               <span className="w-6 text-center text-[14px] font-semibold text-white tabular-nums">
                 {settings.weeklyWorkoutGoal ?? 4}
               </span>
-              <button
-                type="button"
-                aria-label={t('Augmenter l’objectif', 'Increase goal')}
+              <IconButton
+                variant="ghost"
+                size="sm"
+                icon={Plus}
+                iconClassName="h-3.5 w-3.5"
+                label={t('Augmenter l’objectif', 'Increase goal')}
                 disabled={(settings.weeklyWorkoutGoal ?? 4) >= 14}
                 onClick={() =>
                   updateSettings({
                     weeklyWorkoutGoal: Math.min(14, (settings.weeklyWorkoutGoal ?? 4) + 1),
                   })
                 }
-                className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 active:bg-white/10 disabled:opacity-30"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
+              />
             </div>
-          </div>
+          </SettingRow>
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <Gauge className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Formule 1RM', '1RM Formula')}
-              </p>
-            </div>
+          <SettingRow
+            icon={Gauge}
+            label={t('Formule 1RM', '1RM Formula')}
+          >
             <SegmentedControl
               layoutId="settings-1rm-formula"
               className="w-36"
@@ -1169,21 +1126,13 @@ export function SettingsView({
                 { value: 'brzycki', label: 'Brzycki' },
               ]}
             />
-          </div>
+          </SettingRow>
 
-          <button
-            type="button"
+          <ListRow
+            icon={Palette}
+            label={t('Couleurs des workouts', 'Workout colors')}
             onClick={() => setSubPage('colors')}
-            className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]"
-          >
-            <div className="flex items-center gap-3">
-              <Palette className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Couleurs des workouts', 'Workout colors')}
-              </p>
-            </div>
-            <ChevronRight className="h-4 w-4 text-zinc-600" />
-          </button>
+          />
         </BentoBox>
       </section>
 
@@ -1193,78 +1142,36 @@ export function SettingsView({
           {t('Entraînement', 'Workout Settings')}
         </h2>
         <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
-          <button
-            type="button"
+          <ListRow
+            icon={UserCheck}
+            label={t('Carte musculaire', 'Muscle map')}
+            value={secondaryMuscleLabel}
             onClick={() => setSubPage('muscle-map')}
-            className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]"
-          >
-            <div className="flex items-center gap-3">
-              <UserCheck className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Carte musculaire', 'Muscle map')}
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-zinc-500 tabular-nums">
-                {secondaryMuscleLabel}
-              </span>
-              <ChevronRight className="h-4 w-4 text-zinc-600" />
-            </div>
-          </button>
+          />
 
-          <button
-            type="button"
+          <ListRow
+            icon={Timer}
+            label={t('Chronomètre', 'Timer')}
+            value={
+              settings.restTimerEnabled === false
+                ? 'Off'
+                : formatRestMMSS(settings.defaultRestSeconds)
+            }
             onClick={() => setSubPage('timer')}
-            className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]"
-          >
-            <div className="flex items-center gap-3">
-              <Timer className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Chronomètre', 'Timer')}
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-zinc-500 tabular-nums">
-                {settings.restTimerEnabled === false
-                  ? 'Off'
-                  : formatRestMMSS(settings.defaultRestSeconds)}
-              </span>
-              <ChevronRight className="h-4 w-4 text-zinc-600" />
-            </div>
-          </button>
+          />
 
-          <button
-            type="button"
+          <ListRow
+            icon={SlidersHorizontal}
+            label={t('Arrondi & Disques', 'Round off & Plates')}
+            value={`${settings.weightRoundStepKg} kg`}
             onClick={() => setSubPage('round-off')}
-            className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]"
-          >
-            <div className="flex items-center gap-3">
-              <SlidersHorizontal className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Arrondi & Disques', 'Round off & Plates')}
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-zinc-500 tabular-nums">
-                {settings.weightRoundStepKg} kg
-              </span>
-              <ChevronRight className="h-4 w-4 text-zinc-600" />
-            </div>
-          </button>
+          />
 
-          <button
-            type="button"
-            onClick={() => setSubPage('warmup-ramp')}
-            className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]"
-          >
-            <div className="flex items-center gap-3">
-              <Flame className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t("Rampe d'échauffement", 'Warm-up ramp')}
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-zinc-500 tabular-nums">
+          <ListRow
+            icon={Flame}
+            label={t("Rampe d'échauffement", 'Warm-up ramp')}
+            value={
+              <>
                 {(settings.warmupRampSteps?.length > 0
                   ? settings.warmupRampSteps
                   : DEFAULT_WARMUP_RAMP_STEPS
@@ -1272,145 +1179,93 @@ export function SettingsView({
                   .map((s) => s.percent)
                   .join('·')}
                 %
-              </span>
-              <ChevronRight className="h-4 w-4 text-zinc-600" />
-            </div>
-          </button>
+              </>
+            }
+            onClick={() => setSubPage('warmup-ramp')}
+          />
 
-          <button
-            type="button"
+          <ListRow
+            icon={TrendingUp}
+            label={t('Surcharge progressive', 'Progressive overload')}
+            value={
+              settings.defaultOverload.enabled
+                ? settings.defaultOverload.mode === 'weight'
+                  ? `+${settings.defaultOverload.weightStepKg} kg`
+                  : `+${settings.defaultOverload.repStep} rep`
+                : 'Off'
+            }
             onClick={() => setSubPage('overload')}
-            className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]"
-          >
-            <div className="flex items-center gap-3">
-              <TrendingUp className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Surcharge progressive', 'Progressive overload')}
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-zinc-500 tabular-nums">
-                {settings.defaultOverload.enabled
-                  ? settings.defaultOverload.mode === 'weight'
-                    ? `+${settings.defaultOverload.weightStepKg} kg`
-                    : `+${settings.defaultOverload.repStep} rep`
-                  : 'Off'}
-              </span>
-              <ChevronRight className="h-4 w-4 text-zinc-600" />
-            </div>
-          </button>
+          />
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <BarChart3 className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Résumé par exercice', 'Exercise block summary')}
-              </p>
-            </div>
-            <ToggleSwitch
-              checked={settings.showExerciseSummaryInWorkout}
-              ariaLabel={t("Afficher le résumé par bloc d'exercice", 'Show summary per exercise block')}
-              onChange={(checked) =>
-                updateSettings({ showExerciseSummaryInWorkout: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            icon={BarChart3}
+            label={t('Résumé par exercice', 'Exercise block summary')}
+            checked={settings.showExerciseSummaryInWorkout}
+            ariaLabel={t("Afficher le résumé par bloc d'exercice", 'Show summary per exercise block')}
+            onChange={(checked) =>
+              updateSettings({ showExerciseSummaryInWorkout: checked })
+            }
+          />
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <Disc className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Calculateur de disques', 'Plate calculator')}
-              </p>
-            </div>
-            <ToggleSwitch
-              checked={settings.showPlateCalculatorOnSets}
-              ariaLabel={t('Afficher le calculateur de disques sur les séries', 'Show plate calculator on sets')}
-              onChange={(checked) =>
-                updateSettings({ showPlateCalculatorOnSets: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            icon={Disc}
+            label={t('Calculateur de disques', 'Plate calculator')}
+            checked={settings.showPlateCalculatorOnSets}
+            ariaLabel={t('Afficher le calculateur de disques sur les séries', 'Show plate calculator on sets')}
+            onChange={(checked) =>
+              updateSettings({ showPlateCalculatorOnSets: checked })
+            }
+          />
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <Sparkles className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Afficher le RIR en en-tête', 'Show RIR in exercise header')}
-              </p>
-            </div>
-            <ToggleSwitch
-              checked={settings.showRirInExerciseHeader}
-              ariaLabel={t("Afficher le RIR en en-tête d'exercice", 'Show RIR in exercise header')}
-              onChange={(checked) =>
-                updateSettings({ showRirInExerciseHeader: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            icon={Sparkles}
+            label={t('Afficher le RIR en en-tête', 'Show RIR in exercise header')}
+            checked={settings.showRirInExerciseHeader}
+            ariaLabel={t("Afficher le RIR en en-tête d'exercice", 'Show RIR in exercise header')}
+            onChange={(checked) =>
+              updateSettings({ showRirInExerciseHeader: checked })
+            }
+          />
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <Flame className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Afficher le calcul des calories', 'Show calorie calculation')}
-              </p>
-            </div>
-            <ToggleSwitch
-              checked={settings.showCaloriesCalculation}
-              ariaLabel={t('Afficher le calcul des calories', 'Show calorie calculation')}
-              onChange={(checked) =>
-                updateSettings({ showCaloriesCalculation: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            icon={Flame}
+            label={t('Afficher le calcul des calories', 'Show calorie calculation')}
+            checked={settings.showCaloriesCalculation}
+            ariaLabel={t('Afficher le calcul des calories', 'Show calorie calculation')}
+            onChange={(checked) =>
+              updateSettings({ showCaloriesCalculation: checked })
+            }
+          />
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <Smartphone className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t("Garder l'écran allumé en séance", 'Keep screen awake')}
-              </p>
-            </div>
-            <ToggleSwitch
-              checked={settings.keepScreenAwake}
-              ariaLabel={t("Ne pas verrouiller l'écran pendant la séance", 'Keep screen awake during workout')}
-              onChange={(checked) =>
-                updateSettings({ keepScreenAwake: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            icon={Smartphone}
+            label={t("Garder l'écran allumé en séance", 'Keep screen awake')}
+            checked={settings.keepScreenAwake}
+            ariaLabel={t("Ne pas verrouiller l'écran pendant la séance", 'Keep screen awake during workout')}
+            onChange={(checked) =>
+              updateSettings({ keepScreenAwake: checked })
+            }
+          />
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <Clock className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Heure de fin estimée en séance', 'Estimated finish time')}
-              </p>
-            </div>
-            <ToggleSwitch
-              checked={settings.showEstimatedFinishTime}
-              ariaLabel={t("Afficher l'heure de fin estimée", 'Show estimated finish time')}
-              onChange={(checked) =>
-                updateSettings({ showEstimatedFinishTime: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            icon={Clock}
+            label={t('Heure de fin estimée en séance', 'Estimated finish time')}
+            checked={settings.showEstimatedFinishTime}
+            ariaLabel={t("Afficher l'heure de fin estimée", 'Show estimated finish time')}
+            onChange={(checked) =>
+              updateSettings({ showEstimatedFinishTime: checked })
+            }
+          />
 
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <Maximize2 className="h-[18px] w-[18px] text-zinc-300" />
-              <p className="text-[14px] font-medium text-white">
-                {t('Chrono XL (barre agrandie)', 'XL timer')}
-              </p>
-            </div>
-            <ToggleSwitch
-              checked={settings.largeActiveWorkoutBar}
-              ariaLabel={t('Agrandir le compteur et la barre de séance active', 'Enlarge the counter and active workout bar')}
-              onChange={(checked) =>
-                updateSettings({ largeActiveWorkoutBar: checked })
-              }
-            />
-          </div>
+          <SwitchRow
+            icon={Maximize2}
+            label={t('Chrono XL (barre agrandie)', 'XL timer')}
+            checked={settings.largeActiveWorkoutBar}
+            ariaLabel={t('Agrandir le compteur et la barre de séance active', 'Enlarge the counter and active workout bar')}
+            onChange={(checked) =>
+              updateSettings({ largeActiveWorkoutBar: checked })
+            }
+          />
         </BentoBox>
       </section>
 
@@ -1421,19 +1276,11 @@ export function SettingsView({
         </h2>
         <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
           {onOpenCalculators && (
-            <button
-              type="button"
+            <ListRow
+              icon={Calculator}
+              label={t('Calculateurs', 'Calculators')}
               onClick={onOpenCalculators}
-              className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]"
-            >
-              <div className="flex items-center gap-3">
-                <Calculator className="h-[18px] w-[18px] text-zinc-300" />
-                <span className="text-[14px] font-medium text-white">
-                  {t('Calculateurs', 'Calculators')}
-                </span>
-              </div>
-              <ChevronRight className="h-4 w-4 text-zinc-600" />
-            </button>
+            />
           )}
 
           <div className="space-y-3 p-4 text-xs">
@@ -1445,14 +1292,15 @@ export function SettingsView({
               className="hidden"
             />
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="md"
+              fullWidth
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] py-3 font-semibold text-white active:scale-[0.98]"
             >
               <Upload className="h-4 w-4 text-zinc-200" />
               {t('Importer un export CSV StrengthLog', 'Import a StrengthLog CSV export')}
-            </button>
+            </Button>
 
             {importPreview && (
               <div className="space-y-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3">
@@ -1467,27 +1315,30 @@ export function SettingsView({
                     : ''}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="font-medium"
                     onClick={() => setImportPreview(null)}
-                    className="rounded-full bg-white/10 py-2 font-medium text-white"
                   >
                     {t('Annuler', 'Cancel')}
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="confirm"
+                    size="sm"
                     onClick={confirmCsvImport}
-                    className="rounded-full bg-emerald-400 py-2 font-bold text-black"
                   >
                     {t("Confirmer l'import", 'Confirm import')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
 
             <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
+              <Button
+                variant="tonal"
+                size="sm"
+                className="flex gap-1.5 text-zinc-200"
                 onClick={() => {
                   triggerFileDownload(
                     `sdf-lift-export-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -1496,13 +1347,14 @@ export function SettingsView({
                   )
                   toast.success(t('Export CSV téléchargé', 'CSV export downloaded'))
                 }}
-                className="flex items-center justify-center gap-1.5 rounded-full border border-white/[0.08] bg-black/45 py-2.5 font-medium text-zinc-200"
               >
                 <Download className="h-3.5 w-3.5" />
                 {t('Exporter CSV', 'Export CSV')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="tonal"
+                size="sm"
+                className="flex gap-1.5 text-zinc-200"
                 onClick={() => {
                   triggerFileDownload(
                     `sdf-lift-backup-${new Date().toISOString().slice(0, 10)}.json`,
@@ -1515,11 +1367,10 @@ export function SettingsView({
                   )
                   toast.success(t('Sauvegarde JSON téléchargée', 'JSON backup downloaded'))
                 }}
-                className="flex items-center justify-center gap-1.5 rounded-full border border-white/[0.08] bg-black/45 py-2.5 font-medium text-zinc-200"
               >
                 <Download className="h-3.5 w-3.5" />
                 Backup JSON
-              </button>
+              </Button>
             </div>
           </div>
         </BentoBox>

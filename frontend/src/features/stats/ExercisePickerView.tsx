@@ -122,14 +122,14 @@ export function ExercisePickerView({
                       </p>
                     )}
                   </button>
-                  <button
-                    type="button"
+                  <IconButton
+                    variant="plain"
+                    size="sm"
+                    icon={HelpCircle}
+                    className="text-zinc-500"
+                    label={t(`Infos ${ex.name}`, `Info ${ex.name}`)}
                     onClick={() => setInfoId(showInfo ? null : ex.id)}
-                    aria-label={t(`Infos ${ex.name}`, `Info ${ex.name}`)}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:text-white"
-                  >
-                    <HelpCircle className="h-4 w-4" />
-                  </button>
+                  />
                 </div>
 
                 {showInfo && (

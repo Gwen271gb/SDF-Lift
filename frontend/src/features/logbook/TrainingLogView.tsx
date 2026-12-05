@@ -16,6 +16,7 @@ import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, WorkoutColorToken } from '@/types/workout'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { IconButton } from '@/components/ui/IconButton'
 
 interface ColorBreakdownPopup {
   title: string
@@ -777,14 +778,14 @@ export function TrainingLogView({
               <p className="text-[16px] font-bold text-white">
                 {colorPopup.title}
               </p>
-              <button
-                type="button"
+              <IconButton
+                variant="subtle"
+                size="xs"
+                icon={X}
+                iconClassName="h-4 w-4"
+                label={t('Fermer', 'Close')}
                 onClick={() => setColorPopup(null)}
-                aria-label={t('Fermer', 'Close')}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              />
             </div>
             <div className="space-y-2.5">
               {colorPopup.rows.map((row) => (

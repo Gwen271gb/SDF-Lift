@@ -17,6 +17,7 @@ import {
 import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, StatsPeriod } from '@/types/workout'
+import { IconButton } from '@/components/ui/IconButton'
 
 export function ConsistencyCalendarCard({
   logs,
@@ -215,14 +216,14 @@ export function VolumeTrendPreviewCard({
             />
           )}
           {onExpand && (
-            <button
-              type="button"
+            <IconButton
+              variant="outline"
+              size="sm"
+              icon={SquareArrowOutUpRight}
+              iconClassName="h-3.5 w-3.5"
+              label={t('Ouvrir la page Volume', 'Open Volume page')}
               onClick={onExpand}
-              aria-label={t('Ouvrir la page Volume', 'Open Volume page')}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-black/40 text-zinc-400 transition-colors hover:text-white active:scale-95"
-            >
-              <SquareArrowOutUpRight className="h-3.5 w-3.5" />
-            </button>
+            />
           )}
         </div>
       </div>
@@ -304,14 +305,14 @@ export function MostTrainedMusclesPreviewCard({
             />
           )}
           {onExpand && (
-            <button
-              type="button"
+            <IconButton
+              variant="outline"
+              size="sm"
+              icon={SquareArrowOutUpRight}
+              iconClassName="h-3.5 w-3.5"
+              label={t('Ouvrir la page Groupes musculaires', 'Open Muscle groups page')}
               onClick={onExpand}
-              aria-label={t('Ouvrir la page Groupes musculaires', 'Open Muscle groups page')}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-black/40 text-zinc-400 transition-colors hover:text-white active:scale-95"
-            >
-              <SquareArrowOutUpRight className="h-3.5 w-3.5" />
-            </button>
+            />
           )}
         </div>
       </div>
@@ -409,14 +410,14 @@ export function MostTrainedExercisesPreviewCard({
             />
           )}
           {onExpand && (
-            <button
-              type="button"
+            <IconButton
+              variant="outline"
+              size="sm"
+              icon={SquareArrowOutUpRight}
+              iconClassName="h-3.5 w-3.5"
+              label={t('Voir tous les exercices pratiqués', 'View all trained exercises')}
               onClick={onExpand}
-              aria-label={t('Voir tous les exercices pratiqués', 'View all trained exercises')}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-black/40 text-zinc-400 transition-colors hover:text-white active:scale-95"
-            >
-              <SquareArrowOutUpRight className="h-3.5 w-3.5" />
-            </button>
+            />
           )}
         </div>
       </div>

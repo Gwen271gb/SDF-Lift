@@ -29,6 +29,7 @@ import {
 } from '@/lib/weekCalendar'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout } from '@/types/workout'
+import { IconButton } from '@/components/ui/IconButton'
 
 /** Mois calculés (navigation en vue agrandie) ; la vue compacte affiche les 3 derniers. */
 const MONTHS_HISTORY = 12
@@ -352,40 +353,39 @@ function ExpandedMonth({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
+            size="sm"
+            icon={ChevronLeft}
+            label={t('Mois précédent', 'Previous month')}
             onClick={onPrev}
             disabled={!canGoPrev}
-            aria-label={t('Mois précédent', 'Previous month')}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 active:bg-white/10 disabled:opacity-25"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
+          />
           <p className="min-w-[8.5rem] text-center text-[15px] font-semibold text-white">
             {month.label} {month.year}
           </p>
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
+            size="sm"
+            icon={ChevronRight}
+            label={t('Mois suivant', 'Next month')}
             onClick={onNext}
             disabled={!canGoNext}
-            aria-label={t('Mois suivant', 'Next month')}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 active:bg-white/10 disabled:opacity-25"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
+          />
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[11px] text-zinc-500 tabular-nums">
             {month.workoutsCount} {t('séances', 'workouts')}
           </span>
-          <button
-            type="button"
+          <IconButton
+            variant="surface"
+            size="sm"
+            icon={Minimize2}
+            iconClassName="h-3.5 w-3.5"
+            className="text-zinc-300"
+            label={t('Réduire le calendrier', 'Collapse calendar')}
             onClick={onCollapse}
-            aria-label={t('Réduire le calendrier', 'Collapse calendar')}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-zinc-300 active:scale-95"
-          >
-            <Minimize2 className="h-3.5 w-3.5" />
-          </button>
+          />
         </div>
       </div>
 
@@ -496,31 +496,30 @@ function WeekSummaryPanel({
           </p>
         </div>
         <div className="flex shrink-0 items-center">
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
+            size="sm"
+            icon={ChevronLeft}
+            label={t('Semaine précédente', 'Previous week')}
             onClick={onPrev}
-            aria-label={t('Semaine précédente', 'Previous week')}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 active:bg-white/10"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
+          />
+          <IconButton
+            variant="ghost"
+            size="sm"
+            icon={ChevronRight}
+            label={t('Semaine suivante', 'Next week')}
             onClick={onNext}
             disabled={!canGoNext}
-            aria-label={t('Semaine suivante', 'Next week')}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 active:bg-white/10 disabled:opacity-25"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
+          />
+          <IconButton
+            variant="ghost"
+            size="sm"
+            icon={X}
+            iconClassName="h-3.5 w-3.5"
+            className="text-zinc-500"
+            label={t('Fermer le résumé', 'Close summary')}
             onClick={onClose}
-            aria-label={t('Fermer le résumé', 'Close summary')}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 active:bg-white/10"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          />
         </div>
       </div>
 

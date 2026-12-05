@@ -40,6 +40,7 @@ import type {
 } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { Button } from '@/components/ui/Button'
 
 interface WorkoutBuilderDrawerProps {
   open: boolean
@@ -614,21 +615,22 @@ export function WorkoutBuilderDrawer({
       {/* Barre d'action fixe */}
       <div className="shrink-0 border-t border-white/[0.06] bg-[#0d0d10]/95 px-4 pt-3 pb-safe">
         <div className="flex gap-2">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="lg"
+            className="flex-1"
             onClick={() => saveWorkout(false)}
-            className="flex h-12 flex-1 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-sm font-semibold text-white active:scale-[0.98]"
           >
             {editingTemplate ? t('Enregistrer', 'Save') : t('Sauvegarder', 'Save')}
-          </button>
+          </Button>
           {!editingTemplate && (
-            <button
-              type="button"
+            <Button
+              size="lg"
+              className="flex-1 shadow-[0_8px_24px_rgba(255,255,255,0.12)]"
               onClick={() => saveWorkout(true)}
-              className="flex h-12 flex-1 items-center justify-center rounded-full bg-white text-sm font-semibold text-black shadow-[0_8px_24px_rgba(255,255,255,0.12)] active:scale-[0.98]"
             >
               {t('Créer & lancer', 'Create & start')}
-            </button>
+            </Button>
           )}
         </div>
       </div>

@@ -13,6 +13,7 @@ import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout } from '@/types/workout'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { Button } from '@/components/ui/Button'
 
 interface ShareWorkoutCardDrawerProps {
   open: boolean
@@ -252,22 +253,23 @@ export function ShareWorkoutCardDrawer({
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 pt-2 pb-4">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="lg"
+          className="flex"
           onClick={handleDownload}
-          className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] text-sm font-semibold text-white active:scale-95"
         >
           <Download className="h-4 w-4" />
           PNG
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          size="lg"
+          className="flex"
           onClick={handleNativeShare}
-          className="flex h-12 items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-black active:scale-95"
         >
           <Share2 className="h-4 w-4" />
           {t('Partager', 'Share')}
-        </button>
+        </Button>
       </div>
     </Sheet>
   )

@@ -44,6 +44,8 @@ import type {
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { IconButton } from '@/components/ui/IconButton'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { MenuItem } from '@/components/ui/MenuItem'
 
 interface MyExercisesViewProps {
   onBack: () => void
@@ -610,24 +612,22 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                 </button>
 
                 <div className="flex shrink-0 items-center gap-0.5">
-                  <button
-                    type="button"
+                  <IconButton
+                    variant="plain"
+                    size="sm"
+                    icon={HelpCircle}
+                    label={t(`Infos ${ex.name}`, `Info ${ex.name}`)}
                     onClick={() =>
                       setInspectTarget({ exerciseId: ex.id, tab: 'about' })
                     }
-                    aria-label={t(`Infos ${ex.name}`, `Info ${ex.name}`)}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:text-white"
-                  >
-                    <HelpCircle className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <IconButton
+                    variant="plain"
+                    size="sm"
+                    icon={MoreVertical}
+                    label={t(`Options ${ex.name}`, `Options for ${ex.name}`)}
                     onClick={() => setMenuExercise(ex)}
-                    aria-label={t(`Options ${ex.name}`, `Options for ${ex.name}`)}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:text-white"
-                  >
-                    <MoreVertical className="h-4 w-4" />
-                  </button>
+                  />
                 </div>
               </div>
             )
@@ -653,71 +653,62 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                   .join(', ')}
               </p>
             </div>
-            <button
-              type="button"
+            <MenuItem
+              icon={Trophy}
               onClick={() => {
                 const ex = menuExercise
                 setMenuExercise(null)
                 setInspectTarget({ exerciseId: ex.id, tab: 'records' })
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white active:bg-white/[0.04]"
             >
-              <Trophy className="h-4 w-4 text-zinc-300" />
               {t('Records & statistiques', 'Records & stats')}
-            </button>
-            <button
-              type="button"
+            </MenuItem>
+            <MenuItem
+              icon={History}
               onClick={() => {
                 const ex = menuExercise
                 setMenuExercise(null)
                 setInspectTarget({ exerciseId: ex.id, tab: 'history' })
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white active:bg-white/[0.04]"
             >
-              <History className="h-4 w-4 text-zinc-300" />
               {t('Historique complet', 'Full history')}
-            </button>
+            </MenuItem>
             {menuExercise.isCustom ? (
               <>
-                <button
-                  type="button"
+                <MenuItem
+                  icon={Pencil}
                   onClick={() => {
                     const ex = menuExercise
                     setMenuExercise(null)
                     openEdit(ex)
                   }}
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white active:bg-white/[0.04]"
                 >
-                  <Pencil className="h-4 w-4 text-zinc-300" />
                   {t("Modifier l'exercice", 'Edit exercise')}
-                </button>
-                <button
-                  type="button"
+                </MenuItem>
+                <MenuItem
+                  destructive
+                  icon={Trash2}
                   onClick={() => {
                     const ex = menuExercise
                     setMenuExercise(null)
                     deleteCustomExercise(ex.id)
                     toast.success(t('Exercice supprimé', 'Exercise deleted'))
                   }}
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-rose-400 active:bg-white/[0.04]"
                 >
-                  <Trash2 className="h-4 w-4" />
                   {t('Supprimer', 'Delete')}
-                </button>
+                </MenuItem>
               </>
             ) : (
-              <button
-                type="button"
+              <MenuItem
+                icon={Copy}
                 onClick={() => {
                   const ex = menuExercise
                   setMenuExercise(null)
                   openCreate(ex)
                 }}
-                className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white active:bg-white/[0.04]"
               >
-                <Copy className="h-4 w-4 text-zinc-300" />
                 {t('Dupliquer en exercice personnalisé', 'Duplicate as custom exercise')}
-              </button>
+              </MenuItem>
             )}
           </div>
         </div>
@@ -854,13 +845,13 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
         </div>
 
         <div className="pt-2 pb-4">
-          <button
-            type="button"
+          <Button
+            size="lg"
+            fullWidth
             onClick={handleSave}
-            className="flex h-12 w-full items-center justify-center rounded-full bg-white text-sm font-semibold text-black"
           >
             {editing ? t('Enregistrer', 'Save') : t("Créer l'exercice", 'Create exercise')}
-          </button>
+          </Button>
         </div>
       </Sheet>
     </div>

@@ -43,6 +43,7 @@ import { useI18n } from '@/lib/i18n'
 import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { StatsPeriod } from '@/types/workout'
+import { IconButton } from '@/components/ui/IconButton'
 
 type StatsTab = 'general' | 'my-graphs'
 type StatsRoute =
@@ -468,14 +469,14 @@ export function StatsView() {
                   {recentPrHits.length} {t('records battus', 'records broken')}
                 </p>
               </div>
-              <button
-                type="button"
+              <IconButton
+                variant="outline"
+                size="sm"
+                icon={SquareArrowOutUpRight}
+                iconClassName="h-3.5 w-3.5"
+                label={t('Voir tous les PR Hits', 'View all PR Hits')}
                 onClick={() => setRoute({ view: 'pr-hits' })}
-                aria-label={t('Voir tous les PR Hits', 'View all PR Hits')}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-black/40 text-zinc-400 transition-colors hover:text-white active:scale-95"
-              >
-                <SquareArrowOutUpRight className="h-3.5 w-3.5" />
-              </button>
+              />
             </div>
 
             {recentPrHits.length === 0 ? (

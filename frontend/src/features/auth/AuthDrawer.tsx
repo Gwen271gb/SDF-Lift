@@ -12,6 +12,7 @@ import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { Button } from '@/components/ui/Button'
 
 interface AuthDrawerProps {
   open: boolean
@@ -265,16 +266,17 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
           </p>
         )}
 
-        <button
+        <Button
+          size="xl"
+          fullWidth
           type="submit"
           disabled={!canSubmit}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-black transition-opacity active:scale-[0.98] disabled:opacity-30"
         >
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           {isRegister
             ? t('Créer mon compte', 'Create my account')
             : t('Se connecter', 'Sign in')}
-        </button>
+        </Button>
         <p className="px-2 text-center text-[11px] leading-relaxed text-zinc-600">
           {t(
             "Tes données restent sur ton téléphone et se synchronisent automatiquement quand tu as du réseau.",

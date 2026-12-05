@@ -5,6 +5,8 @@ import { parseStrengthLogCsv, type CsvImportResult } from '@/lib/csvExchange'
 import { AuthDrawer } from '@/features/auth/AuthDrawer'
 import { useI18n } from '@/lib/i18n'
 import { useAppData } from '@/store/AppDataContext'
+import { Button } from '@/components/ui/Button'
+import { IconButton } from '@/components/ui/IconButton'
 
 /**
  * Premier lancement : prénom, poids, objectif hebdo, puis
@@ -109,25 +111,25 @@ export function OnboardingView() {
             <p className="text-[11px] text-zinc-600">{t('séances / semaine', 'workouts / week')}</p>
           </div>
           <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-black/40 p-1">
-            <button
-              type="button"
-              aria-label={t('Diminuer', 'Decrease')}
+            <IconButton
+              variant="ghost"
+              size="sm"
+              icon={Minus}
+              iconClassName="h-3.5 w-3.5"
+              label={t('Diminuer', 'Decrease')}
               onClick={() => setWeeklyGoal((g) => Math.max(1, g - 1))}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 active:bg-white/10"
-            >
-              <Minus className="h-3.5 w-3.5" />
-            </button>
+            />
             <span className="w-6 text-center text-[14px] font-semibold text-white tabular-nums">
               {weeklyGoal}
             </span>
-            <button
-              type="button"
-              aria-label={t('Augmenter', 'Increase')}
+            <IconButton
+              variant="ghost"
+              size="sm"
+              icon={Plus}
+              iconClassName="h-3.5 w-3.5"
+              label={t('Augmenter', 'Increase')}
               onClick={() => setWeeklyGoal((g) => Math.min(14, g + 1))}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 active:bg-white/10"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
+            />
           </div>
         </div>
       </section>
@@ -150,15 +152,17 @@ export function OnboardingView() {
               </p>
             )}
             <div className="mt-3 flex gap-2">
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="md"
+                className="flex-1"
                 onClick={() => setImportResult(null)}
-                className="h-11 flex-1 rounded-full border border-white/[0.1] text-[13px] font-semibold text-zinc-300"
               >
                 {t('Annuler', 'Cancel')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="md"
+                className="flex-[1.4]"
                 onClick={() =>
                   completeOnboarding({
                     mode: 'import',
@@ -167,39 +171,40 @@ export function OnboardingView() {
                     importedCustomExercises: importResult.newCustomExercises,
                   })
                 }
-                className="h-11 flex-[1.4] rounded-full bg-white text-[13px] font-semibold text-black"
               >
                 {t('Importer et commencer', 'Import and start')}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
           <>
-            <button
-              type="button"
+            <Button
+              size="xl"
+              fullWidth
               onClick={() => completeOnboarding({ mode: 'fresh', ...profile() })}
-              className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-black active:scale-[0.98]"
             >
               {t('Commencer', 'Get started')}
               <ArrowRight className="h-4 w-4" strokeWidth={2.6} />
-            </button>
+            </Button>
             <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
+              <Button
+                variant="tonal"
+                size="lg"
+                className="flex text-[13px] text-zinc-200"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.03] text-[13px] font-medium text-zinc-200 active:scale-[0.98]"
               >
                 <Upload className="h-4 w-4" />
                 {t('Import StrengthLog', 'StrengthLog import')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="tonal"
+                size="lg"
+                className="flex text-[13px] text-zinc-200"
                 onClick={() => completeOnboarding({ mode: 'demo', ...profile() })}
-                className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.03] text-[13px] font-medium text-zinc-200 active:scale-[0.98]"
               >
                 <Sparkles className="h-4 w-4" />
                 {t('Voir la démo', 'Try the demo')}
-              </button>
+              </Button>
             </div>
             <button
               type="button"

@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils'
 import type { LoggedWorkout, WorkoutTemplate } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
 import { Sheet } from '@/components/ui/Sheet'
+import { Button } from '@/components/ui/Button'
 
 interface WorkoutLauncherDrawerProps {
   open: boolean
@@ -195,10 +196,10 @@ export function WorkoutLauncherDrawer({
                 p.name.toLowerCase() === previewProgram.name.toLowerCase(),
             )
             return (
-              <button
-                type="button"
+              <Button
+                size="lg"
+                fullWidth
                 onClick={() => handleFollowProgram(previewProgram)}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-black active:scale-[0.98]"
               >
                 {alreadyAdded ? (
                   <>
@@ -211,7 +212,7 @@ export function WorkoutLauncherDrawer({
                     {t('Suivre ce programme', 'Follow this program')}
                   </>
                 )}
-              </button>
+              </Button>
             )
           })()}
         </div>
@@ -417,17 +418,18 @@ export function WorkoutLauncherDrawer({
 
       {!previewProgram && (
       <div className="shrink-0 border-t border-white/[0.06] bg-[#0d0d10]/95 px-4 pt-3 pb-safe">
-        <button
-          type="button"
+        <Button
+          size="xl"
+          fullWidth
+          className="h-13 shadow-[0_8px_24px_rgba(255,255,255,0.12)]"
           onClick={() => {
             onOpenChange(false)
             onStartFreeWorkout()
           }}
-          className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-black shadow-[0_8px_24px_rgba(255,255,255,0.12)] transition-transform active:scale-[0.98]"
         >
           <Plus className="h-5 w-5" strokeWidth={2.4} />
           {t('Démarrer une nouvelle séance', 'Start a new workout')}
-        </button>
+        </Button>
       </div>
       )}
     </Sheet>

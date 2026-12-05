@@ -5,6 +5,7 @@ import { ApiError, loadAuth, saveAuth } from '@/lib/api'
 import { apiChangePassword, apiGetMe, apiPatchMe } from '@/lib/api.account'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/Button'
 
 const inputClass =
   'h-11 w-full rounded-2xl border border-white/[0.08] bg-black/40 px-4 text-[14px] text-white outline-none placeholder:text-zinc-600 focus:border-white/30'
@@ -159,14 +160,15 @@ export function AccountSection() {
               {error}
             </p>
           )}
-          <button
+          <Button
+            size="md"
+            fullWidth
             type="submit"
             disabled={!canSubmit}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-[13px] font-semibold text-black active:scale-95 disabled:opacity-30"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             {t('Valider le changement', 'Save password')}
-          </button>
+          </Button>
         </form>
       )}
     </div>

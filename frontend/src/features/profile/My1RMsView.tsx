@@ -9,6 +9,7 @@ import { useI18n } from '@/lib/i18n'
 import { computeExerciseStats } from '@/lib/statsEngine'
 import { useAppData } from '@/store/AppDataContext'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { IconButton } from '@/components/ui/IconButton'
 
 interface My1RMsViewProps {
   onBack: () => void
@@ -114,14 +115,13 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
                       <Trophy className="h-3 w-3 text-amber-300" />
                       {row.effective1RM} kg
                     </span>
-                    <button
-                      type="button"
+                    <IconButton
+                      variant="outline"
+                      size="sm"
+                      icon={ChevronRight}
+                      label={t(`Ouvrir ${row.ex.name}`, `Open ${row.ex.name}`)}
                       onClick={() => onOpenExercise(row.ex.id)}
-                      aria-label={t(`Ouvrir ${row.ex.name}`, `Open ${row.ex.name}`)}
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-zinc-400 hover:text-white"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
+                    />
                   </div>
                 </div>
 

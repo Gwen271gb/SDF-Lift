@@ -18,6 +18,8 @@ import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { HomeWidgetConfig, LoggedWorkout } from '@/types/workout'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { Button } from '@/components/ui/Button'
+import { IconButton } from '@/components/ui/IconButton'
 
 interface HomeViewProps {
   onOpenLogbook: () => void
@@ -160,14 +162,14 @@ export function HomeView({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <IconButton
+              variant="surface"
+              size="md"
+              icon={SlidersHorizontal}
+              className="text-zinc-300 hover:text-white"
+              label={t("Personnaliser l'accueil", 'Customize home')}
               onClick={() => setCustomizeOpen(true)}
-              aria-label={t("Personnaliser l'accueil", 'Customize home')}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-zinc-300 transition-colors hover:text-white active:scale-95"
-            >
-              <SlidersHorizontal className="h-4 w-4" />
-            </button>
+            />
             <button
               type="button"
               onClick={onOpenLogbook}
@@ -208,14 +210,15 @@ export function HomeView({
             )}
           </p>
           {onStartWorkout && (
-            <button
-              type="button"
+            <Button
+              size="md"
+              fullWidth
+              className="mt-4"
               onClick={onStartWorkout}
-              className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-black active:scale-[0.98]"
             >
               <Plus className="h-4 w-4" strokeWidth={2.6} />
               {t('Lancer une séance', 'Start a workout')}
-            </button>
+            </Button>
           )}
         </section>
       )}
@@ -227,13 +230,13 @@ export function HomeView({
           <p className="text-sm font-medium text-zinc-300">
             {t('Tous les widgets sont masqués.', 'All widgets are hidden.')}
           </p>
-          <button
-            type="button"
+          <Button
+            size="xs"
+            className="mt-3 px-4"
             onClick={() => saveWidgets(DEFAULT_HOME_WIDGETS)}
-            className="mt-3 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-black"
           >
             {t("Réinitialiser l'accueil", 'Reset home')}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -298,22 +301,23 @@ export function HomeView({
         />
 
         <div className="mt-4 flex gap-2">
-          <button
-            type="button"
+          <Button
+            variant="tonal"
+            size="sm"
+            className="flex-1 gap-1.5 font-semibold"
             onClick={() => saveWidgets(DEFAULT_HOME_WIDGETS)}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.04] py-2.5 text-xs font-semibold text-zinc-300"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {t('Ordre par défaut', 'Default order')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="sm"
+            className="flex-1 gap-1.5"
             onClick={() => setCustomizeOpen(false)}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-white py-2.5 text-xs font-semibold text-black"
           >
             <Check className="h-3.5 w-3.5" />
             {t('Valider', 'Done')}
-          </button>
+          </Button>
         </div>
       </Sheet>
     </div>

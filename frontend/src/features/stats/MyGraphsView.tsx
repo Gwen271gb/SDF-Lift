@@ -29,6 +29,7 @@ import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { PinnedGraphConfig, PinnedGraphKind, StatsPeriod } from '@/types/workout'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { IconButton } from '@/components/ui/IconButton'
 
 interface MyGraphsViewProps {
   period: StatsPeriod
@@ -226,14 +227,14 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
     const controls = (
       <div className="flex items-center gap-1">
         {dragHandle}
-        <button
-          type="button"
+        <IconButton
+          variant="subtle"
+          size="xs"
+          icon={X}
+          className="hover:text-white"
+          label={t(`Retirer ${item.title}`, `Remove ${item.title}`)}
           onClick={() => togglePinGraph(item)}
-          aria-label={t(`Retirer ${item.title}`, `Remove ${item.title}`)}
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.07] text-zinc-400 hover:text-white active:scale-90"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+        />
       </div>
     )
 

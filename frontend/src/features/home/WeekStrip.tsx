@@ -18,6 +18,8 @@ import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout } from '@/types/workout'
+import { IconButton } from '@/components/ui/IconButton'
+import { MenuItem } from '@/components/ui/MenuItem'
 
 interface WeekStripProps {
   onSelectLoggedWorkout: (workout: LoggedWorkout) => void
@@ -166,14 +168,14 @@ export function WeekStrip({
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
               <Check className="h-3.5 w-3.5" strokeWidth={2.6} />
             </span>
-            <button
-              type="button"
+            <IconButton
+              variant="plain"
+              size="sm"
+              icon={MoreVertical}
+              className="text-zinc-500 hover:bg-white/[0.06]"
+              label={t('Options de la séance', 'Workout options')}
               onClick={() => setMenuWorkout(activeDay.workout!)}
-              aria-label={t('Options de la séance', 'Workout options')}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white active:scale-90"
-            >
-              <MoreVertical className="h-4 w-4" />
-            </button>
+            />
           </div>
         </div>
       )}
@@ -197,46 +199,41 @@ export function WeekStrip({
                 {t('exercices', 'exercises')} · {menuWorkout.durationMinutes} min
               </p>
             </div>
-            <button
-              type="button"
+            <MenuItem
+              icon={Eye}
               onClick={() => {
                 const target = menuWorkout
                 setMenuWorkout(null)
                 onSelectLoggedWorkout(target)
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white hover:bg-white/[0.04]"
             >
-              <Eye className="h-4 w-4 text-zinc-300" />
               {t('Voir le détail', 'View details')}
-            </button>
+            </MenuItem>
             {onTrainAgain && (
-              <button
-                type="button"
+              <MenuItem
+                icon={Play}
+                iconClassName="text-emerald-400"
                 onClick={() => {
                   const target = menuWorkout
                   setMenuWorkout(null)
                   onTrainAgain(target)
                 }}
-                className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white hover:bg-white/[0.04]"
               >
-                <Play className="h-4 w-4 text-emerald-400" />
                 {t('Refaire cette séance', 'Repeat this workout')}
-              </button>
+              </MenuItem>
             )}
-            <button
-              type="button"
+            <MenuItem
+              icon={Share2}
               onClick={() => {
                 const target = menuWorkout
                 setMenuWorkout(null)
                 setShareWorkout(target)
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white hover:bg-white/[0.04]"
             >
-              <Share2 className="h-4 w-4 text-zinc-300" />
               {t('Partager le résumé', 'Share summary')}
-            </button>
-            <button
-              type="button"
+            </MenuItem>
+            <MenuItem
+              icon={Pencil}
               onClick={() => {
                 const target = menuWorkout
                 setMenuWorkout(null)
@@ -249,13 +246,12 @@ export function WeekStrip({
                   )
                 }
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white hover:bg-white/[0.04]"
             >
-              <Pencil className="h-4 w-4 text-zinc-300" />
               {t('Modifier la séance', 'Edit workout')}
-            </button>
-            <button
-              type="button"
+            </MenuItem>
+            <MenuItem
+              destructive
+              icon={Trash2}
               onClick={() => {
                 const deleted = menuWorkout
                 deleteLoggedWorkout(deleted.id)
@@ -271,11 +267,9 @@ export function WeekStrip({
                   },
                 )
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-rose-400 hover:bg-white/[0.04]"
             >
-              <Trash2 className="h-4 w-4" />
               {t('Supprimer du journal', 'Delete workout')}
-            </button>
+            </MenuItem>
           </div>
         </div>
       )}

@@ -16,6 +16,7 @@ import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import { IconButton } from '@/components/ui/IconButton'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Button } from '@/components/ui/Button'
 
 const PAGE = 20
 
@@ -204,13 +205,13 @@ export function FriendsView({ onBack }: FriendsViewProps) {
                   'Sign in to see your friends’ workouts and share yours.',
                 )}
           </p>
-          <button
-            type="button"
+          <Button
+            size="md"
+            fullWidth
             onClick={() => setAuthOpen(true)}
-            className="h-11 w-full rounded-full bg-white text-[13px] font-semibold text-black active:scale-95"
           >
             {t('Se connecter', 'Sign in')}
-          </button>
+          </Button>
           <AuthDrawer open={authOpen} onOpenChange={setAuthOpen} replacesDemo={dataMode === 'demo'} />
         </BentoBox>
       ) : loading && !loaded ? (
@@ -224,13 +225,13 @@ export function FriendsView({ onBack }: FriendsViewProps) {
               'Could not load your friends (offline?).',
             )}
           </p>
-          <button
-            type="button"
+          <Button
+            size="md"
+            className="px-5"
             onClick={() => void load()}
-            className="h-10 rounded-full bg-white px-5 text-[13px] font-semibold text-black active:scale-95"
           >
             {t('Réessayer', 'Retry')}
-          </button>
+          </Button>
         </BentoBox>
       ) : (
         <>
@@ -279,14 +280,15 @@ export function FriendsView({ onBack }: FriendsViewProps) {
                   </p>
                 )}
                 {hasMore && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="md"
+                    fullWidth
                     onClick={() => void loadMore()}
                     disabled={loadingMore}
-                    className="h-11 w-full rounded-full border border-white/[0.1] text-[13px] font-medium text-zinc-300 active:scale-95 disabled:opacity-40"
                   >
                     {loadingMore ? t('Chargement…', 'Loading…') : t('Voir plus', 'Show more')}
-                  </button>
+                  </Button>
                 )}
               </>
             )}

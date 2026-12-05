@@ -22,6 +22,8 @@ import { cn } from '@/lib/utils'
 import type { WorkoutColorToken, WorkoutTemplate } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { Button } from '@/components/ui/Button'
+import { MenuItem } from '@/components/ui/MenuItem'
 
 interface ProgramsViewProps {
   onStartTemplate: (tpl: WorkoutTemplate) => void
@@ -188,14 +190,14 @@ export function ProgramsView({
             )}
           />
         </button>
-        <button
-          type="button"
+        <IconButton
+          variant="plain"
+          size="md"
+          icon={MoreVertical}
+          className="text-zinc-500"
+          label={t(`Options pour ${tpl.name}`, `Options for ${tpl.name}`)}
           onClick={() => setMenuTemplate(tpl)}
-          aria-label={t(`Options pour ${tpl.name}`, `Options for ${tpl.name}`)}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 hover:text-white active:scale-90"
-        >
-          <MoreVertical className="h-4 w-4" />
-        </button>
+        />
       </div>
     </div>
   )
@@ -207,14 +209,14 @@ export function ProgramsView({
           Workouts
         </h1>
 
-        <button
-          type="button"
+        <Button
+          size="sm"
+          className="gap-1.5"
           onClick={() => setCreateMenuOpen(true)}
-          className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-black active:scale-95"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2.6} />
           {t('Créer', 'Create')}
-        </button>
+        </Button>
       </header>
 
       {/* Section Programmes (séparée & discrète comme StrengthLog 15-20-05) */}
@@ -320,14 +322,14 @@ export function ProgramsView({
                 'No saved workouts yet. Build a reusable template or follow a program from the + button.',
               )}
             </p>
-            <button
-              type="button"
+            <Button
+              size="sm"
+              className="h-10 px-4 gap-1.5"
               onClick={onCreateTemplate}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-black active:scale-95"
             >
               <Plus className="h-3.5 w-3.5" />
               {t('Créer un workout', 'Create a workout')}
-            </button>
+            </Button>
           </BentoBox>
         ) : reorderMode ? (
           <SortableList
@@ -404,54 +406,48 @@ export function ProgramsView({
             <div className="px-4 py-3 text-sm font-bold text-white">
               {menuTemplate.name}
             </div>
-            <button
-              type="button"
+            <MenuItem
+              icon={Play}
+              iconClassName="text-emerald-400"
               onClick={() => {
                 const t = menuTemplate
                 setMenuTemplate(null)
                 onStartTemplate(t)
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white hover:bg-white/[0.04]"
             >
-              <Play className="h-4 w-4 text-emerald-400" />
               {t('Démarrer la séance', 'Start workout')}
-            </button>
-            <button
-              type="button"
+            </MenuItem>
+            <MenuItem
+              icon={Pencil}
               onClick={() => {
                 const t = menuTemplate
                 setMenuTemplate(null)
                 onEditTemplate(t)
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white hover:bg-white/[0.04]"
             >
-              <Pencil className="h-4 w-4 text-zinc-300" />
               {t('Modifier le workout', 'Edit workout')}
-            </button>
-            <button
-              type="button"
+            </MenuItem>
+            <MenuItem
+              icon={Copy}
               onClick={() => {
                 duplicateTemplate(menuTemplate.id)
                 setMenuTemplate(null)
                 toast.success(t('Workout dupliqué', 'Workout duplicated'))
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white hover:bg-white/[0.04]"
             >
-              <Copy className="h-4 w-4 text-zinc-300" />
               {t('Dupliquer', 'Duplicate')}
-            </button>
-            <button
-              type="button"
+            </MenuItem>
+            <MenuItem
+              destructive
+              icon={Trash2}
               onClick={() => {
                 deleteTemplate(menuTemplate.id)
                 setMenuTemplate(null)
                 toast.success(t('Workout supprimé', 'Workout deleted'))
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-rose-400 hover:bg-white/[0.04]"
             >
-              <Trash2 className="h-4 w-4" />
               {t('Supprimer', 'Delete')}
-            </button>
+            </MenuItem>
           </div>
         </div>
       )}
@@ -542,13 +538,13 @@ export function ProgramsView({
                       'No workouts linked to this program yet.',
                     )}
                   </p>
-                  <button
-                    type="button"
+                  <Button
+                    size="xs"
+                    className="px-4"
                     onClick={() => openEditFolderModal(openedFolder)}
-                    className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-black"
                   >
                     {t('Ajouter des séances', 'Add workouts')}
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 openedFolder.templateIds.map((tid) => {
@@ -670,15 +666,15 @@ export function ProgramsView({
         </div>
 
         <div className="pt-2 pb-4">
-          <button
-            type="button"
+          <Button
+            size="lg"
+            fullWidth
             onClick={handleSaveFolder}
-            className="flex h-12 w-full items-center justify-center rounded-full bg-white text-sm font-semibold text-black"
           >
             {editingFolderId
               ? t('Enregistrer', 'Save changes')
               : t('Créer le programme', 'Create program')}
-          </button>
+          </Button>
         </div>
       </Sheet>
     </div>
