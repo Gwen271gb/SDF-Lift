@@ -1,7 +1,6 @@
 import { useI18n } from '@/lib/i18n'
 import {
   useEffect,
-  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -106,14 +105,12 @@ function PhoneStatusBar({ tone = 'default' }: { tone?: 'default' | 'home-hero' }
 interface PhonePreviewShellProps {
   children: ReactNode
   fixedOverlay?: ReactNode
-  scrollResetKey?: string
   statusBarTone?: 'default' | 'home-hero'
 }
 
 export function PhonePreviewShell({
   children,
   fixedOverlay,
-  scrollResetKey,
   statusBarTone = 'default',
 }: PhonePreviewShellProps) {
   const { t } = useI18n()
@@ -124,7 +121,6 @@ export function PhonePreviewShell({
   )
   const [prefs, setPrefs] = useState<PcPreviewPrefs>(readPreviewPrefs)
   const [portalEl, setPortalEl] = useState<HTMLDivElement | null>(null)
-  const scrollRef = useRef<HTMLDivElement | null>(null)
 
   const updatePrefs = (patch: Partial<PcPreviewPrefs>) => {
     setPrefs((prev) => {
@@ -148,13 +144,6 @@ export function PhonePreviewShell({
       meta.content = statusBarTone === 'home-hero' ? '#131317' : '#000000'
     }
   }, [statusBarTone])
-
-  useEffect(() => {
-    if (scrollResetKey === undefined) return
-    if (isFramed && scrollRef.current) {
-      scrollRef.current.scrollTo({ top: 0 })
-    }
-  }, [scrollResetKey, isFramed])
 
   if (!isFramed) {
     return (
@@ -253,7 +242,6 @@ export function PhonePreviewShell({
                 <PhoneStatusBar tone={statusBarTone} />
 
                 <div
-                  ref={scrollRef}
                   data-phone-scroll="true"
                   className="no-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
                 >
