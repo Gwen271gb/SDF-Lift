@@ -5,7 +5,6 @@ import {
   Link2,
   Unlink,
   Plus,
-  Search,
   Trash2,
   TrendingUp,
   X,
@@ -41,6 +40,9 @@ import type {
 import { IconButton } from '@/components/ui/IconButton'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
+import { SearchField } from '@/components/ui/SearchField'
+import { Chip } from '@/components/ui/Chip'
+import { SectionTitle } from '@/components/ui/SectionTitle'
 
 interface WorkoutBuilderDrawerProps {
   open: boolean
@@ -352,9 +354,9 @@ export function WorkoutBuilderDrawer({
         {/* Exercices sélectionnés (Drag & Drop @dnd-kit + surcharge progressive) */}
         {exerciseIds.length > 0 && (
           <section className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            <SectionTitle variant="overline" inset={false}>
               {t('Ordre (glisser) & séries', 'Order (drag) & sets')} ({exerciseIds.length})
-            </p>
+            </SectionTitle>
             <SortableList
               items={exerciseIds.map((id) => ({ id }))}
               onReorder={setExerciseIds}
@@ -527,44 +529,26 @@ export function WorkoutBuilderDrawer({
 
         {/* Catalogue d'exercices */}
         <section className="space-y-2.5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          <SectionTitle variant="overline" inset={false}>
             {t('Ajouter des exercices', 'Add exercises')}
-          </p>
-          <div className="bento-surface flex items-center gap-2 rounded-full px-3.5 py-2">
-            <Search className="h-4 w-4 text-zinc-500" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('Rechercher exercice ou muscle…', 'Search exercise or muscle…')}
-              className="w-full bg-transparent text-xs text-white placeholder:text-zinc-500 outline-none"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="text-zinc-500 hover:text-white"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
+          </SectionTitle>
+          <SearchField
+            value={search}
+            onChange={setSearch}
+            placeholder={t('Rechercher exercice ou muscle…', 'Search exercise or muscle…')}
+            size="sm"
+          />
 
           <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
             {PATTERN_FILTERS.map((f) => (
-              <button
+              <Chip
+                size="sm"
+                selected={patternFilter === f.value}
                 key={f.value}
-                type="button"
                 onClick={() => setPatternFilter(f.value)}
-                className={cn(
-                  'shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors',
-                  patternFilter === f.value
-                    ? 'border-white bg-white text-black'
-                    : 'border-white/[0.08] bg-black/40 text-zinc-400 hover:text-white',
-                )}
               >
                 {isEn ? f.labelEn : f.label}
-              </button>
+              </Chip>
             ))}
           </div>
 

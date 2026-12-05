@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, Search, Trophy, X } from 'lucide-react'
+import { ChevronRight, Trophy } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
 import {
   getAllExercises,
@@ -10,6 +10,7 @@ import { computeExerciseStats } from '@/lib/statsEngine'
 import { useAppData } from '@/store/AppDataContext'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { IconButton } from '@/components/ui/IconButton'
+import { SearchField } from '@/components/ui/SearchField'
 
 interface My1RMsViewProps {
   onBack: () => void
@@ -61,25 +62,11 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
         onBack={onBack}
       />
 
-      <div className="bento-surface flex items-center gap-2 rounded-full px-3.5 py-2.5">
-        <Search className="h-4 w-4 text-zinc-400" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('Rechercher un exercice…', 'Search an exercise…')}
-          className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
-        />
-        {search && (
-          <button
-            type="button"
-            onClick={() => setSearch('')}
-            className="text-zinc-400 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
+      <SearchField
+        value={search}
+        onChange={setSearch}
+        placeholder={t('Rechercher un exercice…', 'Search an exercise…')}
+      />
 
       {rows.length === 0 ? (
         <BentoBox span={2} className="p-6 text-center text-sm text-zinc-500">

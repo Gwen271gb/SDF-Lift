@@ -18,7 +18,6 @@ import {
   Play,
   Plus,
   RefreshCw,
-  Search,
   Settings,
   Star,
   TrendingUp,
@@ -58,6 +57,7 @@ import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { MenuItem } from '@/components/ui/MenuItem'
+import { SearchField } from '@/components/ui/SearchField'
 
 function formatHHMMSS(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec))
@@ -1629,17 +1629,13 @@ export function ActiveWorkoutView({
           description={t('Rechercher un exercice du catalogue', 'Search the exercise catalog')}
         />
 
-        <div className="bento-surface mb-3 flex items-center gap-2 rounded-full px-3.5 py-2">
-          <Search className="h-4 w-4 text-zinc-400" />
-          <input
-            type="text"
-            value={exSearch}
-            onChange={(e) => setExSearch(e.target.value)}
-            placeholder={t('Rechercher…', 'Search…')}
-            className="w-full bg-transparent text-sm text-white outline-none"
-            autoFocus
-          />
-        </div>
+        <SearchField
+          value={exSearch}
+          onChange={setExSearch}
+          placeholder={t('Rechercher…', 'Search…')}
+          autoFocus
+          className="mb-3"
+        />
 
         <div className="no-scrollbar flex-1 space-y-1.5 overflow-y-auto pb-4">
           {filteredCatalog.map((ex) => (

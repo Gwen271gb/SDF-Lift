@@ -17,6 +17,7 @@ import { useAppData } from '@/store/AppDataContext'
 import { IconButton } from '@/components/ui/IconButton'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
+import { SectionTitle } from '@/components/ui/SectionTitle'
 
 const PAGE = 20
 
@@ -237,9 +238,9 @@ export function FriendsView({ onBack }: FriendsViewProps) {
         <>
           {friends.length > 0 && (
             <section className="space-y-2">
-              <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">
+              <SectionTitle variant="overline">
                 {t('Mes amis', 'My friends')}
-              </p>
+              </SectionTitle>
               <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
                 {friends.map((f) => (
                   <div key={f.username} className="flex items-center gap-3 px-4 py-3" data-testid="friend-row">
@@ -260,9 +261,9 @@ export function FriendsView({ onBack }: FriendsViewProps) {
           )}
 
           <section className="space-y-2">
-            <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">
+            <SectionTitle variant="overline">
               {t('Séances récentes', 'Recent workouts')}
-            </p>
+            </SectionTitle>
             {feed.length === 0 ? (
               <BentoBox span={2} className="p-5 text-center">
                 <p className="text-[13px] text-zinc-500">

@@ -1,12 +1,13 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo, useState } from 'react'
-import { Search, Sparkles, X } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { getWorkoutColorHex } from '@/data/workoutColors'
 import { computeAllPrHits } from '@/lib/statsEngine'
-import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { SearchField } from '@/components/ui/SearchField'
+import { Chip } from '@/components/ui/Chip'
 
 interface PrHitsViewProps {
   onBack: () => void
@@ -50,70 +51,41 @@ export function PrHitsView({ onBack, onSelectExercise }: PrHitsViewProps) {
         onBack={onBack}
       />
 
-      <div className="bento-surface flex items-center gap-2 rounded-full px-3.5 py-2.5">
-        <Search className="h-4 w-4 text-zinc-400" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('Rechercher un exercice ou une séance…', 'Search an exercise or workout…')}
-          className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            className="text-zinc-400 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
+      <SearchField
+        value={query}
+        onChange={setQuery}
+        placeholder={t('Rechercher un exercice ou une séance…', 'Search an exercise or workout…')}
+      />
 
       {/* Filtres */}
       <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
-        <button
-          type="button"
+        <Chip
+          tone="success"
+          selected={onlyImprovements}
           onClick={() => setOnlyImprovements((v) => !v)}
-          className={cn(
-            'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-            onlyImprovements
-              ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
-              : 'border-white/[0.08] bg-[#141416] text-zinc-400',
-          )}
         >
           {onlyImprovements
             ? t('Nouveaux PRs uniquement', 'New PRs only')
             : t('Inclure 1ers records', 'Include first records')}
-        </button>
+        </Chip>
 
-        <button
-          type="button"
+        <Chip
+          selected={yearFilter === 'all'}
+          className="font-semibold"
           onClick={() => setYearFilter('all')}
-          className={cn(
-            'shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold',
-            yearFilter === 'all'
-              ? 'bg-white text-black'
-              : 'border border-white/[0.08] bg-[#141416] text-zinc-400',
-          )}
         >
           {t('Toutes années', 'All years')}
-        </button>
+        </Chip>
 
         {years.map((yr) => (
-          <button
+          <Chip
+            selected={yearFilter === yr}
+            className="font-semibold tabular-nums"
             key={yr}
-            type="button"
             onClick={() => setYearFilter(yr)}
-            className={cn(
-              'shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold tabular-nums',
-              yearFilter === yr
-                ? 'bg-white text-black'
-                : 'border border-white/[0.08] bg-[#141416] text-zinc-400',
-            )}
           >
             {yr}
-          </button>
+          </Chip>
         ))}
       </div>
 

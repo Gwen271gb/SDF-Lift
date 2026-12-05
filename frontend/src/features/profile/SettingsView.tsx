@@ -15,7 +15,6 @@ import {
   Palette,
   Plus,
   RotateCcw,
-  Search,
   SlidersHorizontal,
   Smartphone,
   Sparkles,
@@ -62,6 +61,9 @@ import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { ListRow } from '@/components/ui/ListRow'
 import { SettingRow, SwitchRow } from '@/components/ui/SettingRow'
+import { SearchField } from '@/components/ui/SearchField'
+import { Chip } from '@/components/ui/Chip'
+import { SectionTitle } from '@/components/ui/SectionTitle'
 
 export type SettingsSubPage =
   | 'root'
@@ -326,22 +328,17 @@ export function SettingsView({
                 {REST_NOTIFICATION_SOUNDS.map((opt) => {
                   const active = currentSound === opt.id
                   return (
-                    <button
+                    <Chip
+                      selected={active}
+                      className="font-semibold"
                       key={opt.id}
-                      type="button"
                       onClick={() => {
                         updateSettings({ restNotificationSound: opt.id })
                         if (opt.id !== 'silent') playRestTimerBeep(opt.id)
                       }}
-                      className={cn(
-                        'rounded-full border px-3 py-1.5 font-semibold transition-colors',
-                        active
-                          ? 'border-white bg-white text-black'
-                          : 'border-white/[0.08] bg-[#141418] text-zinc-300',
-                      )}
                     >
                       {opt.label}
-                    </button>
+                    </Chip>
                   )
                 })}
               </div>
@@ -458,16 +455,12 @@ export function SettingsView({
             description={t('Sélectionner un exercice pour lui attribuer un temps de repos spécifique', 'Select an exercise to give it a specific rest time')}
           />
 
-          <div className="bento-surface mb-3 flex items-center gap-2 rounded-full px-3.5 py-2">
-            <Search className="h-4 w-4 text-zinc-400" />
-            <input
-              type="text"
-              value={exerciseRestSearch}
-              onChange={(e) => setExerciseRestSearch(e.target.value)}
-              placeholder={t('Rechercher un exercice…', 'Search an exercise…')}
-              className="w-full bg-transparent text-sm text-white outline-none"
-            />
-          </div>
+          <SearchField
+            value={exerciseRestSearch}
+            onChange={setExerciseRestSearch}
+            placeholder={t('Rechercher un exercice…', 'Search an exercise…')}
+            className="mb-3"
+          />
 
           <div className="no-scrollbar bento-surface flex-1 divide-y divide-white/[0.06] overflow-y-auto rounded-[20px]">
             {filteredForRest.map((ex) => {
@@ -568,19 +561,14 @@ export function SettingsView({
             {DEFAULT_PLATES_KG.map((plate) => {
               const active = settings.availablePlatesKg.includes(plate)
               return (
-                <button
+                <Chip
+                  selected={active}
+                  className="font-semibold tabular-nums"
                   key={plate}
-                  type="button"
                   onClick={() => togglePlate(plate)}
-                  className={cn(
-                    'rounded-full border px-3 py-1.5 font-semibold tabular-nums',
-                    active
-                      ? 'border-white bg-white text-black'
-                      : 'border-white/[0.08] bg-black/40 text-zinc-400',
-                  )}
                 >
                   {plate} kg
-                </button>
+                </Chip>
               )
             })}
           </div>
@@ -1038,9 +1026,9 @@ export function SettingsView({
 
       {/* Section Général (Mon compte) */}
       <section className="space-y-2">
-        <h2 className="px-1 text-[13px] font-semibold text-zinc-400">
+        <SectionTitle>
           {t('Général', 'General')}
-        </h2>
+        </SectionTitle>
         <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
           <SettingRow
             icon={Globe}
@@ -1138,9 +1126,9 @@ export function SettingsView({
 
       {/* Section Paramètres d'entraînement */}
       <section className="space-y-2">
-        <h2 className="px-1 text-[13px] font-semibold text-zinc-400">
+        <SectionTitle>
           {t('Entraînement', 'Workout Settings')}
-        </h2>
+        </SectionTitle>
         <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
           <ListRow
             icon={UserCheck}
@@ -1271,9 +1259,9 @@ export function SettingsView({
 
       {/* Section Outils & Données */}
       <section className="space-y-2">
-        <h2 className="px-1 text-[13px] font-semibold text-zinc-400">
+        <SectionTitle>
           {t('Outils & Données', 'Tools & Data')}
-        </h2>
+        </SectionTitle>
         <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
           {onOpenCalculators && (
             <ListRow

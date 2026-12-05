@@ -9,11 +9,9 @@ import {
   MoreVertical,
   Pencil,
   Plus,
-  Search,
   SlidersHorizontal,
   Trash2,
   Trophy,
-  X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BentoBox } from '@/components/ui/BentoBox'
@@ -46,6 +44,8 @@ import { IconButton } from '@/components/ui/IconButton'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { MenuItem } from '@/components/ui/MenuItem'
+import { SearchField } from '@/components/ui/SearchField'
+import { Chip } from '@/components/ui/Chip'
 
 interface MyExercisesViewProps {
   onBack: () => void
@@ -338,26 +338,13 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
 
       {/* Barre recherche + silhouette anatomique + filtres + tri AZ/123 */}
       <div className="flex items-center gap-1.5">
-        <div className="bento-surface flex min-w-0 flex-1 items-center gap-2 rounded-full px-3 py-2">
-          <Search className="h-4 w-4 shrink-0 text-zinc-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('Rechercher…', 'Search…')}
-            className="w-full bg-transparent text-xs text-white placeholder:text-zinc-500 outline-none"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              aria-label={t('Effacer', 'Clear')}
-              className="text-zinc-400 hover:text-white"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+        <SearchField
+          value={search}
+          onChange={setSearch}
+          placeholder={t('Rechercher…', 'Search…')}
+          size="sm"
+          className="min-w-0 flex-1"
+        />
 
         <button
           type="button"
@@ -429,19 +416,14 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                 },
               ] as const
             ).map((opt) => (
-              <button
+              <Chip
+                size="sm"
+                selected={sourceFilter === opt.value}
                 key={opt.value}
-                type="button"
                 onClick={() => setSourceFilter(opt.value)}
-                className={cn(
-                  'rounded-full border px-3 py-1 font-medium',
-                  sourceFilter === opt.value
-                    ? 'border-white bg-white text-black'
-                    : 'border-white/[0.08] bg-black/40 text-zinc-300',
-                )}
               >
                 {opt.label}
-              </button>
+              </Chip>
             ))}
           </div>
 
@@ -734,19 +716,13 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
             <p className="font-semibold text-zinc-400">{t('Équipement', 'Equipment')}</p>
             <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
               {CATEGORIES.map((c) => (
-                <button
+                <Chip
+                  selected={category === c.value}
                   key={c.value}
-                  type="button"
                   onClick={() => setCategory(c.value)}
-                  className={cn(
-                    'shrink-0 rounded-full border px-3 py-1.5 font-medium',
-                    category === c.value
-                      ? 'border-white bg-white text-black'
-                      : 'border-white/[0.08] bg-black/40 text-zinc-300',
-                  )}
                 >
                   {isEn ? c.labelEn : c.label}
-                </button>
+                </Chip>
               ))}
             </div>
           </div>

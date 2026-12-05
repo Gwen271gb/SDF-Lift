@@ -25,6 +25,8 @@ import {
 } from '@/lib/workoutTools'
 import { useAppData } from '@/store/AppDataContext'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Chip } from '@/components/ui/Chip'
+import { SectionTitle } from '@/components/ui/SectionTitle'
 
 interface CalculatorsViewProps {
   onBack: () => void
@@ -268,9 +270,9 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
         <div className="space-y-4">
           {HUB_GROUPS.map((group) => (
             <section key={group.title} className="space-y-2">
-              <h2 className="px-1 text-xs font-semibold text-zinc-400">
+              <SectionTitle>
                 {isEn ? group.titleEn : group.title}
-              </h2>
+              </SectionTitle>
               <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
                 {group.items.map((item) => {
                   const Icon = item.icon
@@ -436,19 +438,14 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                 {RPE_VALUES.map((val) => {
                   const active = rpeVal === val
                   return (
-                    <button
+                    <Chip
+                      selected={active}
+                      className="font-semibold tabular-nums"
                       key={val}
-                      type="button"
                       onClick={() => setRpeVal(val)}
-                      className={cn(
-                        'shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums',
-                        active
-                          ? 'border-white bg-white text-black'
-                          : 'border-white/[0.08] bg-black/45 text-zinc-300',
-                      )}
                     >
                       {val}
-                    </button>
+                    </Chip>
                   )
                 })}
               </div>

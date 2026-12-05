@@ -1,6 +1,6 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronRight, Search, X } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
 import { BentoBox } from '@/components/ui/BentoBox'
@@ -18,6 +18,7 @@ import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { StatsPeriod } from '@/types/workout'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { SearchField } from '@/components/ui/SearchField'
 
 type RankMode = 'sessionsCount' | 'setsCount' | 'volumeKg'
 
@@ -86,25 +87,11 @@ export function MostTrainedExercisesView({
         }
       />
 
-      <div className="bento-surface flex items-center gap-2 rounded-full px-3.5 py-2.5">
-        <Search className="h-4 w-4 text-zinc-400" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('Filtrer un exercice…', 'Filter an exercise…')}
-          className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            className="text-zinc-400 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
+      <SearchField
+        value={query}
+        onChange={setQuery}
+        placeholder={t('Filtrer un exercice…', 'Filter an exercise…')}
+      />
 
       <SegmentedControl
         layoutId="most-trained-rank-by"

@@ -34,6 +34,7 @@ import type { LoggedWorkout, WorkoutColorToken } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
+import { SectionTitle } from '@/components/ui/SectionTitle'
 
 interface WorkoutDetailViewProps {
   workout: LoggedWorkout
@@ -360,9 +361,9 @@ export function WorkoutDetailView({
 
       {/* Détail des exercices & séries */}
       <div className="space-y-2.5">
-        <h2 className="px-1 text-[13px] font-semibold uppercase tracking-wider text-zinc-500">
+        <SectionTitle variant="overline">
           {t('Détail des séries', 'Set details')}
-        </h2>
+        </SectionTitle>
         {groupSupersetBlocks(liveWorkout.entries).map((block) => {
           const cards = liveWorkout.entries
             .slice(block.start, block.start + block.count)

@@ -34,6 +34,7 @@ import { useAppData } from '@/store/AppDataContext'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { ListRow } from '@/components/ui/ListRow'
+import { SectionTitle } from '@/components/ui/SectionTitle'
 
 export type ProfileSubView =
   | 'root'
@@ -400,9 +401,9 @@ export function ProfileView({
       ))}
 
       <div className="space-y-2 pt-2">
-        <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">
+        <SectionTitle variant="overline">
           {t('Données', 'Data')}
-        </p>
+        </SectionTitle>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"

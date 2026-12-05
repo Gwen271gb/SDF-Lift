@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, HelpCircle, Search, X } from 'lucide-react'
+import { ArrowLeft, HelpCircle } from 'lucide-react'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import {
   getAllExercises,
@@ -11,6 +11,7 @@ import { computeMostTrainedExercises } from '@/lib/statsEngine'
 import { useAppData } from '@/store/AppDataContext'
 import type { ExerciseDefinition } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
+import { SearchField } from '@/components/ui/SearchField'
 
 type PickerTab = 'most-used' | 'all'
 
@@ -58,26 +59,12 @@ export function ExercisePickerView({
       <header className="flex items-center gap-2.5 pt-2">
         <IconButton icon={ArrowLeft} label={t('Retour', 'Back')} onClick={onBack} />
 
-        <div className="bento-surface flex flex-1 items-center gap-2 rounded-full px-3.5 py-2.5">
-          <Search className="h-4 w-4 shrink-0 text-zinc-400" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('Rechercher un exercice…', 'Search an exercise…')}
-            className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              aria-label={t('Effacer', 'Clear')}
-              className="text-zinc-400 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder={t('Rechercher un exercice…', 'Search an exercise…')}
+          className="flex-1"
+        />
       </header>
 
       <SegmentedControl

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import {
   ArrowUpDown,
   ChevronDown,
-  Search,
   X,
 } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
@@ -17,6 +16,8 @@ import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, WorkoutColorToken } from '@/types/workout'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { IconButton } from '@/components/ui/IconButton'
+import { SearchField } from '@/components/ui/SearchField'
+import { Chip } from '@/components/ui/Chip'
 
 interface ColorBreakdownPopup {
   title: string
@@ -374,44 +375,20 @@ export function TrainingLogView({
       />
 
       {/* Barre de recherche */}
-      <div className="bento-surface flex items-center gap-2.5 rounded-full px-4 py-2.5">
-        <Search className="h-4 w-4 shrink-0 text-zinc-400" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t(
-            'Rechercher une séance ou un exercice…',
-            'Search a workout or exercise…',
-          )}
-          className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            aria-label={t('Effacer la recherche', 'Clear search')}
-            className="text-zinc-400 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
+      <SearchField
+        value={query}
+        onChange={setQuery}
+        placeholder={t('Rechercher une séance ou un exercice…', 'Search a workout or exercise…')}
+      />
 
       {/* Barre de filtrage par couleur des workouts */}
       <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
-        <button
-          type="button"
+        <Chip
+          selected={selectedColors.length === 0}
           onClick={() => setSelectedColors([])}
-          className={cn(
-            'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-            selectedColors.length === 0
-              ? 'border-white bg-white text-black'
-              : 'border-white/[0.08] bg-[#141416] text-zinc-400 hover:text-white',
-          )}
         >
           {t('Toutes', 'All')} ({enrichedLogs.length})
-        </button>
+        </Chip>
 
         {colorCounts.map((c) => {
           const active = selectedColors.includes(c.id)

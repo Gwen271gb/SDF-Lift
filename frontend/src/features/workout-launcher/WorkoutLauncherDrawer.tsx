@@ -26,6 +26,7 @@ import type { LoggedWorkout, WorkoutTemplate } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
 import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
+import { SectionTitle } from '@/components/ui/SectionTitle'
 
 interface WorkoutLauncherDrawerProps {
   open: boolean
@@ -148,9 +149,9 @@ export function WorkoutLauncherDrawer({
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            <SectionTitle variant="overline" inset={false}>
               {t('Séances incluses', 'Included workouts')}
-            </p>
+            </SectionTitle>
             {previewProgram.templateIds.map((tid) => {
               // Compte vierge : on montre aussi les séances du programme
               // pas encore copiées dans "Workouts"

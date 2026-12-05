@@ -1,6 +1,6 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo, useState, type ReactNode } from 'react'
-import { Plus, Search, TrendingUp, X } from 'lucide-react'
+import { Plus, TrendingUp, X } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
 import { BentoLineChart } from '@/components/charts/BentoLineChart'
 import { BentoRepMaxLadder } from '@/components/charts/BentoRepMaxLadder'
@@ -30,6 +30,9 @@ import { useAppData } from '@/store/AppDataContext'
 import type { PinnedGraphConfig, PinnedGraphKind, StatsPeriod } from '@/types/workout'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { IconButton } from '@/components/ui/IconButton'
+import { SearchField } from '@/components/ui/SearchField'
+import { Chip } from '@/components/ui/Chip'
+import { SectionTitle } from '@/components/ui/SectionTitle'
 
 interface MyGraphsViewProps {
   period: StatsPeriod
@@ -539,9 +542,9 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
 
         <div className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-4 py-4">
           <section className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            <SectionTitle variant="overline" inset={false}>
               {t('Graphiques globaux', 'Global graphs')}
-            </p>
+            </SectionTitle>
             {GLOBAL_GRAPH_CATALOG.map((item) => {
               const pinned = isGraphPinned(item.kind)
               return (
@@ -586,18 +589,19 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
           </section>
 
           <section className="space-y-2.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            <SectionTitle variant="overline" inset={false}>
               {t('Par exercice', 'By exercise')}
-            </p>
+            </SectionTitle>
             <div className="flex gap-1.5">
               {[
                 { id: 'exercise-1rm', label: t('1RM Estimé', 'Estimated 1RM') },
                 { id: 'exercise-volume', label: 'Volume' },
                 { id: 'exercise-rep-max', label: 'Rep Maxes' },
               ].map((tab) => (
-                <button
+                <Chip
+                  size="sm"
+                  selected={selectedExKind === tab.id}
                   key={tab.id}
-                  type="button"
                   onClick={() =>
                     setSelectedExKind(
                       tab.id as
@@ -606,28 +610,18 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
                         | 'exercise-rep-max',
                     )
                   }
-                  className={cn(
-                    'rounded-full border px-3 py-1 text-[11px] font-medium',
-                    selectedExKind === tab.id
-                      ? 'border-white bg-white text-black'
-                      : 'border-white/[0.08] bg-black/40 text-zinc-400',
-                  )}
                 >
                   {tab.label}
-                </button>
+                </Chip>
               ))}
             </div>
 
-            <div className="bento-surface flex items-center gap-2 rounded-full px-3 py-2">
-              <Search className="h-3.5 w-3.5 text-zinc-400" />
-              <input
-                type="text"
-                value={exSearch}
-                onChange={(e) => setExSearch(e.target.value)}
-                placeholder={t('Filtrer un exercice…', 'Filter an exercise…')}
-                className="w-full bg-transparent text-xs text-white outline-none"
-              />
-            </div>
+            <SearchField
+              value={exSearch}
+              onChange={setExSearch}
+              placeholder={t('Filtrer un exercice…', 'Filter an exercise…')}
+              size="sm"
+            />
 
             <div className="space-y-1.5">
               {filteredExercises.map((ex) => {
