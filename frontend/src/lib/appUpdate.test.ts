@@ -33,8 +33,8 @@ describe('releaseFromGithub', () => {
     const r = releaseFromGithub({
       ...base,
       assets: [
-        { name: 'SDF-Lift-v0.2.0-debug.apk', browser_download_url: 'debug', size: 1 },
-        { name: 'SDF-Lift-v0.2.0.apk', browser_download_url: 'release', size: 2 },
+        { name: 'Motion-v0.2.0-debug.apk', browser_download_url: 'debug', size: 1 },
+        { name: 'Motion-v0.2.0.apk', browser_download_url: 'release', size: 2 },
         { name: 'notes.txt', browser_download_url: 'txt', size: 3 },
       ],
     })

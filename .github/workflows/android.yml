@@ -83,13 +83,13 @@ jobs:
             ./gradlew assembleRelease --no-daemon
 
             SRC_APK="app/build/outputs/apk/release/app-release.apk"
-            APK_NAME="SDF-Lift-${TAG}.apk"
+            APK_NAME="Motion-${TAG}.apk"
           else
             echo "Signing secrets not configured; falling back to debug APK (${VERSION_NAME}, versionCode=${VERSION_CODE})."
             ./gradlew assembleDebug --no-daemon
 
             SRC_APK="app/build/outputs/apk/debug/app-debug.apk"
-            APK_NAME="SDF-Lift-${TAG}-debug.apk"
+            APK_NAME="Motion-${TAG}-debug.apk"
           fi
 
           cp "${SRC_APK}" "${GITHUB_WORKSPACE}/apk-out/${APK_NAME}"

@@ -56,7 +56,7 @@ Ajoute ces 4 secrets :
 | `ANDROID_KEY_ALIAS` | L'alias choisi (ex. `sdf-lift`) |
 | `ANDROID_KEY_PASSWORD` | Le mot de passe de la clé (`keyPassword`, souvent identique au mot de passe du keystore) |
 
-> Si ces 4 secrets ne sont pas encore configurés, le workflow compile automatiquement un **APK Debug** (`SDF-Lift-<tag>-debug.apk`) en solution de repli, toujours installable pour tester.
+> Si ces 4 secrets ne sont pas encore configurés, le workflow compile automatiquement un **APK Debug** (`Motion-<tag>-debug.apk`) en solution de repli, toujours installable pour tester.
 
 ## 4. Publier une release (tag `v*`)
 
@@ -74,7 +74,7 @@ git tag v0.1.0; git push origin v0.1.0
 
 GitHub Actions va :
 1. Compiler le frontend (`npm ci`, `npm run build`) et synchroniser Capacitor (`npx cap sync android`).
-2. Compiler l'APK signé (`SDF-Lift-v0.1.0.apk`).
+2. Compiler l'APK signé (`Motion-v0.1.0.apk`).
 3. Uploader l'APK en artifact de workflow **et** créer la GitHub Release correspondante avec l'APK attaché.
 
 Tu peux aussi lancer un build de test sans tag depuis l'onglet **Actions → Android APK → Run workflow** (`workflow_dispatch`).
