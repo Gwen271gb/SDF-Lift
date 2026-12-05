@@ -191,6 +191,8 @@ export function MonthlyDotCalendarCard({
         </span>
         <WavyProgress
           progress={Math.min(1, (currentMonth?.workoutsCount ?? 0) / Math.max(1, monthlyTarget))}
+          thickness={6}
+          amplitude={4}
           className="mt-3"
         />
       </button>

@@ -13,6 +13,7 @@ import { useI18n } from '@/lib/i18n'
 import { useAppData } from '@/store/AppDataContext'
 import {
   buildColorScheme,
+  DEFAULT_THEME,
   isHexColor,
   normalizePaletteStyle,
   SEED_PRESETS,
@@ -26,6 +27,9 @@ export function ThemeSettingsPanel() {
   const { t, isEn } = useI18n()
 
   const style = normalizePaletteStyle(settings.themePaletteStyle)
+  const isClassic = style === 'classic'
+  const isDefault =
+    style === DEFAULT_THEME.style && settings.themeSeedColor.toLowerCase() === DEFAULT_THEME.seed.toLowerCase()
   const seed = settings.themeSeedColor
   const isPresetSeed = SEED_PRESETS.some((p) => p.hex.toLowerCase() === seed.toLowerCase())
 
@@ -33,7 +37,7 @@ export function ThemeSettingsPanel() {
   const swatches = useMemo(
     () =>
       SEED_PRESETS.map((preset) => {
-        const colors = buildColorScheme({ seed: preset.hex, style })
+        const colors = buildColorScheme({ seed: preset.hex, style: isClassic ? DEFAULT_THEME.style : style })
         return {
           ...preset,
           primary: colors['primary'],
@@ -48,6 +52,41 @@ export function ThemeSettingsPanel() {
     <div className="space-y-5">
       <ThemePreview />
 
+      {/* Classic (original black look) or Material You (palette from a seed) */}
+      <section className="space-y-2">
+        <SectionTitle>{t('Thème', 'Theme')}</SectionTitle>
+        <BentoBox span={2} className="space-y-3">
+          <SegmentedControl<'classic' | 'material'>
+            value={isClassic ? 'classic' : 'material'}
+            onChange={(val) =>
+              updateSettings({
+                themePaletteStyle: val === 'classic' ? 'classic' : DEFAULT_THEME.style,
+              })
+            }
+            options={[
+              { value: 'classic', label: t('Classique', 'Classic') },
+              { value: 'material', label: 'Material You' },
+            ]}
+          />
+          <p className="text-body-medium text-on-surface-variant">
+            {isClassic
+              ? t('Le look d’origine de l’app : noir, gris et blanc.', 'The app’s original look: black, grey and white.')
+              : t('Toute la palette est générée à partir d’une couleur.', 'The whole palette is generated from one color.')}
+          </p>
+          {!isDefault && (
+            <Button
+              size="sm"
+              variant="tonal"
+              onClick={() => updateSettings({ themeSeedColor: DEFAULT_THEME.seed, themePaletteStyle: DEFAULT_THEME.style })}
+            >
+              {t('Réinitialiser le thème', 'Reset theme')}
+            </Button>
+          )}
+        </BentoBox>
+      </section>
+
+      {!isClassic && (
+      <>
       <section className="space-y-2">
         <SectionTitle>{t('Couleur de base', 'Seed color')}</SectionTitle>
         <BentoBox span={2} className="space-y-4">
@@ -131,7 +170,7 @@ export function ThemeSettingsPanel() {
         <SectionTitle>{t('Intensité des couleurs', 'Color intensity')}</SectionTitle>
         <BentoBox span={2} className="space-y-3">
           <SegmentedControl<PaletteStyle>
-            value={style}
+            value={isClassic ? DEFAULT_THEME.style : style}
             onChange={(val) => updateSettings({ themePaletteStyle: val })}
             options={[
               { value: 'tonal', label: t('Doux', 'Soft') },
@@ -148,6 +187,8 @@ export function ThemeSettingsPanel() {
           </p>
         </BentoBox>
       </section>
+      </>
+      )}
 
       <p className="px-1 text-body-small text-on-surface-variant">
         {t(

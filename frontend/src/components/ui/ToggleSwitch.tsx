@@ -37,7 +37,7 @@ export function ToggleSwitch({ checked, onChange, ariaLabel, disabled = false }:
     >
       <motion.span
         initial={false}
-        animate={{ width: handle, height: handle, x: checked ? 26 - handle / 2 : 14 - handle / 2 }}
+        animate={{ width: handle, height: handle, x: checked ? 34 - handle / 2 : 14 - handle / 2 }}
         transition={springs.fastSpatial}
         className={cn(
           'absolute top-1/2 left-0 flex -translate-y-1/2 items-center justify-center rounded-full transition-colors duration-m3-short-4',
