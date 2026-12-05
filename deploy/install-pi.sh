@@ -120,13 +120,35 @@ echo "API OK."
 say "Version web (/srv/motion)"
 bash deploy/update-web.sh || warn "Version web non installée (réessaie plus tard : sudo motion-update)."
 
-say "Site Caddy (port $HTTP_PORT)"
+say "Site Caddy"
+SITE=/etc/caddy/conf.d/motion.caddy
 install -d /etc/caddy/conf.d
-if [ -f /etc/caddy/conf.d/motion.caddy ]; then
-  echo "/etc/caddy/conf.d/motion.caddy existe déjà : conservé."
-else
-  install -m 0644 deploy/motion.caddy /etc/caddy/conf.d/motion.caddy
+# True when another program than Caddy already listens on the port.
+port_taken() {
+  local out
+  out="$(ss -tlnpH "( sport = :$1 )" 2>/dev/null || true)"
+  [ -n "$out" ] && ! printf '%s' "$out" | grep -q '"caddy"'
+}
+current_port=""
+if [ -f "$SITE" ]; then
+  current_port="$(grep -oE '^:[0-9]+[[:space:]]*\{' "$SITE" | head -n1 | tr -dc '0-9' || true)"
 fi
+HTTP_PORT="${MOTION_HTTP_PORT:-${current_port:-$HTTP_PORT}}"
+while port_taken "$HTTP_PORT"; do
+  warn "Le port $HTTP_PORT est déjà utilisé par un autre programme."
+  HTTP_PORT=$((HTTP_PORT + 1))
+  [ "$HTTP_PORT" -le 8099 ] || die "Aucun port libre entre 8080 et 8099 (MOTION_HTTP_PORT=<port> pour en imposer un)."
+done
+if [ ! -f "$SITE" ]; then
+  sed "s/^:8080[[:space:]]*{/:$HTTP_PORT {/" deploy/motion.caddy > "$SITE"
+  chmod 0644 "$SITE"
+elif [ -n "$current_port" ] && [ "$current_port" != "$HTTP_PORT" ]; then
+  sed -i "s/^:$current_port[[:space:]]*{/:$HTTP_PORT {/" "$SITE"
+  echo "Port de Motion changé : $current_port -> $HTTP_PORT."
+else
+  echo "$SITE existe déjà : conservé."
+fi
+echo "Port HTTP de Motion : $HTTP_PORT"
 [ -f /etc/caddy/Caddyfile ] || touch /etc/caddy/Caddyfile
 if ! grep -qE '^[[:space:]]*import[[:space:]]+/etc/caddy/conf\.d/' /etc/caddy/Caddyfile; then
   # Appended (not prepended): a global options block, if any, must stay first in the file.
@@ -136,7 +158,16 @@ fi
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 \
   || { caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile || true; die "Config Caddy invalide (voir ci-dessus)."; }
 systemctl enable caddy >/dev/null 2>&1 || true
-systemctl reload caddy 2>/dev/null || systemctl restart caddy
+if systemctl is-active --quiet caddy; then
+  systemctl reload caddy || systemctl restart caddy
+else
+  systemctl restart caddy || true
+fi
+sleep 2
+if ! systemctl is-active --quiet caddy; then
+  journalctl -u caddy -n 15 --no-pager | grep -iE 'error|address already' || true
+  die "Caddy n'a pas démarré (détails ci-dessus)."
+fi
 
 say "Sauvegarde quotidienne + commande motion-update"
 cat > /etc/cron.d/motion-backup <<EOF
@@ -150,10 +181,14 @@ exec bash $DIR/deploy/motion-update.sh "\$@"
 EOF
 chmod 0755 /usr/local/bin/motion-update
 
-if curl -fsS "http://127.0.0.1:$HTTP_PORT/api/health" >/dev/null 2>&1; then
-  via_caddy="OK"
-else
-  via_caddy="ne répond pas (sudo journalctl -u caddy -n 50)"
+via_caddy=""
+for _ in $(seq 1 10); do
+  if curl -fsS "http://127.0.0.1:$HTTP_PORT/api/health" >/dev/null 2>&1; then via_caddy="OK"; break; fi
+  sleep 1
+done
+if [ -z "$via_caddy" ]; then
+  code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$HTTP_PORT/api/health" 2>/dev/null || true)"
+  via_caddy="ne répond pas (HTTP ${code:-000} ; sudo journalctl -u caddy -n 50)"
 fi
 ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
 key_now="$(grep -E '^(SERVER_KEY|INVITE_CODE)=' .env | head -n1 | cut -d= -f2-)"
