@@ -86,10 +86,10 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
                     }
                     className="min-w-0 flex-1 text-left"
                   >
-                    <p className="truncate text-body-medium font-semibold text-on-surface">
+                    <p className="truncate text-title-medium-emphasized text-on-surface">
                       {row.ex.name}
                     </p>
-                    <p className="text-label-small text-outline tabular-nums">
+                    <p className="text-body-medium text-on-surface-variant tabular-nums">
                       {t('Estimé :', 'Estimated:')} {row.estimated1RM} kg
                       {row.manual1RM
                         ? ` · ${t('Manuel :', 'Manual:')} ${row.manual1RM} kg`
@@ -98,8 +98,8 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
                   </button>
 
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="flex items-center gap-1 rounded-full bg-on-surface/[0.08] px-2.5 py-1 text-body-small font-bold text-on-surface tabular-nums">
-                      <Trophy className="h-3 w-3 text-warning" />
+                    <span className="flex items-center gap-1.5 rounded-full bg-tertiary-container px-3 py-1.5 text-title-small-emphasized text-on-tertiary-container tabular-nums">
+                      <Trophy className="h-4 w-4" />
                       {row.effective1RM} kg
                     </span>
                     <IconButton

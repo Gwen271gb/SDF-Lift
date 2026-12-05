@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
+  Sparkles,
   BookOpen,
   Calculator,
-  ChevronRight,
   Cloud,
   CloudOff,
   LogOut,
@@ -35,6 +35,7 @@ import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { ListRow } from '@/components/ui/ListRow'
 import { SectionTitle } from '@/components/ui/SectionTitle'
+import { MaterialShape } from '@/components/ui/MaterialShape'
 
 export type ProfileSubView =
   | 'root'
@@ -196,26 +197,86 @@ export function ProfileView({
         </h1>
         <IconButton
           icon={Settings}
+          size="lg"
+          variant="tonal"
+          square
           label={t('Paramètres globaux', 'Global settings')}
           onClick={() => setSubView('settings')}
         />
       </header>
 
-      {dataMode === 'demo' && (
-        <BentoBox span={2} className="flex items-center justify-between gap-3 p-4">
-          <div className="min-w-0">
-            <p className="text-body-medium font-semibold text-on-surface">
-              {t('Tu explores la démo', 'You are exploring the demo')}
-            </p>
-            <p className="text-body-small text-outline">
-              {t(
-                'Prêt ? Démarre ton vrai compte (vierge ou import StrengthLog).',
-                'Ready? Start your real account (blank or StrengthLog import).',
-              )}
+      {/* Identity hero: big shaped avatar, editable name, key figures */}
+      <section className="space-y-[3px]">
+        <div className="flex items-center gap-4 rounded-t-[32px] rounded-b-[6px] bg-surface-container p-5">
+          <MaterialShape
+            shape="sunny"
+            fill="fill-primary"
+            rotate={12}
+            className="h-20 w-20 text-display-small-emphasized text-on-primary"
+          >
+            {initial}
+          </MaterialShape>
+          <div className="min-w-0 flex-1">
+            <input
+              type="text"
+              value={settings.displayName ?? ''}
+              onChange={(e) => updateSettings({ displayName: e.target.value.slice(0, 24) })}
+              placeholder={t('Ton prénom', 'Your name')}
+              aria-label={t('Prénom', 'Name')}
+              className="w-full bg-transparent text-headline-medium-emphasized text-on-surface outline-none placeholder:text-on-surface-variant/60"
+            />
+            <p className="text-body-medium text-on-surface-variant">
+              {t('Touche ton prénom pour le modifier', 'Tap your name to edit it')}
             </p>
           </div>
+        </div>
+        <div className="grid grid-cols-2 gap-[3px]">
+          <button
+            type="button"
+            onClick={onOpenLogbook}
+            className="state-layer flex flex-col items-start gap-1 rounded-tl-[6px] rounded-tr-[6px] rounded-br-[6px] rounded-bl-[32px] bg-surface-container px-5 py-4 text-left"
+          >
+            <span className="flex items-center gap-1.5 text-label-large text-on-surface-variant">
+              <BookOpen className="h-4 w-4" />
+              {t('Séances', 'Workouts')}
+            </span>
+            <span className="text-headline-medium-emphasized text-on-surface tabular-nums">{logs.length}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setBodyweightOpen(true)}
+            className="state-layer flex flex-col items-start gap-1 rounded-tl-[6px] rounded-tr-[6px] rounded-bl-[6px] rounded-br-[32px] bg-primary-container px-5 py-4 text-left text-on-primary-container"
+          >
+            <span className="flex items-center gap-1.5 text-label-large opacity-80">
+              <Scale className="h-4 w-4" />
+              {t('Poids de corps', 'Bodyweight')}
+            </span>
+            <span className="text-headline-medium-emphasized tabular-nums">{bodyweightKg} kg</span>
+          </button>
+        </div>
+      </section>
+
+      {dataMode === 'demo' && (
+        <section className="relative overflow-hidden rounded-[32px] bg-tertiary-container p-5 text-on-tertiary-container">
+          <MaterialShape
+            shape="softBurst"
+            spin
+            fill="fill-on-tertiary-container/10"
+            className="pointer-events-none absolute -top-8 -right-8 h-32 w-32"
+          />
+          <p className="relative text-title-large-emphasized">
+            {t('Tu explores la démo', 'You are exploring the demo')}
+          </p>
+          <p className="relative mt-1 text-body-medium opacity-90">
+            {t(
+              'Prêt ? Démarre ton vrai compte (vierge ou import StrengthLog).',
+              'Ready? Start your real account (blank or StrengthLog import).',
+            )}
+          </p>
           <Button
-            size="sm"
+            size="md"
+            icon={Sparkles}
+            className="relative mt-4 bg-on-tertiary-container text-tertiary-container"
             onClick={() => {
               if (pendingAction !== 'erase') {
                 setPendingAction('erase')
@@ -227,55 +288,22 @@ export function ProfileView({
           >
             {pendingAction === 'erase' ? t('Confirmer', 'Confirm') : t('Commencer', 'Start')}
           </Button>
-        </BentoBox>
+        </section>
       )}
-
-      <BentoBox span={2} className="space-y-3 p-4">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-on-surface/[0.08] text-body-large font-bold text-on-surface">
-            {initial}
-          </div>
-          <div className="min-w-0 flex-1">
-            <input
-              type="text"
-              value={settings.displayName ?? ''}
-              onChange={(e) => updateSettings({ displayName: e.target.value.slice(0, 24) })}
-              placeholder={t('Ton prénom', 'Your name')}
-              aria-label={t('Prénom', 'Name')}
-              className="w-full bg-transparent text-body-large font-bold text-on-surface outline-none placeholder:text-outline-variant"
-            />
-            <p className="text-body-small text-outline">
-              {logs.length}{' '}
-              {t('séances enregistrées', 'logged workouts')}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setBodyweightOpen(true)}
-          className="flex w-full items-center justify-between border-t border-outline-variant/50 pt-3 text-left active:opacity-70"
-        >
-          <span className="flex items-center gap-2 text-body-small text-on-surface-variant">
-            <Scale className="h-4 w-4" />
-            {t('Poids de corps', 'Bodyweight')}
-          </span>
-          <span className="flex items-center gap-1.5 text-body-small font-semibold text-on-surface">
-            <span className="tabular-nums">{bodyweightKg} kg</span>
-            <ChevronRight className="h-4 w-4 text-outline-variant" />
-          </span>
-        </button>
-      </BentoBox>
 
       <BodyweightDrawer open={bodyweightOpen} onOpenChange={setBodyweightOpen} />
 
-      <BentoBox span={2} className="space-y-3 p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-on-surface/[0.06] text-on-surface-variant">
-            {authUsername ? <Cloud className="h-4 w-4" /> : <CloudOff className="h-4 w-4" />}
-          </div>
+      <BentoBox span={2} className="space-y-4 rounded-[32px] p-5">
+        <div className="flex items-center gap-3.5">
+          <MaterialShape
+            shape="clover4"
+            fill="fill-secondary-container"
+            className="h-12 w-12 text-on-secondary-container"
+          >
+            {authUsername ? <Cloud className="h-5 w-5" /> : <CloudOff className="h-5 w-5" />}
+          </MaterialShape>
           <div className="min-w-0 flex-1">
-            <p className="text-body-medium font-semibold text-on-surface">
+            <p className="text-title-large-emphasized text-on-surface">
               {t('Compte & synchro', 'Account & sync')}
             </p>
             {authUsername ? (

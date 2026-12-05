@@ -115,7 +115,7 @@ export function SheetHeader({
   const { t } = useI18n()
 
   const titleNode = (
-    <Drawer.Title className="truncate text-title-large-emphasized text-on-surface">{title}</Drawer.Title>
+    <Drawer.Title className="truncate text-headline-small-emphasized text-on-surface">{title}</Drawer.Title>
   )
 
   return (
@@ -123,14 +123,14 @@ export function SheetHeader({
       <div
         className={cn(
           'flex shrink-0 items-center justify-between gap-3',
-          flush ? 'border-b border-outline-variant/50 px-4 pb-3' : 'mb-3',
+          flush ? 'px-4 pb-3' : 'mb-4',
           className,
         )}
       >
         <div className="min-w-0">
           {Icon ? (
             <div className="flex items-center gap-2">
-              <Icon className="h-5 w-5 shrink-0 text-on-surface-variant" />
+              <Icon className="h-6 w-6 shrink-0 text-primary" />
               {titleNode}
             </div>
           ) : (
@@ -149,7 +149,7 @@ export function SheetHeader({
               <IconButton
                 icon={X}
                 label={t('Fermer', 'Close')}
-                size="sm"
+                variant="tonal"
                 onClick={close}
               />
             )}

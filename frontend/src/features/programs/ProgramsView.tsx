@@ -22,7 +22,7 @@ import { useAppData } from '@/store/AppDataContext'
 import { cn } from '@/lib/utils'
 import type { WorkoutColorToken, WorkoutTemplate } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
-import { MaterialShape, type MaterialShapeName } from '@/components/ui/MaterialShape'
+import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
@@ -58,32 +58,6 @@ function formatTemplateSummary(
     : `${tpl.exerciseIds.length} ${exWord}`
 }
 
-const TEMPLATE_SHAPES: MaterialShapeName[] = [
-  'cookie9',
-  'clover4',
-  'sunny',
-  'flower',
-  'puffy',
-  'gem',
-  'cookie6',
-  'pentagon',
-  'softBurst',
-  'clover8',
-  'arch',
-  'cookie4',
-]
-
-/** Stable Material shape for a workout (its "avatar"). */
-function templateShape(id: string): MaterialShapeName {
-  let h = 0
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
-  return TEMPLATE_SHAPES[h % TEMPLATE_SHAPES.length]
-}
-
-function templateInitials(name: string) {
-  const words = name.replace(/[()]/g, ' ').split(/\s+/).filter(Boolean)
-  return ((words[0]?.[0] ?? '') + (words[1]?.match(/^[A-Za-z0-9]/) ? words[1][0] : '')).toUpperCase()
-}
 
 export function ProgramsView({
   onStartTemplate,
@@ -193,14 +167,7 @@ export function ProgramsView({
           className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
         >
           {/* Expressive avatar: each workout gets its own Material shape in its color */}
-          <MaterialShape
-            shape={templateShape(tpl.id)}
-            fill="fill-current"
-            className="h-12 w-12 text-title-medium-emphasized"
-            style={{ color: getWorkoutColorHex(tpl.colorId) }}
-          >
-            <span className="text-surface">{templateInitials(tpl.name)}</span>
-          </MaterialShape>
+          <WorkoutAvatar shapeKey={tpl.id} name={tpl.name} colorId={tpl.colorId} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-title-medium-emphasized text-on-surface">
               {tpl.name}
@@ -378,7 +345,7 @@ export function ProgramsView({
           onClick={() => setCreateMenuOpen(false)}
         >
           <div
-            className="bento-surface w-full max-w-md divide-y divide-outline-variant/50 overflow-hidden rounded-[24px]"
+            className="m3-menu w-full max-w-md"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -424,7 +391,7 @@ export function ProgramsView({
           onClick={() => setMenuTemplate(null)}
         >
           <div
-            className="bento-surface w-full max-w-sm divide-y divide-outline-variant/50 overflow-hidden rounded-[24px]"
+            className="m3-menu w-full max-w-sm"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3 text-body-medium font-bold text-on-surface">

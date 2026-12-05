@@ -1,4 +1,5 @@
 import { useI18n } from '@/lib/i18n'
+import { chartColors } from '@/theme/dataColors'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Plus, TrendingUp, X } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
@@ -148,12 +149,12 @@ const GLOBAL_GRAPH_CATALOG: Array<{
 const OVERVIEW_KIND_TO_METRIC: Partial<
   Record<PinnedGraphKind, { metric: OverviewMetricId; color: string }>
 > = {
-  'overview-lifted': { metric: 'lifted', color: '#ee5f56' },
-  'overview-workouts': { metric: 'workouts', color: '#34d399' },
-  'overview-reps': { metric: 'reps', color: '#a78bfa' },
-  'overview-sets': { metric: 'sets', color: '#fb923c' },
-  'overview-heaviest': { metric: 'heaviest', color: '#f43f5e' },
-  'overview-time': { metric: 'time', color: '#38bdf8' },
+  'overview-lifted': { metric: 'lifted', color: chartColors.primary },
+  'overview-workouts': { metric: 'workouts', color: chartColors.primary },
+  'overview-reps': { metric: 'reps', color: chartColors.primary },
+  'overview-sets': { metric: 'sets', color: chartColors.primary },
+  'overview-heaviest': { metric: 'heaviest', color: chartColors.primary },
+  'overview-time': { metric: 'time', color: chartColors.primary },
 }
 
 export function MyGraphsView({ period }: MyGraphsViewProps) {
@@ -452,7 +453,7 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
                 label: s.dateLabel,
                 current: s.estimated1RM,
               }))}
-              color="#ee5f56"
+              color={chartColors.primary}
               primaryLabel={t('1RM estimé', 'Estimated 1RM')}
               yScale="tight"
               height={160}
@@ -467,7 +468,7 @@ export function MyGraphsView({ period }: MyGraphsViewProps) {
                 vol: s.volumeKg,
               }))}
               height={155}
-              series={[{ key: 'vol', label: 'Volume', color: '#fb923c' }]}
+              series={[{ key: 'vol', label: 'Volume', color: chartColors.primary }]}
               formatAxis={(v) =>
                 v >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${v}`
               }

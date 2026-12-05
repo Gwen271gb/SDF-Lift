@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { chartColors, muscleHeat } from '@/theme/dataColors'
 import { LineChart, Trophy } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
 import { BentoLineChart } from '@/components/charts/BentoLineChart'
@@ -86,8 +87,8 @@ export function ExerciseDetailView({
   )
 
   const getMuscleFill = (m: BodyMuscleId) => {
-    if (def.primaryMuscles.includes(m)) return '#df423a'
-    if (def.secondaryMuscles.includes(m)) return '#f2b8b5'
+    if (def.primaryMuscles.includes(m)) return muscleHeat(4)
+    if (def.secondaryMuscles.includes(m)) return muscleHeat(1)
     return themeColor('outline-variant')
   }
 
@@ -289,7 +290,7 @@ export function ExerciseDetailView({
                     label: s.dateLabel,
                     current: s.estimated1RM,
                   }))}
-                  color="#ee5f56"
+                  color={chartColors.primary}
                   primaryLabel={t('1RM estimé', 'Estimated 1RM')}
                   yScale="tight"
                   formatTooltip={(v) => `${v} kg`}
@@ -347,10 +348,10 @@ export function ExerciseDetailView({
                     current: s.maxWeightKg,
                     secondary: s.avgWeightKg,
                   }))}
-                  color="#38bdf8"
+                  color={chartColors.secondary}
                   primaryLabel={t('Charge max', 'Max weight')}
                   secondaryLabel={t('Charge moyenne', 'Average weight')}
-                  secondaryColor="#a78bfa"
+                  secondaryColor={chartColors.tertiary}
                   secondaryDashed={false}
                   yScale="tight"
                   formatTooltip={(v) => `${v} kg`}
@@ -401,7 +402,7 @@ export function ExerciseDetailView({
                           : volumeMode === 'totalSets'
                             ? t('Séries', 'Sets')
                             : 'Reps',
-                      color: '#fb923c',
+                      color: chartColors.primary,
                     },
                   ]}
                   formatAxis={(v) =>

@@ -1,4 +1,5 @@
 import { useI18n } from '@/lib/i18n'
+import { chartColors } from '@/theme/dataColors'
 import type { RepMaxEntry } from '@/lib/statsEngine'
 import type { StrengthStandards } from '@/types/workout'
 
@@ -9,7 +10,7 @@ interface BentoRepMaxLadderProps {
 
 export function BentoRepMaxLadder({
   entries,
-  accentColor = '#ee5f56',
+  accentColor = chartColors.primary,
 }: BentoRepMaxLadderProps) {
   const { t } = useI18n()
   const maxVal = Math.max(...entries.map((e) => e.bestWeightKg), 1)

@@ -1,4 +1,5 @@
 import { useI18n } from '@/lib/i18n'
+import { chartColors } from '@/theme/dataColors'
 import { useMemo, useState } from 'react'
 import { AlertCircle, ChevronDown } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
@@ -147,8 +148,8 @@ export function MuscleGroupsStatsView({
             xAxisHeight={58}
             referenceValue={chartMode === 'period-total' ? undefined : 10}
             series={[
-              { key: 'primary', label: t('Principal', 'Primary'), color: '#dc2626' },
-              { key: 'secondary', label: t('Secondaire', 'Secondary'), color: '#f87171' },
+              { key: 'primary', label: t('Principal', 'Primary'), color: chartColors.primary },
+              { key: 'secondary', label: t('Secondaire', 'Secondary'), color: chartColors.secondary },
             ]}
             formatTooltip={(v) => `${v} ${unitSuffix}`}
           />

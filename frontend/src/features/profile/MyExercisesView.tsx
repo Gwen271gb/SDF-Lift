@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { muscleHeat } from '@/theme/dataColors'
 import {
   ArrowDownAZ,
   Copy,
@@ -488,7 +489,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                     selectedMuscle={null}
                     onSelectMuscle={() => {}}
                     getMuscleFill={(m) =>
-                      tile.muscles.includes(m) ? '#f06c64' : themeColor('outline-variant')
+                      tile.muscles.includes(m) ? muscleHeat(3) : themeColor('outline-variant')
                     }
                     className="h-[62px] w-full"
                   />
@@ -626,7 +627,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bento-surface w-full max-w-md divide-y divide-outline-variant/50 overflow-hidden rounded-[24px]"
+            className="m3-menu w-full max-w-md"
           >
             <div className="px-4 py-3">
               <p className="text-body-medium font-bold text-on-surface">{menuExercise.name}</p>
@@ -771,9 +772,9 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                 side="front"
                 getMuscleFill={(m) =>
                   primaryMuscles.includes(m)
-                    ? '#df423a'
+                    ? muscleHeat(4)
                     : secondaryMuscles.includes(m)
-                      ? '#f2b8b5'
+                      ? muscleHeat(1)
                       : themeColor('outline-variant')
                 }
                 selectedMuscle={null}
@@ -784,9 +785,9 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                 side="back"
                 getMuscleFill={(m) =>
                   primaryMuscles.includes(m)
-                    ? '#df423a'
+                    ? muscleHeat(4)
                     : secondaryMuscles.includes(m)
-                      ? '#f2b8b5'
+                      ? muscleHeat(1)
                       : themeColor('outline-variant')
                 }
                 selectedMuscle={null}

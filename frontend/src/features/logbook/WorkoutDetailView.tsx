@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { muscleHeat } from '@/theme/dataColors'
 import {
   Check,
   Clock,
@@ -76,9 +77,9 @@ export function WorkoutDetailView({
   const muscleFillMap = useMemo(() => {
     const m = new Map<BodyMuscleId, string>()
     for (const item of muscleBreakdown) {
-      if (item.primarySets >= 3) m.set(item.muscle, '#df423a')
-      else if (item.primarySets >= 1) m.set(item.muscle, '#ee5f56')
-      else m.set(item.muscle, '#f2b8b5')
+      if (item.primarySets >= 3) m.set(item.muscle, muscleHeat(4))
+      else if (item.primarySets >= 1) m.set(item.muscle, muscleHeat(3))
+      else m.set(item.muscle, muscleHeat(1))
     }
     return m
   }, [muscleBreakdown])

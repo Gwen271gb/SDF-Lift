@@ -279,14 +279,16 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                   const helpOpen = openHelpId === item.id
                   return (
                     <div key={item.id}>
-                      <div className="flex items-center justify-between gap-2 px-4 py-3.5">
+                      <div className="flex min-h-16 items-center justify-between gap-2 px-4 py-2">
                         <button
                           type="button"
                           onClick={() => setPage(item.id)}
-                          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                          className="flex min-w-0 flex-1 items-center gap-4 text-left"
                         >
-                          <Icon className="h-[18px] w-[18px] shrink-0 text-on-surface-variant" />
-                          <span className="truncate text-body-medium font-medium text-on-surface">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+                            <Icon className="h-5 w-5" />
+                          </span>
+                          <span className="truncate text-body-large text-on-surface">
                             {isEn ? item.labelEn : item.label}
                           </span>
                         </button>

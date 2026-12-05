@@ -552,7 +552,7 @@ export function WorkoutBuilderDrawer({
             ))}
           </div>
 
-          <div className="bento-surface divide-y divide-outline-variant/50 overflow-hidden rounded-[20px]">
+          <div className="m3-list">
             {filteredCatalog.map((ex) => {
               const selected = exerciseIds.includes(ex.id)
               return (

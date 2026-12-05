@@ -1,4 +1,5 @@
 import { useI18n } from '@/lib/i18n'
+import { chartColors } from '@/theme/dataColors'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
@@ -128,7 +129,7 @@ export function MostTrainedExercisesView({
                     : rankBy === 'setsCount'
                       ? t('Séries', 'Sets')
                       : 'Volume',
-                color: '#38bdf8',
+                color: chartColors.primary,
               },
             ]}
             formatAxis={(v) =>

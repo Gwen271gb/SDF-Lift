@@ -225,7 +225,7 @@ export function StatsView() {
                 onClick={() => setPeriodMenuOpen(false)}
                 className="fixed inset-0 z-30"
               />
-              <div className="bento-surface absolute right-0 z-40 mt-2 w-44 divide-y divide-outline-variant/50 overflow-hidden rounded-2xl shadow-2xl">
+              <div className="m3-menu absolute right-0 z-40 mt-2 w-48">
                 {PERIOD_ORDER.map((p) => (
                   <button
                     key={p}

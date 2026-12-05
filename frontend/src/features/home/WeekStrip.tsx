@@ -192,7 +192,7 @@ export function WeekStrip({
           onClick={() => setMenuWorkout(null)}
         >
           <div
-            className="bento-surface w-full max-w-sm divide-y divide-outline-variant/50 overflow-hidden rounded-[24px]"
+            className="m3-menu w-full max-w-sm"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3">

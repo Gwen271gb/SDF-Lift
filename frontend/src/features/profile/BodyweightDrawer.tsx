@@ -1,4 +1,5 @@
 ﻿import { useState } from 'react'
+import { chartColors } from '@/theme/dataColors'
 import { Scale, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BentoLineChart } from '@/components/charts/BentoLineChart'
@@ -97,7 +98,7 @@ export function BodyweightDrawer({ open, onOpenChange }: BodyweightDrawerProps) 
               <div className="bento-surface rounded-[22px] p-3 pt-4">
                 <BentoLineChart
                   data={chartData}
-                  color="#34d399"
+                  color={chartColors.primary}
                   primaryLabel={t('Poids', 'Weight')}
                   yScale="tight"
                   height={160}
@@ -106,7 +107,7 @@ export function BodyweightDrawer({ open, onOpenChange }: BodyweightDrawerProps) 
                 />
               </div>
             )}
-            <ul className="divide-y divide-outline-variant/50 overflow-hidden rounded-[22px] border border-outline-variant/50 bg-surface-container">
+            <ul className="m3-list">
               {reversed.map((e) => (
                 <li
                   key={e.date}

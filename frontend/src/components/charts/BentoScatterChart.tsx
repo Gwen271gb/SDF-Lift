@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import type { ExerciseScatterPoint } from '@/lib/statsEngine'
 import { themeColor } from '@/theme/cssColor'
+import { chartColors } from '@/theme/dataColors'
 
 interface BentoScatterChartProps {
   points: ExerciseScatterPoint[]
@@ -79,7 +80,7 @@ export function BentoScatterChart({
               fill={themeColor('on-surface', 0.28)}
             />
           )}
-          <Scatter name={t('28 derniers jours', 'Last 28 days')} data={recentPoints} fill="#38bdf8" />
+          <Scatter name={t('28 derniers jours', 'Last 28 days')} data={recentPoints} fill={chartColors.primary} />
         </ScatterChart>
       </ResponsiveContainer>
     </div>

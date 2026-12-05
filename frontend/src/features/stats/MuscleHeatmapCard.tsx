@@ -18,7 +18,7 @@ import {
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
-import { themeColor } from '@/theme/cssColor'
+import { MUSCLE_HEAT } from '@/theme/dataColors'
 
 export type MuscleScope = 'day' | 'week'
 
@@ -27,7 +27,7 @@ const INTENSITY_LEVELS = [
     level: 0,
     label: 'Repos',
     labelEn: 'Rest',
-    color: themeColor('surface-container-highest'),
+    color: MUSCLE_HEAT[0],
     dayRange: '0 exo',
     weekRange: '0 exo',
     dayRangeEn: '0 ex.',
@@ -37,7 +37,7 @@ const INTENSITY_LEVELS = [
     level: 1,
     label: 'Léger',
     labelEn: 'Light',
-    color: `color-mix(in oklab, var(--md-sys-color-primary) 30%, var(--md-sys-color-surface-container-highest))`,
+    color: MUSCLE_HEAT[1],
     dayRange: '1 exo',
     weekRange: '1–2 exos',
     dayRangeEn: '1 ex.',
@@ -47,7 +47,7 @@ const INTENSITY_LEVELS = [
     level: 2,
     label: 'Modéré',
     labelEn: 'Moderate',
-    color: `color-mix(in oklab, var(--md-sys-color-primary) 55%, var(--md-sys-color-surface-container-highest))`,
+    color: MUSCLE_HEAT[2],
     dayRange: '2 exos',
     weekRange: '3–4 exos',
     dayRangeEn: '2 ex.',
@@ -57,7 +57,7 @@ const INTENSITY_LEVELS = [
     level: 3,
     label: 'Soutenu',
     labelEn: 'High',
-    color: `color-mix(in oklab, var(--md-sys-color-primary) 80%, var(--md-sys-color-surface-container-highest))`,
+    color: MUSCLE_HEAT[3],
     dayRange: '3 exos',
     weekRange: '5–6 exos',
     dayRangeEn: '3 ex.',
@@ -67,7 +67,7 @@ const INTENSITY_LEVELS = [
     level: 4,
     label: 'Intense',
     labelEn: 'Intense',
-    color: themeColor('primary'),
+    color: MUSCLE_HEAT[4],
     dayRange: '4+ exos',
     weekRange: '7+ exos',
     dayRangeEn: '4+ ex.',

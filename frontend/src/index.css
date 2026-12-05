@@ -29,14 +29,13 @@
  * M3 Expressive segmented list: each row is its own container, 2dp apart,
  * with large outer corners and small inner corners (Android 16 style).
  */
-.m3-list {
+.m3-list,
+.m3-menu {
   display: flex;
   flex-direction: column;
   gap: 2px;
   background: transparent;
   border: 0;
-  overflow: visible;
-  border-radius: 0;
 }
 .m3-list > * {
   background: var(--md-sys-color-surface-container);
@@ -50,6 +49,25 @@
 .m3-list > :last-child {
   border-bottom-left-radius: var(--radius-m3-extra-large);
   border-bottom-right-radius: var(--radius-m3-extra-large);
+}
+
+/* M3 Expressive menu: segmented items on a high container, larger corners. */
+.m3-menu {
+  padding: 0;
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.35));
+}
+.m3-menu > * {
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--radius-m3-extra-small);
+  overflow: hidden;
+}
+.m3-menu > :first-child {
+  border-top-left-radius: var(--radius-m3-large-increased);
+  border-top-right-radius: var(--radius-m3-large-increased);
+}
+.m3-menu > :last-child {
+  border-bottom-left-radius: var(--radius-m3-large-increased);
+  border-bottom-right-radius: var(--radius-m3-large-increased);
 }
 
 .home-top-surface {

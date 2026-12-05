@@ -828,9 +828,9 @@ export function ActiveWorkoutView({
           setExSearch('')
           setPickerState({ open: true })
         }}
-        className="flex w-full items-center justify-center gap-2 rounded-[22px] border border-dashed border-outline-variant py-3.5 text-body-medium font-semibold text-on-surface-variant hover:text-on-surface active:scale-[0.99]"
+        className="state-layer flex h-16 w-full items-center justify-center gap-2 rounded-full bg-secondary-container text-title-medium-emphasized text-on-secondary-container active:scale-[0.99]"
       >
-        <Plus className="h-4 w-4" />
+        <Plus className="h-6 w-6" />
         {t('Ajouter un exercice', 'Add exercise')}
       </button>
 
@@ -1002,7 +1002,7 @@ export function ActiveWorkoutView({
             </div>
 
             {setMenuTarget.subView === 'menu' && (
-              <div className="bento-surface divide-y divide-outline-variant/50 overflow-hidden rounded-[22px]">
+              <div className="m3-menu">
                 <MenuItem
                   icon={BarChart2}
                   onClick={() =>
@@ -1205,7 +1205,7 @@ export function ActiveWorkoutView({
             </div>
 
             {exMenuTarget.subView === 'menu' && (
-              <div className="bento-surface divide-y divide-outline-variant/50 overflow-hidden rounded-[22px]">
+              <div className="m3-menu">
                 <MenuItem
                   icon={BarChart2}
                   onClick={() =>
@@ -1645,7 +1645,7 @@ export function ActiveWorkoutView({
           className="mb-3"
         />
 
-        <div className="no-scrollbar flex-1 space-y-1.5 overflow-y-auto pb-4">
+        <div className="no-scrollbar m3-list flex-1 overflow-y-auto rounded-[24px] pb-4">
           {filteredCatalog.map((ex) => (
             <button
               key={ex.id}
@@ -1661,10 +1661,17 @@ export function ActiveWorkoutView({
                 }
                 setPickerState({ open: false })
               }}
-              className="flex w-full items-center justify-between rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/40 px-3.5 py-2.5 text-left text-body-small text-on-surface hover:bg-on-surface/[0.06]"
+              className="state-layer flex min-h-16 w-full shrink-0 items-center justify-between gap-3 px-4 py-2 text-left"
             >
-              <span>{ex.name}</span>
-              <Plus className="h-4 w-4 text-on-surface-variant" />
+              <span className="min-w-0">
+                <span className="block truncate text-body-large text-on-surface">{ex.name}</span>
+                <span className="block truncate text-body-medium text-on-surface-variant">
+                  {ex.primaryMuscles.map((m) => getMuscleLabel(m)).join(', ')}
+                </span>
+              </span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+                <Plus className="h-5 w-5" />
+              </span>
             </button>
           ))}
         </div>

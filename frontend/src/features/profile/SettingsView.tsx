@@ -462,7 +462,7 @@ export function SettingsView({
             className="mb-3"
           />
 
-          <div className="no-scrollbar bento-surface flex-1 divide-y divide-outline-variant/50 overflow-y-auto rounded-[20px]">
+          <div className="no-scrollbar m3-list flex-1 overflow-y-auto rounded-[24px]">
             {filteredForRest.map((ex) => {
               const existingSec = restMap[ex.id]
               return (

@@ -25,8 +25,8 @@ export function MenuItem({
     <button
       type={type}
       className={cn(
-        'state-layer flex h-12 w-full items-center gap-3 px-3 text-left text-label-large disabled:opacity-[0.38]',
-        destructive ? 'text-error' : 'text-on-surface',
+        'state-layer flex min-h-14 w-full items-center gap-3.5 px-4 text-left text-body-large disabled:opacity-[0.38]',
+        destructive ? 'bg-error-container/40 text-error' : 'text-on-surface',
         className,
       )}
       {...props}

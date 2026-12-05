@@ -1,4 +1,5 @@
 import { useI18n } from '@/lib/i18n'
+import { chartColors } from '@/theme/dataColors'
 import { useMemo } from 'react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
 import { BentoLineChart } from '@/components/charts/BentoLineChart'
@@ -133,7 +134,7 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
           data={frequencyData}
           height={150}
           referenceValue={4}
-          series={[{ key: 'workouts', label: t('Séances', 'Workouts'), color: '#34d399' }]}
+          series={[{ key: 'workouts', label: t('Séances', 'Workouts'), color: chartColors.primary }]}
           formatTooltip={(v) =>
             lang === 'en'
               ? `${v} workout${v > 1 ? 's' : ''}`
@@ -201,7 +202,7 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
 
         <BentoLineChart
           data={densityData}
-          color="#a78bfa"
+          color={chartColors.secondary}
           primaryLabel={t('Densité', 'Density')}
           height={155}
           formatTooltip={(v) => `${v} kg/min`}

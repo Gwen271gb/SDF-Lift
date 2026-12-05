@@ -1,3 +1,8 @@
+import type { ReactNode } from 'react'
+import { motion } from 'motion/react'
+import { Button } from '@/components/ui/Button'
+import { usePressShape } from '@/components/ui/pressShape'
+import { cn } from '@/lib/utils'
 import { useEffect, useState } from 'react'
 import { Check, Delete, Settings, X } from 'lucide-react'
 import { Drawer } from 'vaul'
@@ -117,84 +122,85 @@ export function RestTimerKeypadDrawer({
         </div>
       </div>
 
-      {/* Affichage géant -30 s | MM : SS | +30 s */}
-      <div className="my-5 flex items-center justify-between gap-3 px-1">
-        <button
-          type="button"
-          onClick={() => handleDelta(-30)}
-          className="flex h-10 min-w-[68px] items-center justify-center rounded-full border border-outline-variant/50 bg-surface-container px-3 text-body-small font-semibold text-on-surface tabular-nums transition-transform active:scale-95"
-        >
-          -30 s
-        </button>
-
-        <div className="flex items-start gap-2.5 text-center tabular-nums">
-          <div>
-            <p className="text-[42px] leading-none font-normal tracking-tight text-on-surface">
-              {display.minutes}
-            </p>
-            <p className="mt-1.5 text-label-small text-outline">{t('Minutes', 'Minutes')}</p>
+      {/* Expressive clock display: big digit containers (like M3 time pickers) */}
+      <div className="my-5 flex items-start justify-center gap-2 tabular-nums">
+        <div className="text-center">
+          <div className="flex h-[104px] w-[128px] items-center justify-center rounded-[28px] bg-primary-container text-[64px] leading-none font-[600] text-on-primary-container">
+            {display.minutes}
           </div>
-          <span className="pt-1 text-display-small leading-none font-light text-outline">
-            :
-          </span>
-          <div>
-            <p className="text-[42px] leading-none font-normal tracking-tight text-on-surface">
-              {display.seconds}
-            </p>
-            <p className="mt-1.5 text-label-small text-outline">
-              {t('Secondes', 'Seconds')}
-            </p>
-          </div>
+          <p className="mt-2 text-label-large text-on-surface-variant">{t('Minutes', 'Minutes')}</p>
         </div>
-
-        <button
-          type="button"
-          onClick={() => handleDelta(30)}
-          className="flex h-10 min-w-[68px] items-center justify-center rounded-full border border-outline-variant/50 bg-surface-container px-3 text-body-small font-semibold text-on-surface tabular-nums transition-transform active:scale-95"
-        >
-          +30 s
-        </button>
+        <span className="flex h-[104px] items-center text-[56px] leading-none font-[600] text-on-surface">:</span>
+        <div className="text-center">
+          <div className="flex h-[104px] w-[128px] items-center justify-center rounded-[28px] bg-surface-container-highest text-[64px] leading-none font-[600] text-on-surface">
+            {display.seconds}
+          </div>
+          <p className="mt-2 text-label-large text-on-surface-variant">{t('Secondes', 'Seconds')}</p>
+        </div>
       </div>
 
-      {/* Pavé numérique tactile 3×4 façon StrengthLog */}
+      <div className="mb-4 grid grid-cols-2 gap-2">
+        <Button variant="tonal" size="sm" onClick={() => handleDelta(-30)} className="tabular-nums">
+          -30 s
+        </Button>
+        <Button variant="tonal" size="sm" onClick={() => handleDelta(30)} className="tabular-nums">
+          +30 s
+        </Button>
+      </div>
+
+      {/* Keypad: pill keys that morph to a rounded square when pressed */}
       <div className="grid grid-cols-3 gap-2 pb-2">
         {KEYPAD_DIGITS.map((digit) => (
-          <button
-            key={digit}
-            type="button"
-            onClick={() => handleDigit(digit)}
-            className="flex h-12 items-center justify-center rounded-2xl border border-outline-variant/50 bg-surface-container text-title-medium font-medium text-on-surface tabular-nums transition-colors active:scale-[0.97] active:bg-on-surface/[0.12]"
-          >
+          <KeypadKey key={digit} onClick={() => handleDigit(digit)}>
             {digit}
-          </button>
+          </KeypadKey>
         ))}
-
-        <button
-          type="button"
+        <KeypadKey
+          tone="secondary"
           onClick={handleBackspace}
           aria-label={t('Effacer un chiffre', 'Delete digit')}
-          className="flex h-12 items-center justify-center rounded-2xl border border-outline-variant/50 bg-surface-container text-on-surface-variant transition-colors active:scale-[0.97] active:bg-on-surface/[0.12]"
         >
-          <Delete className="h-5 w-5" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleDigit('0')}
-          className="flex h-12 items-center justify-center rounded-2xl border border-outline-variant/50 bg-surface-container text-title-medium font-medium text-on-surface tabular-nums transition-colors active:scale-[0.97] active:bg-on-surface/[0.12]"
-        >
-          0
-        </button>
-
-        <button
-          type="button"
+          <Delete className="h-6 w-6" />
+        </KeypadKey>
+        <KeypadKey onClick={() => handleDigit('0')}>0</KeypadKey>
+        <KeypadKey
+          tone="primary"
           onClick={handleConfirm}
           aria-label={t('Valider la durée', 'Confirm duration')}
-          className="flex h-12 items-center justify-center rounded-2xl border border-success/25 bg-success/[0.12] text-success transition-colors active:scale-[0.97] active:bg-success/20"
         >
-          <Check className="h-5 w-5" strokeWidth={2.6} />
-        </button>
+          <Check className="h-7 w-7" strokeWidth={2.6} />
+        </KeypadKey>
       </div>
     </Sheet>
+  )
+}
+
+function KeypadKey({
+  tone = 'neutral',
+  children,
+  ...props
+}: {
+  tone?: 'neutral' | 'secondary' | 'primary'
+  children: ReactNode
+  onClick: () => void
+  'aria-label'?: string
+}) {
+  const shape = usePressShape({ height: 64, rest: 'corner-full', pressed: 'corner-medium' })
+  return (
+    <motion.button
+      type="button"
+      {...shape}
+      {...props}
+      className={cn(
+        'state-layer flex h-16 items-center justify-center text-headline-small-emphasized tabular-nums',
+        tone === 'primary'
+          ? 'bg-primary text-on-primary'
+          : tone === 'secondary'
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'bg-surface-container-highest text-on-surface',
+      )}
+    >
+      {children}
+    </motion.button>
   )
 }
