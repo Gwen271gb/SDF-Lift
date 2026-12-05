@@ -446,7 +446,7 @@ export function SettingsView({
                 'Temps de repos restant visible hors de l’app, avec −15 s, +15 s et Passer',
                 'Remaining rest time shown outside the app, with −15 s, +15 s and Skip',
               )}
-              checked={Boolean(settings.restTimerNotificationEnabled)}
+              checked={settings.restTimerNotificationEnabled ?? true}
               ariaLabel={t('Minuteur dans les notifications', 'Timer in notifications')}
               onChange={async (checked) => {
                 if (checked && !(await requestRestNotificationPermission())) {

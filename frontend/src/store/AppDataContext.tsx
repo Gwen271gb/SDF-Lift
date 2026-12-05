@@ -700,9 +700,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  // Rest timer in the Android notification shade (setting, off by default).
+  // Rest timer in the Android notification shade (setting, on by default).
   useRestTimerNotification({
-    enabled: Boolean(state.settings.restTimerNotificationEnabled),
+    enabled: state.settings.restTimerNotificationEnabled ?? true,
     variant: 'material',
     timer: restTimer,
     active: Boolean(state.activeSession) && (state.settings.restTimerEnabled ?? true),

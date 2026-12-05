@@ -56,6 +56,24 @@ export async function requestRestNotificationPermission(): Promise<boolean> {
   }
 }
 
+const ASKED_KEY = 'sdf_lift_notification_permission_asked'
+
+function permissionAsked(): boolean {
+  try {
+    return localStorage.getItem(ASKED_KEY) === '1'
+  } catch {
+    return true
+  }
+}
+
+function markPermissionAsked() {
+  try {
+    localStorage.setItem(ASKED_KEY, '1')
+  } catch {
+    // Storage unavailable: asked again next time.
+  }
+}
+
 export interface RestTimerSnapshot {
   running: boolean
   durationSeconds: number
@@ -136,8 +154,8 @@ export function useRestTimerNotification({
     const en = lang === 'en'
     const t = (fr: string, enText: string) => (en ? enText : fr)
     const { timer: tm, anchorMs: anchor } = latest.current
-    void plugin
-      .update({
+    const send = () =>
+      plugin.update({
         state,
         variant,
         countUp,
@@ -159,6 +177,18 @@ export function useRestTimerNotification({
           doneText: t('C’est reparti pour la série suivante', 'Time for your next set'),
         },
       })
+    // The first rest that starts asks for the permission (once), right when
+    // the notification is about to be useful.
+    const ready =
+      state === 'running'
+        ? plugin.checkPermission().then(({ granted }) => {
+            if (granted || permissionAsked()) return
+            markPermissionAsked()
+            return plugin.requestPermission().then(() => undefined)
+          })
+        : Promise.resolve()
+    void ready
+      .then(send)
       .catch(() => {
         sentKey.current = ''
       })
