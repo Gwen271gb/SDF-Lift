@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { motion, type HTMLMotionProps } from 'motion/react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ButtonMedium, ButtonSmall, ButtonXSmall } from '@/theme/m3/tokens.generated'
+import { ButtonLarge, ButtonMedium, ButtonSmall, ButtonXSmall } from '@/theme/m3/tokens.generated'
 import { usePressShape } from '@/components/ui/pressShape'
 
 /**
@@ -13,19 +13,30 @@ import { usePressShape } from '@/components/ui/pressShape'
  * - text: low-emphasis action
  * - error / success: destructive or positive confirmation
  */
-export type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text' | 'error' | 'success'
-/** M3 sizes: xs = 32px, sm = 40px, md = 56px. */
-export type ButtonSize = 'xs' | 'sm' | 'md'
+export type ButtonVariant =
+  | 'filled'
+  | 'tonal'
+  | 'container'
+  | 'tertiary'
+  | 'outlined'
+  | 'text'
+  | 'error'
+  | 'success'
+/** M3 Expressive sizes: xs = 32px, sm = 40px, md = 56px, lg = 96px (hero actions). */
+export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg'
 
 const SIZE = {
   xs: { tokens: ButtonXSmall, className: 'h-8 px-3 gap-1 text-label-large', icon: 'h-4 w-4' },
   sm: { tokens: ButtonSmall, className: 'h-10 px-4 gap-2 text-label-large', icon: 'h-[18px] w-[18px]' },
-  md: { tokens: ButtonMedium, className: 'h-14 px-6 gap-2 text-title-medium', icon: 'h-5 w-5' },
+  md: { tokens: ButtonMedium, className: 'h-14 px-6 gap-2 text-title-medium', icon: 'h-6 w-6' },
+  lg: { tokens: ButtonLarge, className: 'h-24 px-12 gap-3 text-headline-small-emphasized', icon: 'h-8 w-8' },
 } as const
 
 const VARIANT: Record<ButtonVariant, string> = {
   filled: 'bg-primary text-on-primary',
   tonal: 'bg-secondary-container text-on-secondary-container',
+  container: 'bg-primary-container text-on-primary-container',
+  tertiary: 'bg-tertiary-container text-on-tertiary-container',
   outlined: 'border border-outline-variant text-on-surface-variant',
   text: 'text-primary',
   error: 'bg-error text-on-error',

@@ -191,7 +191,7 @@ export function ProfileView({
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between pt-1">
-        <h1 className="text-headline-medium font-bold tracking-tight text-on-surface">
+        <h1 className="text-display-small-emphasized text-on-surface">
           {t('Mon profil', 'My Profile')}
         </h1>
         <IconButton

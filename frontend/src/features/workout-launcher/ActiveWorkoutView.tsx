@@ -58,6 +58,9 @@ import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { MenuItem } from '@/components/ui/MenuItem'
 import { SearchField } from '@/components/ui/SearchField'
+import { MaterialShape } from '@/components/ui/MaterialShape'
+import { motion } from 'motion/react'
+import { springs } from '@/theme'
 
 function formatHHMMSS(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec))
@@ -291,13 +294,13 @@ export function ActiveWorkoutView({
 
     return (
       <div key={entry.exerciseId} id={`ex-card-${entry.exerciseId}`} className="scroll-mt-20">
-      <BentoBox span={2} className="overflow-hidden p-0">
+      <BentoBox span={2} className="overflow-hidden rounded-[32px] p-0">
         {/* En-tête de l'exercice façon StrengthLog */}
-        <div className="flex items-center justify-between gap-2 border-b border-outline-variant/50 bg-on-surface/[0.025] px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {reorderMode && dragHandle}
             <div className="flex min-w-0 flex-1 items-center gap-2">
-              <p className="truncate text-[14.5px] font-semibold text-on-surface">
+              <p className="truncate text-title-large-emphasized text-on-surface">
                 {def.name}
               </p>
               {settings.showRirInExerciseHeader &&
@@ -415,7 +418,7 @@ export function ActiveWorkoutView({
         </div>
 
         {/* Lignes de séries fines et aérées façon StrengthLog */}
-        <div className="divide-y divide-outline-variant/50 border-y border-outline-variant/50">
+        <div className="space-y-0.5 px-2 pb-1">
           {entry.sets.map((s) => {
             const type: SetType = s.setType ?? (s.isWarmup ? 'warmup' : 'working')
             if (type === 'working') workingNum += 1
@@ -424,8 +427,8 @@ export function ActiveWorkoutView({
               <div
                 key={s.id}
                 className={cn(
-                  'px-3.5 py-[7px] transition-colors',
-                  s.completed && 'bg-success/[0.07]',
+                  'rounded-[16px] px-2 py-1.5 transition-colors duration-m3-medium-2',
+                  s.completed ? 'bg-success-container/40' : 'bg-surface-container-high/60',
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -470,26 +473,42 @@ export function ActiveWorkoutView({
                     aria-label={
                       s.completed ? t('Décocher la série', 'Uncheck set') : t('Valider la série', 'Complete set')
                     }
-                    className={cn(
-                      'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-label-small font-semibold transition-all active:scale-90',
-                      s.completed
-                        ? 'border-success bg-success text-on-primary'
-                        : type === 'warmup'
-                          ? 'border-outline bg-on-surface/[0.06] text-on-surface-variant'
-                          : type === 'dropset'
-                            ? 'border-warning/40 bg-warning/15 text-warning'
-                            : 'border-outline bg-on-surface/[0.03] text-on-surface',
-                    )}
+                    className="shrink-0 transition-transform active:scale-90"
                   >
-                    {s.completed ? (
-                      <Check className="h-3.5 w-3.5" strokeWidth={2.8} />
-                    ) : type === 'warmup' ? (
-                      'W'
-                    ) : type === 'dropset' ? (
-                      <Flame className="h-3 w-3" />
-                    ) : (
-                      workingNum
-                    )}
+                    {/* Expressive: the set badge morphs from a circle to a rotating clover when done */}
+                    <MaterialShape
+                      shape={s.completed ? 'clover4' : type === 'dropset' ? 'sunny' : 'circle'}
+                      rotate={s.completed ? 45 : 0}
+                      fill={
+                        s.completed
+                          ? 'fill-success'
+                          : type === 'warmup'
+                            ? 'fill-surface-container-highest'
+                            : type === 'dropset'
+                              ? 'fill-warning-container'
+                              : 'fill-secondary-container'
+                      }
+                      className={cn(
+                        'h-9 w-9 text-label-large-emphasized',
+                        s.completed
+                          ? 'text-on-success'
+                          : type === 'dropset'
+                            ? 'text-on-warning-container'
+                            : type === 'warmup'
+                              ? 'text-on-surface-variant'
+                              : 'text-on-secondary-container',
+                      )}
+                    >
+                      {s.completed ? (
+                        <Check className="h-4 w-4" strokeWidth={3} />
+                      ) : type === 'warmup' ? (
+                        'W'
+                      ) : type === 'dropset' ? (
+                        <Flame className="h-3.5 w-3.5" />
+                      ) : (
+                        workingNum
+                      )}
+                    </MaterialShape>
                   </button>
 
                   {/* Zone centrale aérée Charge (kg) + Reps */}
@@ -626,88 +645,89 @@ export function ActiveWorkoutView({
 
   return (
     <div className="space-y-4 pb-16">
-      {/* Top Bar monochrome façon StrengthLog */}
-      <header className="sticky top-0 z-20 -mx-4 flex items-center justify-between gap-2 border-b border-outline-variant/50 bg-surface-container-lowest/95 px-4 py-2.5 backdrop-blur-md">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setCancelConfirm(true)}
-            aria-label={t('Annuler la séance', 'Cancel workout')}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-outline-variant/50 bg-surface-container text-on-surface-variant active:scale-90"
-          >
-            <X className="h-4 w-4" strokeWidth={2.4} />
-          </button>
-
-          <button
-            type="button"
+      {/* M3 Expressive "now playing" header: round/square icon buttons, giant timer,
+          big pill pause button and a cookie-shaped finish button. */}
+      <header className="-mx-4 space-y-5 rounded-b-[40px] bg-surface-container-low px-4 pt-safe pb-5">
+        <div className="flex items-center justify-between gap-2 pt-2">
+          <IconButton
+            icon={ChevronDown}
+            size="lg"
+            label={t('Réduire la séance', 'Minimize workout')}
             onClick={() => setActiveSessionOpen(false)}
-            aria-label={t('Réduire la séance', 'Minimize workout')}
-            className="min-w-0 text-left"
-          >
-            <div className="flex items-center gap-1.5">
-              <span
-                className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
-                style={{ backgroundColor: colorMeta.hex }}
-              />
-              <p className="truncate text-body-medium font-medium text-on-surface-variant">
-                {activeSession.title}
-              </p>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-outline" />
-            </div>
-            <div className="flex items-center gap-2">
-              {isEditing ? (
-                <p className="text-body-large font-bold text-warning">
-                  {t('Modification', 'Editing')}
-                </p>
-              ) : (
-                <p className="text-body-large font-bold text-on-surface tabular-nums">
-                  {formatHHMMSS(activeSession.elapsedSeconds)}
-                </p>
-              )}
-              {!isEditing && estFinishLabel && (
-                <span className="text-label-small font-medium text-outline tabular-nums">
-                  · {t('Fin', 'End')} ~{estFinishLabel}
-                </span>
-              )}
-            </div>
-          </button>
+          />
+          <div className="flex items-center gap-2">
+            <IconButton
+              icon={Settings}
+              size="lg"
+              square
+              label={t('Réglages séance', 'Workout settings')}
+              onClick={() => setWorkoutConfigOpen(true)}
+            />
+            <IconButton
+              icon={X}
+              size="lg"
+              square
+              variant="error"
+              label={t('Annuler la séance', 'Cancel workout')}
+              onClick={() => setCancelConfirm(true)}
+            />
+          </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            hidden={isEditing}
-            onClick={() =>
-              updateActiveSessionMeta({ paused: !activeSession.paused })
-            }
-            aria-label={activeSession.paused ? t('Reprendre', 'Resume') : 'Pause'}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant/50 bg-surface-container text-on-surface active:scale-90"
-          >
-            {activeSession.paused ? (
-              <Play className="h-4 w-4 fill-on-surface" />
-            ) : (
-              <Pause className="h-4 w-4" />
-            )}
-          </button>
+        <div className="px-1">
+          <div className="flex items-center gap-2">
+            <MaterialShape shape="cookie6" className="h-4 w-4" style={{ color: colorMeta.hex }} fill="fill-current" />
+            <p className="truncate text-title-large-emphasized text-on-surface">{activeSession.title}</p>
+          </div>
+          {isEditing ? (
+            <p className="mt-1 text-display-small-emphasized text-warning">
+              {t('Modification', 'Editing')}
+            </p>
+          ) : (
+            <p className="mt-1 text-[64px] leading-[1] font-[700] tracking-[-0.03em] text-primary tabular-nums">
+              {formatHHMMSS(activeSession.elapsedSeconds)}
+            </p>
+          )}
+          {!isEditing && estFinishLabel && (
+            <p className="mt-1 text-body-medium text-on-surface-variant tabular-nums">
+              {t('Fin estimée', 'Estimated end')} ~{estFinishLabel}
+            </p>
+          )}
+        </div>
 
-          <IconButton
-            icon={Settings}
-            label={t('Réglages séance', 'Workout settings')}
-            onClick={() => setWorkoutConfigOpen(true)}
-          />
-
-          <button
+        <div className="flex items-center gap-3">
+          {!isEditing && (
+            <Button
+              size="md"
+              variant="container"
+              icon={activeSession.paused ? Play : Pause}
+              iconClassName="fill-current"
+              className="h-16 flex-1 text-title-large-emphasized"
+              onClick={() => updateActiveSessionMeta({ paused: !activeSession.paused })}
+            >
+              {activeSession.paused ? t('Reprendre', 'Resume') : 'Pause'}
+            </Button>
+          )}
+          <motion.button
             type="button"
             onClick={handleFinish}
+            whileTap={{ scale: 0.92, rotate: 30 }}
+            transition={springs.fastSpatial}
             aria-label={
               isEditing
                 ? t('Enregistrer les modifications', 'Save changes')
                 : t('Terminer la séance', 'Finish workout')
             }
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-success/20 text-success active:scale-90"
+            className={isEditing ? 'flex-1' : ''}
           >
-            <Check className="h-4 w-4" strokeWidth={2.8} />
-          </button>
+            <MaterialShape
+              shape="cookie9"
+              fill="fill-success"
+              className={isEditing ? 'h-16 w-full' : 'h-16 w-16'}
+            >
+              <Check className="h-7 w-7 text-on-success" strokeWidth={2.8} />
+            </MaterialShape>
+          </motion.button>
         </div>
       </header>
 

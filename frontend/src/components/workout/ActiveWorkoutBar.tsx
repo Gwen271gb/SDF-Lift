@@ -9,6 +9,8 @@ import {
 } from '@/lib/workoutTools'
 import { useAppData } from '@/store/AppDataContext'
 import { cn } from '@/lib/utils'
+import { IconButton } from '@/components/ui/IconButton'
+import { WavyProgress } from '@/components/ui/WavyProgress'
 
 interface ActiveWorkoutBarProps {
   onOpenTimerSettings?: () => void
@@ -66,59 +68,48 @@ export function ActiveWorkoutBar({
         <div
           data-active-workout-bar="open"
           data-bar-size={isLarge ? 'large' : 'compact'}
-          className={cn(
-            'bento-glass relative flex items-center justify-between overflow-hidden rounded-full transition-all',
-            isLarge ? 'h-[62px] px-5' : 'h-11 px-4',
-          )}
+          className="bento-glass relative overflow-hidden rounded-[32px] px-5 pt-3 pb-4"
         >
-          {/* Barre de progression fluide en arrière-plan */}
-          {showProgress && progress > 0 && (
-            <span
-              data-timer-progress="true"
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 bg-on-surface/[0.1] transition-[width] duration-700 ease-linear"
-              style={{ width: `${Math.round(progress * 100)}%` }}
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <span className="block text-label-medium text-on-surface-variant">
+                {restTimer.running ? t('Repos', 'Rest') : t('Repos en pause', 'Rest paused')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setKeypadOpen(true)}
+                aria-label={t('Régler le chronomètre de repos', 'Set rest timer')}
+                className={cn(
+                  'block text-left leading-none font-[700] tracking-[-0.02em] text-on-surface tabular-nums',
+                  isLarge ? 'text-[52px]' : 'text-[40px]',
+                )}
+              >
+                {formattedRest}
+              </button>
+            </div>
+            <IconButton
+              icon={restTimer.running ? Pause : Play}
+              size="xl"
+              square
+              wide
+              variant="container"
+              iconClassName="fill-current"
+              selected={restTimer.running}
+              label={
+                restTimer.running
+                  ? t('Mettre en pause le repos', 'Pause rest timer')
+                  : t('Lancer le repos', 'Start rest timer')
+              }
+              onClick={toggleRestTimer}
+            />
+          </div>
+          {showProgress && (
+            <WavyProgress
+              progress={progress}
+              animated={restTimer.running}
+              className="mt-3"
             />
           )}
-
-          <span
-            aria-hidden="true"
-            className={cn('relative z-10 shrink-0', isLarge ? 'w-10' : 'w-8')}
-          />
-          <button
-            type="button"
-            onClick={() => setKeypadOpen(true)}
-            aria-label={t('Régler le chronomètre de repos', 'Set rest timer')}
-            className={cn(
-              'relative z-10 flex-1 text-center font-bold tracking-tight text-on-surface tabular-nums',
-              isLarge ? 'text-display-small leading-none font-extrabold' : 'text-title-large',
-            )}
-          >
-            {formattedRest}
-          </button>
-          <button
-            type="button"
-            onClick={toggleRestTimer}
-            aria-label={
-              restTimer.running
-                ? t('Mettre en pause le repos', 'Pause rest timer')
-                : t('Lancer le repos', 'Start rest timer')
-            }
-            className={cn(
-              'relative z-10 flex shrink-0 items-center justify-center rounded-full bg-on-surface/[0.08] text-on-surface active:scale-90',
-              isLarge ? 'h-10 w-10' : 'h-8 w-8',
-            )}
-          >
-            {restTimer.running ? (
-              <Pause
-                className={cn('fill-on-surface', isLarge ? 'h-4 w-4' : 'h-3.5 w-3.5')}
-              />
-            ) : (
-              <Play
-                className={cn('fill-on-surface', isLarge ? 'h-4 w-4' : 'h-3.5 w-3.5')}
-              />
-            )}
-          </button>
         </div>
       ) : (
         <div

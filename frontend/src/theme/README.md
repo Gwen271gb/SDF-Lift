@@ -41,3 +41,18 @@ cd androidx && git sparse-checkout set compose/material3/material3/src/commonMai
 cd <frontend>
 npm run tokens:m3 -- <chemin/vers/androidx>
 ```
+
+## Formes Expressive
+
+`src/theme/shapes/` est un portage TypeScript de `androidx.graphics.shapes`
+(RoundedPolygon, CornerRounding) et de `MaterialShapes` : les 35 formes
+officielles (cookie4/6/7/9/12, clover4/8, sunny, flower, puffy, burst, heart…).
+
+- `<MaterialShape shape="cookie9" fill="fill-primary">…</MaterialShape>` : forme
+  derrière un contenu, qui peut tourner (`rotate`, `spin`) avec un ressort Expressive.
+- `shapeMask('clover4')` : style CSS pour découper n'importe quel élément (image,
+  avatar, pastille) dans une forme.
+- `<WavyProgress progress={0.4} />` : indicateur de progression ondulé
+  (valeurs de `LinearProgressIndicator`).
+- `<SectionHeader>` : titre de section en headline emphasized + actions.
+- Listes groupées : classe `m3-list` (éléments séparés de 2 px, grands coins aux extrémités).

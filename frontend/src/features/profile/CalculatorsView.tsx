@@ -273,7 +273,7 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
               <SectionTitle>
                 {isEn ? group.titleEn : group.title}
               </SectionTitle>
-              <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
+              <BentoBox span={2} className="m3-list p-0">
                 {group.items.map((item) => {
                   const Icon = item.icon
                   const helpOpen = openHelpId === item.id
@@ -378,7 +378,7 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
             </div>
           </BentoBox>
 
-          <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
+          <BentoBox span={2} className="m3-list p-0">
             {PCT_TABLE.map((pct) => (
               <div
                 key={pct}
@@ -529,7 +529,7 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
             </label>
           </BentoBox>
 
-          <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
+          <BentoBox span={2} className="m3-list p-0">
             {warmupSteps.map((step) => (
               <div
                 key={step.stepNumber}

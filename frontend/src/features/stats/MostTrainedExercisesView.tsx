@@ -156,7 +156,7 @@ export function MostTrainedExercisesView({
 
       {/* Top 1, 2, 3 par défaut + bouton pour déplier tout le tableau */}
       {items.length > 0 && (
-        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
+        <BentoBox span={2} className="m3-list p-0">
           {(showAllExercises || query.trim().length > 0
             ? items
             : items.slice(0, 3)

@@ -78,7 +78,7 @@ export function ExercisePickerView({
       />
 
       {/* Liste Bento épurée avec ? info à droite */}
-      <div className="bento-surface divide-y divide-outline-variant/50 overflow-hidden rounded-[var(--radius-bento)]">
+      <div className="m3-list">
         {filteredExercises.length === 0 ? (
           <p className="p-6 text-center text-body-medium text-outline">
             {t('Aucun exercice trouvé.', 'No exercise found.')}

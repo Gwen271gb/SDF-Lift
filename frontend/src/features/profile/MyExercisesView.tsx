@@ -542,7 +542,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
           </div>
         </BentoBox>
       ) : (
-        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
+        <BentoBox span={2} className="m3-list p-0">
           {list.map((ex) => {
             const loggedCount = usageMap.get(ex.id) ?? 0
             return (

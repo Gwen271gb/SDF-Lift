@@ -8,13 +8,13 @@ import { IconButton } from '@/components/ui/IconButton'
 import { SectionTitle } from '@/components/ui/SectionTitle'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch'
+import { shapeMask } from '@/components/ui/MaterialShape'
 import { useI18n } from '@/lib/i18n'
 import { useAppData } from '@/store/AppDataContext'
 import {
   buildColorScheme,
   isHexColor,
   normalizePaletteStyle,
-  radius,
   SEED_PRESETS,
   springs,
   type PaletteStyle,
@@ -70,22 +70,27 @@ export function ThemeSettingsPanel() {
                   aria-pressed={active}
                   className="flex flex-col items-center gap-1.5"
                 >
-                  {/* Expressive: the selected swatch morphs from circle to rounded square */}
+                  {/* Expressive: the selected swatch becomes a rotating cookie shape */}
                   <motion.span
                     initial={false}
-                    animate={{ borderRadius: active ? radius('corner-large') : 28 }}
+                    animate={{ rotate: active ? 20 : 0, scale: active ? 1.08 : 1 }}
                     transition={springs.defaultSpatial}
+                    style={shapeMask(active ? 'cookie9' : 'circle')}
                     className="relative grid h-14 w-14 grid-cols-2 grid-rows-2 overflow-hidden"
                   >
                     <span className="col-span-2" style={{ backgroundColor: swatch.primary }} />
                     <span style={{ backgroundColor: swatch.secondary }} />
                     <span style={{ backgroundColor: swatch.tertiary }} />
                     {active && (
-                      <span className="absolute inset-0 flex items-center justify-center">
+                      <motion.span
+                        initial={false}
+                        animate={{ rotate: -20 }}
+                        className="absolute inset-0 flex items-center justify-center"
+                      >
                         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-inverse-surface">
                           <Check className="h-3.5 w-3.5 text-inverse-on-surface" strokeWidth={3} />
                         </span>
-                      </span>
+                      </motion.span>
                     )}
                   </motion.span>
                   <span className="max-w-full truncate text-label-small text-on-surface-variant">

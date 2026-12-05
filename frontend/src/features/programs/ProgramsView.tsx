@@ -203,7 +203,7 @@ export function ProgramsView({
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between pt-1">
-        <h1 className="text-headline-medium font-bold tracking-tight text-on-surface">
+        <h1 className="text-display-small-emphasized text-on-surface">
           Workouts
         </h1>
 
@@ -337,7 +337,7 @@ export function ProgramsView({
             }
           />
         ) : (
-          <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
+          <BentoBox span={2} className="m3-list p-0">
             {templates.map((tpl) => renderTemplateRow(tpl))}
           </BentoBox>
         )}

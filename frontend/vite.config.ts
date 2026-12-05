@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => {
         globPatterns: [
           '**/*.{js,css,html,svg,png,ico,webmanifest}',
           // Material 3 theme font (Latin subset covers FR/EN) so it works offline.
-          '**/roboto-flex-latin-wght-*.woff2',
+          '**/google-sans-flex-latin-wght-*.woff2',
         ],
         // Future FastAPI routes must never be served from the SPA fallback.
         navigateFallbackDenylist: [/^\/api\//],

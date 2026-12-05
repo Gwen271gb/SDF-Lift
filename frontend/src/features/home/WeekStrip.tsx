@@ -15,6 +15,7 @@ import { getWorkoutColorHex } from '@/data/workoutColors'
 import { ShareWorkoutCardDrawer } from '@/features/logbook/ShareWorkoutCardDrawer'
 import { toLocalIso } from '@/lib/clock'
 import { useI18n } from '@/lib/i18n'
+import { MaterialShape } from '@/components/ui/MaterialShape'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout } from '@/types/workout'
@@ -117,25 +118,30 @@ export function WeekStrip({
               key={day.key}
               type="button"
               onClick={() => setSelectedKey(day.key)}
-              className="flex flex-col items-center gap-1 rounded-2xl py-0.5 transition-colors"
+              className="flex flex-col items-center gap-1.5 rounded-2xl py-0.5"
             >
-              <span className="text-[10px] font-medium tracking-wider text-outline">
+              <span className="text-label-medium text-on-surface-variant">
                 {day.shortLabel}
               </span>
-              <span
-                className={cn(
-                  'flex h-7 w-7 items-center justify-center rounded-full text-body-medium font-semibold tabular-nums transition-colors',
+              <MaterialShape
+                shape={isSelected ? 'cookie9' : 'circle'}
+                rotate={isSelected ? 40 : 0}
+                fill={
                   isSelected
-                    ? 'bg-primary text-on-primary'
+                    ? 'fill-primary'
                     : day.isToday
-                      ? 'bg-on-surface/12 text-on-surface'
-                      : 'text-on-surface-variant',
+                      ? 'fill-surface-container-highest'
+                      : 'fill-transparent'
+                }
+                className={cn(
+                  'h-10 w-10 text-title-medium-emphasized tabular-nums',
+                  isSelected ? 'text-on-primary' : 'text-on-surface',
                 )}
               >
                 {day.dayNumber}
-              </span>
+              </MaterialShape>
               <span
-                className="h-1.5 w-1.5 rounded-full"
+                className="h-1.5 w-4 rounded-full"
                 style={{ backgroundColor: dotColor }}
               />
             </button>

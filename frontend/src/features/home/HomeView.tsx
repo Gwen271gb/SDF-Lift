@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
 import {
+  BookOpen,
   Check,
-  Dumbbell,
   Eye,
   EyeOff,
-  Plus,
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react'
@@ -12,6 +11,9 @@ import { SortableList } from '@/components/ui/SortableList'
 import { MonthlyDotCalendarCard } from '@/features/home/MonthlyDotCalendarCard'
 import { OverviewCard } from '@/features/home/OverviewCard'
 import { WeekStrip } from '@/features/home/WeekStrip'
+import { HomeHero } from '@/features/home/HomeHero'
+import { MaterialShape } from '@/components/ui/MaterialShape'
+import { SectionHeader } from '@/components/ui/SectionHeader'
 import { MuscleHeatmapCard } from '@/features/stats/MuscleHeatmapCard'
 import { DEFAULT_HOME_WIDGETS, useAppData } from '@/store/AppDataContext'
 import { useI18n } from '@/lib/i18n'
@@ -28,38 +30,6 @@ interface HomeViewProps {
   onStartWorkout?: () => void
 }
 
-function LogbookIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 20 20"
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect
-        x="4"
-        y="2.5"
-        width="12"
-        height="1.8"
-        rx="0.9"
-        fill="currentColor"
-        opacity="0.55"
-      />
-      <rect x="2.5" y="6.2" width="15" height="7.6" rx="2" fill="currentColor" />
-      <rect
-        x="4"
-        y="15.7"
-        width="12"
-        height="1.8"
-        rx="0.9"
-        fill="currentColor"
-        opacity="0.55"
-      />
-    </svg>
-  )
-}
-
 export function HomeView({
   onOpenLogbook,
   onSelectLoggedWorkout,
@@ -71,6 +41,18 @@ export function HomeView({
   const displayName = settings.displayName?.trim() ?? ''
   const isEmptyAccount = logs.length === 0
   const [customizeOpen, setCustomizeOpen] = useState(false)
+  const { referenceNow } = useAppData()
+  const rawDate = referenceNow.toLocaleDateString(isEn ? 'en-US' : 'fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+  const todayLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1)
+  const greeting = displayName
+    ? t('Salut', 'Hi')
+    : isEmptyAccount
+      ? t('Bienvenue', 'Welcome')
+      : t('Bon retour', 'Welcome back')
 
   const getWidgetLabel = (w: HomeWidgetConfig) => {
     if (!isEn) return w.label
@@ -141,82 +123,70 @@ export function HomeView({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Panneau supérieur edge-to-edge fusionné avec le haut d'écran (StrengthLog × Bento doux) */}
-      <section
-        data-home-hero="true"
-        className="home-top-surface -mx-4 space-y-3.5 rounded-b-[28px] px-4 pt-safe-hero pb-3"
-      >
-        <header className="flex items-center justify-between pt-1">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-on-surface/[0.06] text-body-small font-bold text-on-surface">
-              {displayName ? displayName.charAt(0).toUpperCase() : 'SL'}
-            </div>
-            <h1 className="truncate text-title-large font-bold tracking-tight text-on-surface">
-              {displayName
-                ? t(`Salut ${displayName}`, `Hi ${displayName}`)
-                : logs.length === 0
-                  ? t('Bienvenue', 'Welcome')
-                  : t('Bon retour', 'Welcome back')}
+    <div className="space-y-5">
+      {/* M3 Expressive header: date overline + display greeting + shaped avatar */}
+      <header data-home-hero="true" className="pt-safe-hero">
+        <div className="flex items-start justify-between gap-3 pt-2">
+          <div className="min-w-0">
+            <p className="text-label-large-emphasized text-primary">{todayLabel}</p>
+            <h1 className="mt-1 text-display-medium-emphasized leading-[1.02] text-on-surface">
+              {greeting}
+              {displayName && (
+                <>
+                  {' '}
+                  <br />
+                  <span className="text-primary">{displayName}</span>
+                </>
+              )}
             </h1>
           </div>
-
-          <div className="flex items-center gap-2">
-            <IconButton
-              icon={SlidersHorizontal}
-              label={t("Personnaliser l'accueil", 'Customize home')}
-              onClick={() => setCustomizeOpen(true)}
-            />
-            <button
-              type="button"
-              onClick={onOpenLogbook}
-              aria-label={t("Ouvrir le journal d'entraînement", 'Open training log')}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant/50 bg-on-surface/[0.04] text-on-surface transition-transform active:scale-95"
-            >
-              <LogbookIcon />
-            </button>
-          </div>
-        </header>
-
-        {weekStripVisible && (
-          <WeekStrip
-            variant="embedded"
-            onSelectLoggedWorkout={onSelectLoggedWorkout}
-            onTrainAgain={onTrainAgain}
+          <MaterialShape
+            shape="cookie9"
+            fill="fill-tertiary-container"
+            className="mt-1 h-14 w-14 text-title-large-emphasized text-on-tertiary-container"
+          >
+            {displayName ? displayName.charAt(0).toUpperCase() : 'SL'}
+          </MaterialShape>
+        </div>
+        <div className="mt-4 flex items-center gap-2">
+          <Button
+            variant="tonal"
+            size="sm"
+            icon={BookOpen}
+            onClick={onOpenLogbook}
+            aria-label={t("Ouvrir le journal d'entraînement", 'Open training log')}
+          >
+            {t('Journal', 'Log')}
+          </Button>
+          <IconButton
+            icon={SlidersHorizontal}
+            variant="tonal"
+            square
+            label={t("Personnaliser l'accueil", 'Customize home')}
+            onClick={() => setCustomizeOpen(true)}
           />
-        )}
+        </div>
+      </header>
 
-        <div
-          aria-hidden="true"
-          className="mx-auto h-1 w-9 rounded-full bg-on-surface/15"
-        />
-      </section>
+      <HomeHero
+        onStartWorkout={onStartWorkout}
+        onTrainAgain={onTrainAgain}
+        onSelectLoggedWorkout={onSelectLoggedWorkout}
+      />
 
-      {isEmptyAccount && (
-        <section className="rounded-[24px] border border-outline-variant/50 bg-surface-container p-5">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-on-surface/[0.06]">
-            <Dumbbell className="h-5 w-5 text-on-surface" />
+      {weekStripVisible && (
+        <section className="space-y-3 pt-2">
+          <SectionHeader
+            title={t('Ta semaine', 'Your week')}
+            subtitle={t('Touche un jour pour voir la séance', 'Tap a day to see the workout')}
+          />
+          <div className="rounded-[32px] bg-surface-container p-4">
+            <WeekStrip
+              variant="embedded"
+              onSelectLoggedWorkout={onSelectLoggedWorkout}
+              onTrainAgain={onTrainAgain}
+            />
           </div>
-          <h2 className="text-title-medium font-bold text-on-surface">
-            {t('Prêt pour ta première séance ?', 'Ready for your first workout?')}
-          </h2>
-          <p className="mt-1 text-body-medium leading-relaxed text-on-surface-variant">
-            {t(
-              'Lance une séance libre, suis un programme ou crée ton propre modèle. Tes stats, records et calendrier se rempliront au fil des séances.',
-              'Start a free workout, follow a program or build your own template. Your stats, PRs and calendar will fill up as you train.',
-            )}
-          </p>
-          {onStartWorkout && (
-            <Button
-              size="sm"
-              fullWidth
-              className="mt-4"
-              onClick={onStartWorkout}
-            >
-              <Plus className="h-4 w-4" strokeWidth={2.6} />
-              {t('Lancer une séance', 'Start a workout')}
-            </Button>
-          )}
         </section>
       )}
 

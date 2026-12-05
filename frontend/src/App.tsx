@@ -165,8 +165,8 @@ function AppShell() {
       <main
         className={cn(
           'mx-auto min-h-full max-w-md px-4',
-          !isHomeHero && 'pt-safe',
-          activeSession ? 'pb-44' : 'pb-28',
+          !isHomeHero && !(activeSession && activeSessionOpen) && 'pt-safe',
+          activeSession ? 'pb-48' : 'pb-32',
         )}
       >
         <Suspense fallback={<ViewFallback />}>

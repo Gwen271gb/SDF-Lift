@@ -240,7 +240,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
               <SectionTitle variant="overline">
                 {t('Mes amis', 'My friends')}
               </SectionTitle>
-              <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
+              <BentoBox span={2} className="m3-list p-0">
                 {friends.map((f) => (
                   <div key={f.username} className="flex items-center gap-3 px-4 py-3" data-testid="friend-row">
                     <Avatar name={nameOf(f)} />

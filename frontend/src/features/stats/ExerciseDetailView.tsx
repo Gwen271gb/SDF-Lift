@@ -188,7 +188,7 @@ export function ExerciseDetailView({
               {t('Aucun record enregistré pour cette sélection.', 'No records for this selection.')}
             </BentoBox>
           ) : (
-            <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
+            <BentoBox span={2} className="m3-list p-0">
               {recordRows.map((row) => (
                 <div
                   key={`${recordMode}-${row.primaryValue}`}

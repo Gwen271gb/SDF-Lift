@@ -225,7 +225,7 @@ export function SettingsView({
         </BentoBox>
 
         {/* Paramètres principaux du chronomètre */}
-        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0 text-body-small">
+        <BentoBox span={2} className="m3-list p-0 text-body-small">
           <button
             type="button"
             onClick={() =>
@@ -362,7 +362,7 @@ export function SettingsView({
         </BentoBox>
 
         {/* Temps de repos par exercice (Resting time for different exercises) */}
-        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0 text-body-small">
+        <BentoBox span={2} className="m3-list p-0 text-body-small">
           <div className="px-4 py-3.5">
             <p className="text-body-medium font-medium text-on-surface">
               {t('Temps de repos par exercice', 'Rest time per exercise')}
@@ -659,7 +659,7 @@ export function SettingsView({
         </div>
 
         {/* Liste des paliers éditables */}
-        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0 text-body-small">
+        <BentoBox span={2} className="m3-list p-0 text-body-small">
           {steps.map((s, idx) => (
             <div
               key={idx}
@@ -1031,7 +1031,7 @@ export function SettingsView({
         <SectionTitle>
           {t('Général', 'General')}
         </SectionTitle>
-        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
+        <BentoBox span={2} className="m3-list p-0">
           <SettingRow
             icon={Globe}
             label={t('Langue', 'Language')}
@@ -1136,7 +1136,7 @@ export function SettingsView({
         <SectionTitle>
           {t('Entraînement', 'Workout Settings')}
         </SectionTitle>
-        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
+        <BentoBox span={2} className="m3-list p-0">
           <ListRow
             icon={UserCheck}
             label={t('Carte musculaire', 'Muscle map')}
@@ -1269,7 +1269,7 @@ export function SettingsView({
         <SectionTitle>
           {t('Outils & Données', 'Tools & Data')}
         </SectionTitle>
-        <BentoBox span={2} className="divide-y divide-outline-variant/50 p-0">
+        <BentoBox span={2} className="m3-list p-0">
           {onOpenCalculators && (
             <ListRow
               icon={Calculator}

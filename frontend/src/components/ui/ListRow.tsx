@@ -37,7 +37,11 @@ export function ListRow({
       {...props}
     >
       <div className="flex min-w-0 items-center gap-4">
-        {Icon && <Icon className="h-5 w-5 shrink-0 text-on-surface-variant" />}
+        {Icon && (
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+            <Icon className="h-5 w-5" />
+          </span>
+        )}
         <div className="min-w-0">
           <p className="text-body-large text-on-surface">{label}</p>
           {description && <p className="text-body-medium text-on-surface-variant">{description}</p>}

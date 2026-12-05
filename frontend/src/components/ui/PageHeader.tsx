@@ -43,7 +43,7 @@ export function PageHeader({
           <h1
             className={cn(
               'text-on-surface',
-              size === 'md' ? 'text-headline-small-emphasized' : 'truncate text-title-large-emphasized',
+              size === 'md' ? 'text-headline-medium-emphasized' : 'truncate text-title-large-emphasized',
             )}
           >
             {title}

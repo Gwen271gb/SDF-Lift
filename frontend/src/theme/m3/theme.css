@@ -8,7 +8,7 @@
  *   bg-surface-container  text-on-surface  bg-primary text-on-primary
  *   rounded-m3-large      text-title-medium  duration-m3-short-4 ease-m3-emphasized
  */
-@import '@fontsource-variable/roboto-flex';
+@import '@fontsource-variable/google-sans-flex';
 @import './tokens.generated.css';
 
 @theme inline {
@@ -64,7 +64,7 @@
 }
 
 @theme {
-  --font-sans: 'Roboto Flex Variable', 'Roboto', system-ui, sans-serif;
+  --font-sans: 'Google Sans Flex Variable', 'Google Sans', 'Roboto', system-ui, sans-serif;
 }
 
 /* Fallback before the runtime scheme is applied (default seed, dark). */
