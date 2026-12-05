@@ -1,3 +1,7 @@
+import {
+  isRestNotificationSupported,
+  requestRestNotificationPermission,
+} from '../../../../src/lib/restTimerNotification'
 import { useRef, useState } from 'react'
 import {
   BarChart3,
@@ -434,6 +438,30 @@ export function SettingsView({
               updateSettings({ restVibrationEnabled: checked })
             }
           />
+
+          {isRestNotificationSupported() && (
+            <SwitchRow
+              label={t('Minuteur dans les notifications', 'Timer in notifications')}
+              description={t(
+                'Temps de repos restant visible hors de l’app, avec −15 s, +15 s et Passer',
+                'Remaining rest time shown outside the app, with −15 s, +15 s and Skip',
+              )}
+              checked={settings.restTimerNotificationEnabled ?? true}
+              ariaLabel={t('Minuteur dans les notifications', 'Timer in notifications')}
+              onChange={async (checked) => {
+                if (checked && !(await requestRestNotificationPermission())) {
+                  toast.error(
+                    t(
+                      'Autorise les notifications de SDF Lift dans les réglages Android',
+                      'Allow SDF Lift notifications in the Android settings',
+                    ),
+                  )
+                  return
+                }
+                updateSettings({ restTimerNotificationEnabled: checked })
+              }}
+            />
+          )}
 
           <div className="px-4 py-3 text-[11px] leading-relaxed text-zinc-500">
             {t('En mode silencieux sur téléphone, les alertes sonores du navigateur peuvent être coupées.', 'In silent mode on phones, browser sound alerts may be muted.')}

@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Local plugins must be registered before super.onCreate.
         registerPlugin(SdfHapticsPlugin.class);
+        registerPlugin(RestTimerNotificationPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

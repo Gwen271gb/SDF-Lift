@@ -1,3 +1,4 @@
+import { useRestTimerNotification } from '../../../src/lib/restTimerNotification'
 import {
   createContext,
   useCallback,
@@ -688,6 +689,23 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       lastUpdatedAtMs: Date.now(),
     })
   }, [])
+
+  // Rest timer in the Android notification shade (setting, on by default).
+  useRestTimerNotification({
+    enabled: state.settings.restTimerNotificationEnabled ?? true,
+    variant: 'classic',
+    timer: restTimer,
+    active: Boolean(state.activeSession) && (state.settings.restTimerEnabled ?? true),
+    countUp: Boolean(state.settings.restTimerCountUp),
+    lang: state.settings.language === 'en' ? 'en' : 'fr',
+    workoutTitle: state.activeSession?.title,
+    onAction: (action) => {
+      if (action === 'minus') adjustRestTimer(-15)
+      else if (action === 'plus') adjustRestTimer(15)
+      else if (action === 'toggle') toggleRestTimer()
+      else resetRestTimer(restTimer.durationSeconds)
+    },
+  })
 
   // ==== Compte & synchro (offline-first : jamais bloquant) ====
   const [auth, setAuth] = useState<AuthState | null>(loadAuth)

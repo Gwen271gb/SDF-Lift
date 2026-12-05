@@ -1,3 +1,5 @@
+import { useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { haptic } from '@/lib/haptics'
 import { useI18n } from '@/lib/i18n'
 import { Plus } from 'lucide-react'
 import { motion } from 'motion/react'
@@ -21,6 +23,7 @@ export function FloatingNavBar({
   onOpenTimerSettings,
 }: FloatingNavBarProps) {
   const { t, isEn } = useI18n()
+  const slide = useSlideToSwitch(activeTab, onTabChange)
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md bg-gradient-to-t from-surface via-surface/95 to-transparent px-4 pt-7 pb-safe">
       <div className="pointer-events-auto flex flex-col gap-2 pb-1">
@@ -31,7 +34,8 @@ export function FloatingNavBar({
               (spring) to the active destination; labels stay for screen readers. */}
           <nav
             aria-label={t('Navigation principale', 'Main navigation')}
-            className="flex h-[72px] flex-1 items-center rounded-full bg-surface-container-high px-1.5 shadow-[0_4px_12px_rgb(0_0_0/0.35)]"
+            {...slide}
+            className="flex h-[72px] flex-1 touch-none items-center rounded-full bg-surface-container-high px-1.5 shadow-[0_4px_12px_rgb(0_0_0/0.35)]"
           >
             {NAV_TABS.map(({ id, label: labelFr, labelEn, icon: Icon }) => {
               const label = isEn ? labelEn : labelFr
@@ -40,6 +44,7 @@ export function FloatingNavBar({
                 <motion.button
                   key={id}
                   type="button"
+                  data-tab={id}
                   onClick={() => onTabChange(id)}
                   aria-label={label}
                   title={label}
@@ -86,4 +91,67 @@ export function FloatingNavBar({
       </div>
     </div>
   )
+}
+
+/** Horizontal movement (px) after which a press becomes a slide. */
+const SLIDE_SLOP_PX = 10
+
+/**
+ * Hold a finger on the navigation bar and slide it: the destination under the
+ * finger opens as it goes (with a tick), like scrubbing. A plain tap still
+ * works as a click; the click after a slide is swallowed.
+ */
+function useSlideToSwitch(activeTab: AppTabId, onTabChange: (tab: AppTabId) => void) {
+  const state = useRef({ pointerId: -1, startX: 0, sliding: false, current: activeTab, swallowClick: false })
+
+  const tabAt = (nav: HTMLElement, x: number): AppTabId | null => {
+    const buttons = nav.querySelectorAll<HTMLElement>('[data-tab]')
+    for (const b of buttons) {
+      const r = b.getBoundingClientRect()
+      if (x >= r.left && x < r.right) return b.dataset.tab as AppTabId
+    }
+    // Past the ends: the first or last destination.
+    if (buttons.length === 0) return null
+    const first = buttons[0].getBoundingClientRect()
+    return (x < first.left ? buttons[0] : buttons[buttons.length - 1]).dataset.tab as AppTabId
+  }
+
+  return {
+    onPointerDown(e: ReactPointerEvent<HTMLElement>) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      state.current = { pointerId: e.pointerId, startX: e.clientX, sliding: false, current: activeTab, swallowClick: false }
+    },
+    onPointerMove(e: ReactPointerEvent<HTMLElement>) {
+      const st = state.current
+      if (e.pointerId !== st.pointerId) return
+      if (!st.sliding) {
+        if (Math.abs(e.clientX - st.startX) < SLIDE_SLOP_PX) return
+        st.sliding = true
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }
+      const tab = tabAt(e.currentTarget, e.clientX)
+      if (tab && tab !== st.current) {
+        st.current = tab
+        haptic('select')
+        onTabChange(tab)
+      }
+    },
+    onPointerUp(e: ReactPointerEvent<HTMLElement>) {
+      const st = state.current
+      if (e.pointerId !== st.pointerId) return
+      st.swallowClick = st.sliding
+      st.pointerId = -1
+      st.sliding = false
+    },
+    onPointerCancel() {
+      state.current.pointerId = -1
+      state.current.sliding = false
+    },
+    onClickCapture(e: ReactMouseEvent) {
+      if (!state.current.swallowClick) return
+      state.current.swallowClick = false
+      e.stopPropagation()
+      e.preventDefault()
+    },
+  }
 }

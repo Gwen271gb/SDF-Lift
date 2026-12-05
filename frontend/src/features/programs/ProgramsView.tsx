@@ -4,6 +4,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Dumbbell,
   FolderPlus,
   Heart,
   MoreVertical,
@@ -26,7 +27,8 @@ import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
-import { MenuItem } from '@/components/ui/MenuItem'
+import { ActionItem, ActionSheet } from '@/components/ui/ActionSheet'
+import { EmptyState } from '@/components/ui/EmptyState'
 
 interface ProgramsViewProps {
   onStartTemplate: (tpl: WorkoutTemplate) => void
@@ -236,18 +238,18 @@ export function ProgramsView({
         {programsOpen && (
           <>
             {programFolders.length === 0 ? (
-              <BentoBox span={2} className="flex items-center justify-between p-3.5">
-                <span className="text-body-small text-outline">
-                  {t('Aucun programme structuré créé.', 'No structured program created.')}
-                </span>
-                <button
-                  type="button"
-                  onClick={openCreateFolderModal}
-                  className="text-body-small font-semibold text-on-surface"
-                >
-                  + {t('Créer', 'Create')}
-                </button>
-              </BentoBox>
+              <EmptyState
+                compact
+                icon={FolderPlus}
+                shape="clamShell"
+                title={t('Aucun programme', 'No program yet')}
+                description={t('Regroupe tes séances sur plusieurs semaines', 'Group your workouts over several weeks')}
+                actions={
+                  <Button size="sm" variant="tonal" icon={Plus} onClick={openCreateFolderModal}>
+                    {t('Créer', 'Create')}
+                  </Button>
+                }
+              />
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 {programFolders.map((prog) => (
@@ -339,109 +341,80 @@ export function ProgramsView({
       </section>
 
       {/* Menu choix Créer (Workout vs Programme) */}
-      {createMenuOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-surface-container-lowest/75 p-4 backdrop-blur-xs"
-          onClick={() => setCreateMenuOpen(false)}
-        >
-          <div
-            className="m3-menu w-full max-w-md"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setCreateMenuOpen(false)
-                onCreateTemplate()
-              }}
-              className="flex w-full items-center gap-3 px-4 py-4 text-left text-body-medium font-semibold text-on-surface hover:bg-on-surface/[0.04]"
-            >
-              <Plus className="h-4 w-4 text-on-surface" />
-              <div>
-                <p>{t('Nouveau Workout (séance préfaite)', 'New Workout (template)')}</p>
-                <p className="text-body-small font-normal text-outline">
-                  {t("Avec couleur d'étiquetage et surcharge progressive", 'With color tag and progressive overload')}
-                </p>
-              </div>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCreateMenuOpen(false)
-                openCreateFolderModal()
-              }}
-              className="flex w-full items-center gap-3 px-4 py-4 text-left text-body-medium font-semibold text-on-surface hover:bg-on-surface/[0.04]"
-            >
-              <FolderPlus className="h-4 w-4 text-on-surface" />
-              <div>
-                <p>{t('Nouveau Programme structuré', 'New structured Program')}</p>
-                <p className="text-body-small font-normal text-outline">
-                  {t('Dossier regroupant plusieurs séances sur N semaines', 'Folder grouping several workouts over N weeks')}
-                </p>
-              </div>
-            </button>
-          </div>
-        </div>
-      )}
+      <ActionSheet
+        open={createMenuOpen}
+        onOpenChange={setCreateMenuOpen}
+        title={t('Créer', 'Create')}
+      >
+        <ActionItem
+          icon={Dumbbell}
+          shape="cookie4"
+          tone="primary"
+          label={t('Nouveau workout', 'New workout')}
+          description={t('Séance préfaite, avec couleur et surcharge progressive', 'Template with color tag and progressive overload')}
+          onClick={() => {
+            setCreateMenuOpen(false)
+            onCreateTemplate()
+          }}
+        />
+        <ActionItem
+          icon={FolderPlus}
+          shape="clamShell"
+          tone="tertiary"
+          label={t('Nouveau programme', 'New program')}
+          description={t('Dossier regroupant plusieurs séances sur N semaines', 'Folder grouping several workouts over N weeks')}
+          onClick={() => {
+            setCreateMenuOpen(false)
+            openCreateFolderModal()
+          }}
+        />
+      </ActionSheet>
 
-      {/* Menu contextuel ⋮ d'un Workout */}
-      {menuTemplate && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/75 px-4 backdrop-blur-md"
-          onClick={() => setMenuTemplate(null)}
-        >
-          <div
-            className="m3-menu w-full max-w-sm"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 py-3 text-body-medium font-bold text-on-surface">
-              {menuTemplate.name}
-            </div>
-            <MenuItem
-              icon={Play}
-              iconClassName="text-success"
-              onClick={() => {
-                const t = menuTemplate
-                setMenuTemplate(null)
-                onStartTemplate(t)
-              }}
-            >
-              {t('Démarrer la séance', 'Start workout')}
-            </MenuItem>
-            <MenuItem
-              icon={Pencil}
-              onClick={() => {
-                const t = menuTemplate
-                setMenuTemplate(null)
-                onEditTemplate(t)
-              }}
-            >
-              {t('Modifier le workout', 'Edit workout')}
-            </MenuItem>
-            <MenuItem
-              icon={Copy}
-              onClick={() => {
-                duplicateTemplate(menuTemplate.id)
-                setMenuTemplate(null)
-                toast.success(t('Workout dupliqué', 'Workout duplicated'))
-              }}
-            >
-              {t('Dupliquer', 'Duplicate')}
-            </MenuItem>
-            <MenuItem
-              destructive
-              icon={Trash2}
-              onClick={() => {
-                deleteTemplate(menuTemplate.id)
-                setMenuTemplate(null)
-                toast.success(t('Workout supprimé', 'Workout deleted'))
-              }}
-            >
-              {t('Supprimer', 'Delete')}
-            </MenuItem>
-          </div>
-        </div>
-      )}
+      {/* Menu ⋮ d'un Workout */}
+      <ActionSheet
+        open={menuTemplate !== null}
+        onOpenChange={(o) => !o && setMenuTemplate(null)}
+        title={menuTemplate?.name ?? ''}
+      >
+        <ActionItem
+          icon={Play}
+          tone="success"
+          label={t('Démarrer la séance', 'Start workout')}
+          onClick={() => {
+            const tpl = menuTemplate
+            setMenuTemplate(null)
+            if (tpl) onStartTemplate(tpl)
+          }}
+        />
+        <ActionItem
+          icon={Pencil}
+          label={t('Modifier le workout', 'Edit workout')}
+          onClick={() => {
+            const tpl = menuTemplate
+            setMenuTemplate(null)
+            if (tpl) onEditTemplate(tpl)
+          }}
+        />
+        <ActionItem
+          icon={Copy}
+          label={t('Dupliquer', 'Duplicate')}
+          onClick={() => {
+            if (menuTemplate) duplicateTemplate(menuTemplate.id)
+            setMenuTemplate(null)
+            toast.success(t('Workout dupliqué', 'Workout duplicated'))
+          }}
+        />
+        <ActionItem
+          destructive
+          icon={Trash2}
+          label={t('Supprimer', 'Delete')}
+          onClick={() => {
+            if (menuTemplate) deleteTemplate(menuTemplate.id)
+            setMenuTemplate(null)
+            toast.success(t('Workout supprimé', 'Workout deleted'))
+          }}
+        />
+      </ActionSheet>
 
       {/* Tiroir détail d'un Programme */}
       <Sheet

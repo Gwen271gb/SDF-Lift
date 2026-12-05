@@ -1,3 +1,4 @@
+import { useRestTimerNotification } from '@/lib/restTimerNotification'
 import { syncHapticSettings } from '@/lib/haptics'
 import {
   createContext,
@@ -698,6 +699,24 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       lastUpdatedAtMs: Date.now(),
     })
   }, [])
+
+  // Rest timer in the Android notification shade (setting, on by default).
+  useRestTimerNotification({
+    enabled: state.settings.restTimerNotificationEnabled ?? true,
+    variant: 'material',
+    timer: restTimer,
+    active: Boolean(state.activeSession) && (state.settings.restTimerEnabled ?? true),
+    countUp: Boolean(state.settings.restTimerCountUp),
+    lang: state.settings.language === 'en' ? 'en' : 'fr',
+    workoutTitle: state.activeSession?.title,
+    accentColor: state.settings.themeSeedColor,
+    onAction: (action) => {
+      if (action === 'minus') adjustRestTimer(-15)
+      else if (action === 'plus') adjustRestTimer(15)
+      else if (action === 'toggle') toggleRestTimer()
+      else resetRestTimer(restTimerRef.current.durationSeconds)
+    },
+  })
 
   // ==== Compte & synchro (offline-first : jamais bloquant) ====
   const [auth, setAuth] = useState<AuthState | null>(loadAuth)
