@@ -11,7 +11,8 @@ import {
   YAxis,
 } from 'recharts'
 import { themeColor } from '@/theme/cssColor'
-import { chartCursor, chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow } from '@/components/charts/chartTheme'
+import { ChartFrame } from '@/components/charts/ChartFrame'
+import { chartCursor, chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow, chartTooltipProps } from '@/components/charts/chartTheme'
 
 export interface BentoLineDatum {
   label: string
@@ -89,7 +90,7 @@ export function BentoLineChart({
   const lastIndex = data.length - 1
 
   return (
-    <div style={{ height }} className="w-full select-none">
+    <ChartFrame height={height}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart
           data={data}
@@ -127,6 +128,7 @@ export function BentoLineChart({
             interval={tightTicks ? 0 : undefined}
           />
           <Tooltip
+            {...chartTooltipProps}
             cursor={chartCursor}
             content={({ active, payload, label }) => {
               if (!active || !payload || payload.length === 0) return null
@@ -200,6 +202,6 @@ export function BentoLineChart({
           />
         </ComposedChart>
       </ResponsiveContainer>
-    </div>
+    </ChartFrame>
   )
 }

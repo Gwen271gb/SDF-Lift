@@ -12,7 +12,8 @@ import {
 import type { VolumeTrendPoint } from '@/lib/statsEngine'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { themeColor } from '@/theme/cssColor'
-import { chartCursor, chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow } from '@/components/charts/chartTheme'
+import { ChartFrame } from '@/components/charts/ChartFrame'
+import { chartCursor, chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow, chartTooltipProps } from '@/components/charts/chartTheme'
 
 interface BentoTrendChartProps {
   data: VolumeTrendPoint[]
@@ -69,7 +70,7 @@ export function BentoTrendChart({
         </div>
       )}
 
-      <div style={{ height }} className="w-full select-none">
+      <ChartFrame height={height}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={data}
@@ -93,6 +94,7 @@ export function BentoTrendChart({
               }
             />
             <Tooltip
+            {...chartTooltipProps}
               cursor={chartCursor}
               content={({ active, payload }) => {
                 if (!active || !payload || payload.length === 0) return null
@@ -100,7 +102,7 @@ export function BentoTrendChart({
                 return (
                   <ChartTooltipBox title={pt.fullDateLabel}>
                     {pt.workoutTitles.length > 0 && (
-                      <p className="truncate text-label-medium opacity-80">
+                      <p className="-mt-1 line-clamp-2 text-body-small text-on-surface-variant">
                         {pt.workoutTitles.join(', ')}
                       </p>
                     )}
@@ -110,6 +112,7 @@ export function BentoTrendChart({
                       value={`${formatFrenchNumber(pt.dataPointKg)} kg`}
                     />
                     <ChartTooltipRow
+                      muted
                       color={accentColor}
                       label={t('Tendance', 'Trend')}
                       value={`${formatFrenchNumber(pt.trendLineKg)} kg`}
@@ -147,7 +150,7 @@ export function BentoTrendChart({
             )}
           </ComposedChart>
         </ResponsiveContainer>
-      </div>
+      </ChartFrame>
     </div>
   )
 }

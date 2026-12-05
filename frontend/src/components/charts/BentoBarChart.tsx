@@ -9,7 +9,8 @@ import {
   YAxis,
 } from 'recharts'
 import { themeColor } from '@/theme/cssColor'
-import { chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow } from '@/components/charts/chartTheme'
+import { ChartFrame } from '@/components/charts/ChartFrame'
+import { chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow, chartTooltipProps } from '@/components/charts/chartTheme'
 
 export interface BarSeriesConfig {
   key: string
@@ -46,7 +47,7 @@ export function BentoBarChart({
   const resolvedHeight = xAxisHeight ?? (angled ? 52 : 24)
 
   return (
-    <div style={{ height }} className="w-full select-none">
+    <ChartFrame height={height}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={data}
@@ -83,6 +84,7 @@ export function BentoBarChart({
             />
           )}
           <Tooltip
+            {...chartTooltipProps}
             cursor={{ fill: themeColor('on-surface', 0.06), radius: 12 } as object}
             content={({ active, payload, label }) => {
               if (!active || !payload || payload.length === 0) return null
@@ -143,6 +145,6 @@ export function BentoBarChart({
           ))}
         </BarChart>
       </ResponsiveContainer>
-    </div>
+    </ChartFrame>
   )
 }

@@ -20,12 +20,27 @@ export const chartCursor = {
   strokeLinecap: 'round',
 } as const
 
-/** M3 rich tooltip: inverse surface, large corners, emphasized value. */
+/** Shared Recharts `<Tooltip>` props: quick follow of the finger, above the chart. */
+export const chartTooltipProps = {
+  isAnimationActive: true,
+  animationDuration: 180,
+  animationEasing: 'ease-out',
+  offset: 14,
+  wrapperStyle: { zIndex: 20, outline: 'none' },
+} as const
+
+/**
+ * M3 Expressive chart callout: tonal container with an extra-large corner,
+ * the date as an overline, then one block per series (color bar, label,
+ * emphasized value). It pops in with a short scale + fade.
+ */
 export function ChartTooltipBox({ title, children }: { title?: ReactNode; children: ReactNode }) {
   return (
-    <div className="max-w-[220px] rounded-[16px] bg-inverse-surface px-3.5 py-2.5 text-inverse-on-surface shadow-[0_4px_12px_rgb(0_0_0/0.3)]">
-      {title && <p className="mb-1 truncate text-label-medium opacity-80">{title}</p>}
-      <div className="space-y-0.5 text-body-medium">{children}</div>
+    <div className="chart-callout min-w-[148px] max-w-[208px] rounded-[20px] bg-surface-container-highest px-3.5 pt-2.5 pb-3 text-on-surface shadow-[0_6px_16px_rgb(0_0_0/0.32),0_1px_3px_rgb(0_0_0/0.2)]">
+      {title && (
+        <p className="mb-2 truncate text-label-medium-emphasized text-on-surface-variant">{title}</p>
+      )}
+      <div className="space-y-2">{children}</div>
     </div>
   )
 }
@@ -42,10 +57,24 @@ export function ChartTooltipRow({
   muted?: boolean
 }) {
   return (
-    <p className={`flex items-center gap-1.5 tabular-nums ${muted ? 'opacity-75' : ''}`}>
-      {color && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
-      <span className="truncate">{label}</span>
-      <span className="ml-auto pl-2 text-title-small-emphasized">{value}</span>
-    </p>
+    <div className="flex gap-2.5">
+      <span
+        aria-hidden="true"
+        className="w-1 shrink-0 self-stretch rounded-full"
+        style={{ backgroundColor: color ?? 'currentColor', opacity: color ? 1 : 0.4 }}
+      />
+      <div className="min-w-0">
+        <p className="text-label-medium leading-4 text-on-surface-variant">{label}</p>
+        <p
+          className={
+            muted
+              ? 'text-title-small-emphasized tabular-nums text-on-surface-variant'
+              : 'text-title-large-emphasized tabular-nums text-on-surface'
+          }
+        >
+          {value}
+        </p>
+      </div>
+    </div>
   )
 }

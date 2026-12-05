@@ -11,6 +11,8 @@ import {
 } from 'recharts'
 import type { ExerciseScatterPoint } from '@/lib/statsEngine'
 import { themeColor } from '@/theme/cssColor'
+import { ChartFrame } from '@/components/charts/ChartFrame'
+import { ChartTooltipBox, ChartTooltipRow, chartTooltipProps } from '@/components/charts/chartTheme'
 import { chartColors } from '@/theme/dataColors'
 
 interface BentoScatterChartProps {
@@ -27,7 +29,7 @@ export function BentoScatterChart({
   const olderPoints = points.filter((p) => !p.isRecent)
 
   return (
-    <div style={{ height }} className="w-full select-none">
+    <ChartFrame height={height}>
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
           <CartesianGrid
@@ -57,19 +59,19 @@ export function BentoScatterChart({
           />
           <ZAxis range={[45, 70]} />
           <Tooltip
+            {...chartTooltipProps}
             cursor={{ strokeDasharray: '3 3', stroke: themeColor('on-surface', 0.2) }}
             content={({ active, payload }) => {
               if (!active || !payload || payload.length === 0) return null
               const pt = payload[0].payload as ExerciseScatterPoint
               return (
-                <div className="bento-glass rounded-2xl px-3 py-2 text-body-small">
-                  <p className="font-semibold text-on-surface tabular-nums">
-                    {pt.weightKg} kg × {pt.reps} reps
-                  </p>
-                  <p className="text-label-small text-on-surface-variant">
-                    {pt.dateLabel} · {pt.isRecent ? t('28 derniers jours', 'Last 28 days') : t('Historique', 'History')}
-                  </p>
-                </div>
+                <ChartTooltipBox title={pt.dateLabel}>
+                  <ChartTooltipRow
+                    color={pt.isRecent ? chartColors.primary : themeColor('on-surface', 0.28)}
+                    label={pt.isRecent ? t('28 derniers jours', 'Last 28 days') : t('Historique', 'History')}
+                    value={`${pt.weightKg} kg × ${pt.reps}`}
+                  />
+                </ChartTooltipBox>
               )
             }}
           />
@@ -83,6 +85,6 @@ export function BentoScatterChart({
           <Scatter name={t('28 derniers jours', 'Last 28 days')} data={recentPoints} fill={chartColors.primary} />
         </ScatterChart>
       </ResponsiveContainer>
-    </div>
+    </ChartFrame>
   )
 }
