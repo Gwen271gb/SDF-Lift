@@ -177,6 +177,8 @@ export interface AppSettings {
   restSecondsByExercise: Record<string, number>
   restSoundEnabled: boolean
   restVibrationEnabled: boolean
+  /** Android app: remaining rest time in the notification shade. */
+  restTimerNotificationEnabled?: boolean
   showRirInExerciseHeader: boolean
   oneRmFormula: OneRMFormula
   defaultOverload: ProgressiveOverloadRule
