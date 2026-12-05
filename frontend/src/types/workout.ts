@@ -1,3 +1,4 @@
+import type { AppIconId } from '@/lib/appIcon'
 import type { BodyMuscleId } from '@/features/stats/strengthlogBodyPaths'
 
 export type WorkoutColorToken =
@@ -216,6 +217,8 @@ export interface AppSettings {
   themeSeedColor: string
   /** How colorful the generated palette is. */
   themePaletteStyle: 'tonal' | 'vibrant' | 'expressive'
+  /** App icon chosen in Settings (see lib/appIcon). Missing = original logo. */
+  appIcon?: AppIconId
 }
 
 export interface ActiveSetDraft extends SetLog {

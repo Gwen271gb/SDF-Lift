@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Background of the legacy "SL" icon. -->
     <color name="ic_launcher_background">#0d0d10</color>
+    <!-- Backgrounds of the app icon variants (see src/lib/appIcon.ts). -->
+    <color name="ic_logo_bg_original">#FFFFFF</color>
+    <color name="ic_logo_bg_midnight">#0D0D10</color>
+    <color name="ic_logo_bg_blue">#1D4ED8</color>
+    <color name="ic_logo_bg_mono">#000000</color>
 </resources>

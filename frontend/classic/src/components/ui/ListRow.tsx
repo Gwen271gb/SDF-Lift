@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils'
 
 export interface ListRowProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'value'> {
   icon?: LucideIcon
+  /** Custom leading visual (image, logo…), shown instead of the icon. */
+  leading?: ReactNode
   label: ReactNode
   /** Secondary line under the label. */
   description?: ReactNode
@@ -18,6 +20,7 @@ export interface ListRowProps extends Omit<ButtonHTMLAttributes<HTMLButtonElemen
 /** Tappable row of a grouped list (settings, profile...): icon, label, value and chevron. */
 export function ListRow({
   icon: Icon,
+  leading,
   label,
   description,
   value,
@@ -37,7 +40,7 @@ export function ListRow({
       {...props}
     >
       <div className="flex min-w-0 items-center gap-3">
-        {Icon && <Icon className="h-[18px] w-[18px] shrink-0 text-zinc-300" />}
+        {leading ?? (Icon && <Icon className="h-[18px] w-[18px] shrink-0 text-zinc-300" />)}
         <div className="min-w-0">
           <p className="text-[14px] font-medium text-white">{label}</p>
           {description && <p className="text-[11px] text-zinc-500">{description}</p>}

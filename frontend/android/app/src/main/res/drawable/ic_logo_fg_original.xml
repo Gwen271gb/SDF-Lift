@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SDF Lift logo, "original" variant (generated from src/lib/appIcon.ts colors). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M30.00 50.00 Q30 48 31.63 46.84 L49.10 34.47 Q54 31 58.90 34.47 L76.37 46.84 Q78 48 78.00 50.00 L78.00 58.00 L58.90 44.47 Q54 41 49.10 44.47 L30.00 58.00 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="30" android:startY="31" android:endX="78" android:endY="58">
+                <item android:offset="0" android:color="#FF60A5FA"/>
+                <item android:offset="1" android:color="#FFC7DDFE"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M30.00 67.00 Q30 65 31.63 63.84 L49.10 51.47 Q54 48 58.90 51.47 L76.37 63.84 Q78 65 78.00 67.00 L78.00 72.00 Q78 75 75.55 73.27 L58.90 61.47 Q54 58 49.10 61.47 L32.45 73.27 Q30 75 30.00 72.00 Z" android:fillColor="#FF1D4ED8"/>
+</vector>

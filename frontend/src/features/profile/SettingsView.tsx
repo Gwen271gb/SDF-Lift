@@ -91,6 +91,9 @@ import { SearchField } from '@/components/ui/SearchField'
 import { Chip } from '@/components/ui/Chip'
 import { SectionTitle } from '@/components/ui/SectionTitle'
 import { AppUpdateSection } from '@/features/profile/AppUpdateSection'
+import { AppIconHero, AppIconPicker } from '@/components/ui/AppIconPicker'
+import { AppLogo } from '@/components/brand/AppLogo'
+import { applyAppIcon, getAppIconVariant } from '@/lib/appIcon'
 
 export type SettingsSubPage =
   | 'root'
@@ -101,6 +104,7 @@ export type SettingsSubPage =
   | 'overload'
   | 'colors'
   | 'theme'
+  | 'app-icon'
   | 'haptics'
 
 const HAPTIC_CATEGORY_ROWS: Array<{
@@ -1192,6 +1196,38 @@ export function SettingsView({
     )
   }
 
+  if (subPage === 'app-icon') {
+    const icon = getAppIconVariant(settings.appIcon).id
+    return (
+      <div className="space-y-5 pb-6">
+        {renderSubHeader(t('Icône de l’app', 'App icon'), t('Logo affiché pour SDF Lift', 'Logo shown for SDF Lift'))}
+
+        <BentoBox span={2}>
+          <AppIconHero icon={icon} name="SDF Lift" />
+        </BentoBox>
+
+        <section className="space-y-2">
+          <SectionTitle>{t('Choisir une icône', 'Choose an icon')}</SectionTitle>
+          <BentoBox span={2} className="p-4 pt-5">
+            <AppIconPicker
+              value={icon}
+              onChange={(id) => {
+                updateSettings({ appIcon: id })
+                applyAppIcon(id)
+              }}
+            />
+          </BentoBox>
+          <p className="px-4 text-body-small text-on-surface-variant">
+            {t(
+              'Sur Android, l’icône de l’écran d’accueil change quand tu quittes l’app. Les deux interfaces partagent ce choix.',
+              'On Android, the home screen icon changes when you leave the app. Both interfaces share this choice.',
+            )}
+          </p>
+        </section>
+      </div>
+    )
+  }
+
   if (subPage === 'colors') {
     return (
       <div className="space-y-4">
@@ -1356,6 +1392,20 @@ export function SettingsView({
             label={t('Thème', 'Theme')}
             value="Material"
             onClick={() => setSubPage('theme')}
+          />
+
+          <ListRow
+            label={t('Icône de l’app', 'App icon')}
+            leading={
+              <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full">
+                <AppLogo icon={settings.appIcon} className="h-full w-full" />
+              </span>
+            }
+            value={(() => {
+              const v = getAppIconVariant(settings.appIcon)
+              return t(v.label, v.labelEn)
+            })()}
+            onClick={() => setSubPage('app-icon')}
           />
 
           <ListRow
