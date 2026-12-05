@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Dumbbell, HelpCircle, X } from 'lucide-react'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
 import { BentoBox } from '@/components/ui/BentoBox'
+import { CardHeader } from '@/components/ui/CardHeader'
+import { IconButton } from '@/components/ui/IconButton'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { getMuscleLabel } from '@/data/exerciseCatalog'
 import {
@@ -16,6 +18,7 @@ import {
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import { themeColor } from '@/theme/cssColor'
 
 export type MuscleScope = 'day' | 'week'
 
@@ -24,7 +27,7 @@ const INTENSITY_LEVELS = [
     level: 0,
     label: 'Repos',
     labelEn: 'Rest',
-    color: '#9ca2ae',
+    color: themeColor('surface-container-highest'),
     dayRange: '0 exo',
     weekRange: '0 exo',
     dayRangeEn: '0 ex.',
@@ -34,7 +37,7 @@ const INTENSITY_LEVELS = [
     level: 1,
     label: 'Léger',
     labelEn: 'Light',
-    color: '#f2b8b5',
+    color: `color-mix(in oklab, var(--md-sys-color-primary) 30%, var(--md-sys-color-surface-container-highest))`,
     dayRange: '1 exo',
     weekRange: '1–2 exos',
     dayRangeEn: '1 ex.',
@@ -44,7 +47,7 @@ const INTENSITY_LEVELS = [
     level: 2,
     label: 'Modéré',
     labelEn: 'Moderate',
-    color: '#f18c86',
+    color: `color-mix(in oklab, var(--md-sys-color-primary) 55%, var(--md-sys-color-surface-container-highest))`,
     dayRange: '2 exos',
     weekRange: '3–4 exos',
     dayRangeEn: '2 ex.',
@@ -54,7 +57,7 @@ const INTENSITY_LEVELS = [
     level: 3,
     label: 'Soutenu',
     labelEn: 'High',
-    color: '#ee5f56',
+    color: `color-mix(in oklab, var(--md-sys-color-primary) 80%, var(--md-sys-color-surface-container-highest))`,
     dayRange: '3 exos',
     weekRange: '5–6 exos',
     dayRangeEn: '3 ex.',
@@ -64,13 +67,13 @@ const INTENSITY_LEVELS = [
     level: 4,
     label: 'Intense',
     labelEn: 'Intense',
-    color: '#df423a',
+    color: themeColor('primary'),
     dayRange: '4+ exos',
     weekRange: '7+ exos',
     dayRangeEn: '4+ ex.',
     weekRangeEn: '7+ ex.',
   },
-] as const
+]
 
 function getIntensityLevel(
   exerciseCount: number,
@@ -161,23 +164,20 @@ export function MuscleHeatmapCard({
 
   return (
     <BentoBox span={2} className="space-y-4 p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-body-large font-semibold tracking-tight text-on-surface">
-            {t('Muscles travaillés', 'Muscles worked')}
-          </p>
-          <p className="mt-0.5 text-body-small text-on-surface-variant tabular-nums">
+      <CardHeader
+        title={t('Muscles travaillés', 'Muscles worked')}
+        subtitle={
+          <span className="tabular-nums">
             {uniqueExercisesCount}{' '}
             {t(
               `exercice${uniqueExercisesCount > 1 ? 's' : ''}`,
               `exercise${uniqueExercisesCount !== 1 ? 's' : ''}`,
             )}{' '}
-            · {muscleMap.size}{' '}
-            {t('groupes sollicités', 'muscle groups')}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1.5">
+            · {muscleMap.size} {t('groupes sollicités', 'muscle groups')}
+          </span>
+        }
+        actions={
+          <>
           {showPin && (
             <ChartPinButton
               kind="muscle-heatmap"
@@ -185,21 +185,17 @@ export function MuscleHeatmapCard({
               subtitle={t('Schéma anatomique interactif', 'Interactive anatomical diagram')}
             />
           )}
-          <button
-            type="button"
+          <IconButton
+            icon={HelpCircle}
+            variant="tonal"
+            square
+            selected={showHelp}
+            label={t('Comprendre les couleurs', 'Understand the colors')}
             onClick={() => setShowHelp((v) => !v)}
-            aria-label={t('Comprendre les couleurs', 'Understand the colors')}
-            className={cn(
-              'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors',
-              showHelp
-                ? 'border-outline bg-on-surface/15 text-on-surface'
-                : 'border-outline-variant/50 bg-surface-container-lowest/40 text-on-surface-variant hover:text-on-surface',
-            )}
-          >
-            <HelpCircle className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
+          />
+          </>
+        }
+      />
 
       <SegmentedControl
         layoutId="muscle-scope-pill"

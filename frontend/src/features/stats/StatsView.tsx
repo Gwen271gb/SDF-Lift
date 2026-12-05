@@ -11,6 +11,8 @@ import {
   Trophy,
 } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
+import { SectionHeader } from '@/components/ui/SectionHeader'
+import { StatGrid } from '@/components/ui/StatGrid'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { OverviewCard } from '@/features/home/OverviewCard'
 import { AllTrainingView } from '@/features/stats/AllTrainingView'
@@ -339,13 +341,14 @@ export function StatsView() {
           <MuscleHeatmapCard initialScope="week" showPin />
 
           {/* 3. Moyenne par séance (grille StrengthLog sans box-in-box) */}
-          <section className="space-y-2">
-            <h2 className="px-0.5 text-body-large font-semibold text-on-surface">
-              {t('Moyenne par séance', 'Average per workout')}
-            </h2>
-            <BentoBox span={2} className="p-4">
-              <div className="grid grid-cols-3 gap-x-2 gap-y-4 text-center">
-                {[
+          <section className="space-y-3">
+            <SectionHeader
+              title={t('Moyenne par séance', 'Average per workout')}
+              subtitle={t('Sur la période choisie', 'Over the selected period')}
+            />
+            <StatGrid
+              tone="container"
+              items={[
                   {
                     label: t('Exercices', 'Exercises'),
                     value: formatFrenchNumber(workoutAvg.exercisesPerWorkout),
@@ -372,26 +375,19 @@ export function StatsView() {
                       workoutAvg.durationPerWorkoutMin,
                     ),
                   },
-                ].map((item) => (
-                  <div key={item.label}>
-                    <p className="text-label-small text-outline">{item.label}</p>
-                    <p className="mt-0.5 text-body-large font-semibold text-on-surface tabular-nums">
-                      {item.value}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </BentoBox>
+              ].map((item) => ({ ...item, key: String(item.label) }))}
+            />
           </section>
 
           {/* 4. Moyenne hebdomadaire */}
-          <section className="space-y-2">
-            <h2 className="px-0.5 text-body-large font-semibold text-on-surface">
-              {t('Moyenne hebdomadaire', 'Weekly average')}
-            </h2>
-            <BentoBox span={2} className="p-4">
-              <div className="grid grid-cols-3 gap-x-2 gap-y-4 text-center">
-                {[
+          <section className="space-y-3">
+            <SectionHeader
+              title={t('Moyenne hebdomadaire', 'Weekly average')}
+              subtitle={t('Une semaine type', 'A typical week')}
+            />
+            <StatGrid
+              tone="container"
+              items={[
                   {
                     label: t('Séances', 'Workouts'),
                     value: formatFrenchNumber(weeklyAvg.workoutsPerWeek),
@@ -416,16 +412,8 @@ export function StatsView() {
                     label: t('Durée', 'Duration'),
                     value: formatDurationMinutes(weeklyAvg.durationPerWeekMin),
                   },
-                ].map((item) => (
-                  <div key={item.label}>
-                    <p className="text-label-small text-outline">{item.label}</p>
-                    <p className="mt-0.5 text-body-large font-semibold text-on-surface tabular-nums">
-                      {item.value}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </BentoBox>
+              ].map((item) => ({ ...item, key: String(item.label) }))}
+            />
           </section>
 
           {/* 5. Volume en kg avec dates (Points réels + Tendance) + bouton ↗ */}
@@ -470,8 +458,8 @@ export function StatsView() {
                 </p>
               </div>
               <IconButton
-                variant="outlined"
-                size="sm"
+                variant="tonal"
+                square
                 icon={SquareArrowOutUpRight}
                 label={t('Voir tous les PR Hits', 'View all PR Hits')}
                 onClick={() => setRoute({ view: 'pr-hits' })}

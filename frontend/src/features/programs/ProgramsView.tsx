@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   ArrowUpDown,
+  Check,
   ChevronDown,
   Copy,
   FolderPlus,
@@ -21,6 +22,8 @@ import { useAppData } from '@/store/AppDataContext'
 import { cn } from '@/lib/utils'
 import type { WorkoutColorToken, WorkoutTemplate } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
+import { MaterialShape, type MaterialShapeName } from '@/components/ui/MaterialShape'
+import { SectionHeader } from '@/components/ui/SectionHeader'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { MenuItem } from '@/components/ui/MenuItem'
@@ -53,6 +56,33 @@ function formatTemplateSummary(
   return muscleLabel
     ? `${muscleLabel} · ${tpl.exerciseIds.length} ${exWord}`
     : `${tpl.exerciseIds.length} ${exWord}`
+}
+
+const TEMPLATE_SHAPES: MaterialShapeName[] = [
+  'cookie9',
+  'clover4',
+  'sunny',
+  'flower',
+  'puffy',
+  'gem',
+  'cookie6',
+  'pentagon',
+  'softBurst',
+  'clover8',
+  'arch',
+  'cookie4',
+]
+
+/** Stable Material shape for a workout (its "avatar"). */
+function templateShape(id: string): MaterialShapeName {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
+  return TEMPLATE_SHAPES[h % TEMPLATE_SHAPES.length]
+}
+
+function templateInitials(name: string) {
+  const words = name.replace(/[()]/g, ' ').split(/\s+/).filter(Boolean)
+  return ((words[0]?.[0] ?? '') + (words[1]?.match(/^[A-Za-z0-9]/) ? words[1][0] : '')).toUpperCase()
 }
 
 export function ProgramsView({
@@ -151,45 +181,46 @@ export function ProgramsView({
     <div
       key={tpl.id}
       className={cn(
-        'relative flex items-center justify-between overflow-hidden py-3 pr-2 pl-4',
-        standalone && 'bento-surface rounded-[18px]',
+        'relative flex min-h-[76px] items-center justify-between gap-2 py-2.5 pr-1.5 pl-3',
+        standalone && 'rounded-[24px] bg-surface-container',
       )}
     >
-      <span
-        aria-hidden="true"
-        className="absolute top-2.5 bottom-2.5 left-1.5 w-[3.5px] rounded-full"
-        style={{ backgroundColor: getWorkoutColorHex(tpl.colorId) }}
-      />
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 pl-1">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         {reorderMode && dragHandle}
         <button
           type="button"
           onClick={() => onStartTemplate(tpl)}
-          className="min-w-0 flex-1 pr-2 text-left"
+          className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
         >
-          <p className="truncate text-body-medium font-medium text-on-surface">
-            {tpl.name}
-          </p>
-          <p className="truncate text-label-small text-outline">
-            {formatTemplateSummary(tpl, lang)}
-          </p>
+          {/* Expressive avatar: each workout gets its own Material shape in its color */}
+          <MaterialShape
+            shape={templateShape(tpl.id)}
+            fill="fill-current"
+            className="h-12 w-12 text-title-medium-emphasized"
+            style={{ color: getWorkoutColorHex(tpl.colorId) }}
+          >
+            <span className="text-surface">{templateInitials(tpl.name)}</span>
+          </MaterialShape>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-title-medium-emphasized text-on-surface">
+              {tpl.name}
+            </span>
+            <span className="block truncate text-body-medium text-on-surface-variant">
+              {formatTemplateSummary(tpl, lang)}
+            </span>
+          </span>
         </button>
       </div>
 
-      <div className="flex shrink-0 items-center gap-0.5">
-        <button
-          type="button"
+      <div className="flex shrink-0 items-center">
+        <IconButton
+          variant="standard"
+          icon={Heart}
+          selected={tpl.favorite}
+          iconClassName={cn(tpl.favorite && 'fill-current')}
+          label={t('Basculer favori', 'Toggle favorite')}
           onClick={() => toggleFavoriteTemplate(tpl.id)}
-          aria-label={t('Basculer favori', 'Toggle favorite')}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-outline-variant active:scale-90"
-        >
-          <Heart
-            className={cn(
-              'h-4 w-4',
-              tpl.favorite && 'fill-on-surface text-on-surface',
-            )}
-          />
-        </button>
+        />
         <IconButton
           variant="standard"
           icon={MoreVertical}
@@ -207,34 +238,32 @@ export function ProgramsView({
           Workouts
         </h1>
 
-        <Button
-          size="sm"
-          onClick={() => setCreateMenuOpen(true)}
-        >
-          <Plus className="h-3.5 w-3.5" strokeWidth={2.6} />
+        <Button size="md" variant="container" icon={Plus} onClick={() => setCreateMenuOpen(true)}>
           {t('Créer', 'Create')}
         </Button>
       </header>
 
       {/* Section Programmes (séparée & discrète comme StrengthLog 15-20-05) */}
-      <section className="space-y-2.5">
+      <section className="space-y-3">
         <button
           type="button"
           onClick={() => setProgramsOpen((v) => !v)}
-          className="flex w-full items-center justify-between px-0.5 text-left"
+          className="flex w-full items-center justify-between px-1 text-left"
         >
-          <h2 className="text-body-large font-bold text-on-surface">
+          <h2 className="text-headline-small-emphasized text-on-surface">
             {t('Programmes', 'Programs')}{' '}
-            <span className="text-body-small font-normal text-outline">
-              ({programFolders.length})
+            <span className="text-title-medium text-on-surface-variant tabular-nums">
+              {programFolders.length}
             </span>
           </h2>
-          <ChevronDown
-            className={cn(
-              'h-4 w-4 text-outline transition-transform',
-              programsOpen && 'rotate-180',
-            )}
-          />
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-container-high text-on-surface-variant">
+            <ChevronDown
+              className={cn(
+                'h-5 w-5 transition-transform duration-m3-medium-2',
+                programsOpen && 'rotate-180',
+              )}
+            />
+          </span>
         </button>
 
         {programsOpen && (
@@ -292,24 +321,23 @@ export function ProgramsView({
       </section>
 
       {/* Section Workouts (séances préfaites colorées) */}
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-body-large font-bold text-on-surface">Workouts</h2>
-          <button
-            type="button"
-            hidden={templates.length < 2}
-            onClick={() => setReorderMode((v) => !v)}
-            className={cn(
-              'flex items-center gap-1 rounded-full border px-2.5 py-1 text-label-small font-medium transition-colors',
-              reorderMode
-                ? 'border-primary bg-primary text-on-primary'
-                : 'border-outline-variant/50 bg-surface-container text-on-surface-variant',
-            )}
-          >
-            <ArrowUpDown className="h-3 w-3" />
-            <span>{reorderMode ? t('Terminer', 'Done') : t('Réordonner', 'Reorder')}</span>
-          </button>
-        </div>
+      <section className="space-y-3">
+        <SectionHeader
+          title={t('Mes workouts', 'My workouts')}
+          subtitle={t(`${templates.length} modèles · touche pour démarrer`, `${templates.length} templates · tap to start`)}
+          actions={
+            templates.length >= 2 && (
+              <Button
+                size="xs"
+                variant={reorderMode ? 'filled' : 'tonal'}
+                icon={reorderMode ? Check : ArrowUpDown}
+                onClick={() => setReorderMode((v) => !v)}
+              >
+                {reorderMode ? t('Terminer', 'Done') : t('Réordonner', 'Reorder')}
+              </Button>
+            )
+          }
+        />
 
         {templates.length === 0 ? (
           <BentoBox span={2} className="space-y-3 p-5 text-center">

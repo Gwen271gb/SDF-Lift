@@ -200,7 +200,7 @@ async function runE2E() {
     await followBtn.click()
     await waitSettle(page, 400)
 
-    const progCountVisible = await page.getByText(/Programmes\s*\(1\)/i).isVisible()
+    const progCountVisible = await page.getByText(/^Programmes\s*\(?1\)?$/i).isVisible()
     record('Following Quick Program adds folder in ProgramsView (1)', progCountVisible)
 
     // Open folder & test newly added Edit Program action

@@ -1,7 +1,8 @@
 import { useI18n } from '@/lib/i18n'
+import { CardHeader } from '@/components/ui/CardHeader'
 import { useMemo, useState } from 'react'
 import { Flame, SquareArrowOutUpRight } from 'lucide-react'
-import { BentoBarChart } from '@/components/charts/BentoBarChart'
+import { RankedBarList } from '@/components/ui/RankedBarList'
 import { BentoTrendChart } from '@/components/charts/BentoTrendChart'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
 import { BentoBox } from '@/components/ui/BentoBox'
@@ -37,16 +38,11 @@ export function ConsistencyCalendarCard({
 
   return (
     <BentoBox span={2} className="space-y-3.5 p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-body-large font-semibold text-on-surface">
-            {t('Régularité (12 semaines)', 'Consistency (12 weeks)')}
-          </p>
-          <p className="text-body-small text-outline">
-            {grid.activeDaysCount} {t('jours actifs · points blancs = entraîné', 'active days · white dots = trained')}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <CardHeader
+        title={t('Régularité (12 semaines)', 'Consistency (12 weeks)')}
+        subtitle={<>{grid.activeDaysCount} {t('jours actifs · points blancs = entraîné', 'active days · white dots = trained')}</>}
+        actions={
+          <>
           <span className="flex items-center gap-1 rounded-full bg-on-surface/[0.08] px-2.5 py-1 text-body-small font-semibold text-on-surface tabular-nums">
             <Flame className="h-3.5 w-3.5 text-on-surface-variant" />
             {grid.currentStreakWeeks} {t('sem.', 'wk')}
@@ -58,8 +54,9 @@ export function ConsistencyCalendarCard({
               subtitle={t('Calendrier à points et streak hebdomadaire', 'Dot calendar and weekly streak')}
             />
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-12 gap-1.5 rounded-2xl bg-surface-container-lowest/45 p-3">
         {grid.weeks.map((week) => (
@@ -114,23 +111,19 @@ export function ColorDistributionCard({
 
   return (
     <BentoBox span={2} className="space-y-3.5 p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-body-large font-semibold text-on-surface">
-            {t('Répartition par couleur', 'Color distribution')}
-          </p>
-          <p className="text-body-small text-outline">
-            {t('Basé sur la couleur attribuée à tes workouts', 'Based on the color assigned to your workouts')}
-          </p>
-        </div>
-        {showPin && (
-          <ChartPinButton
-            kind="color-distribution"
-            title={t('Répartition par couleur', 'Color distribution')}
-            subtitle={t('Proportion des séances et tonnage par couleur', 'Share of workouts and tonnage by color')}
-          />
-        )}
-      </div>
+      <CardHeader
+        title={t('Répartition par couleur', 'Color distribution')}
+        subtitle={t('Basé sur la couleur attribuée à tes workouts', 'Based on the color assigned to your workouts')}
+        actions={
+          showPin && (
+            <ChartPinButton
+              kind="color-distribution"
+              title={t('Répartition par couleur', 'Color distribution')}
+              subtitle={t('Proportion des séances et tonnage par couleur', 'Share of workouts and tonnage by color')}
+            />
+          )
+        }
+      />
 
       {distribution.length === 0 ? (
         <p className="py-4 text-center text-body-small text-outline">
@@ -200,12 +193,11 @@ export function VolumeTrendPreviewCard({
 
   return (
     <BentoBox span={2} className="space-y-3 p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-body-large font-semibold text-on-surface">Volume</p>
-          <p className="text-body-small text-outline">{t('kg · points réels & tendance', 'kg · data points & trend')}</p>
-        </div>
-        <div className="flex items-center gap-1.5">
+      <CardHeader
+        title="Volume"
+        subtitle={t('kg · points réels & tendance', 'kg · data points & trend')}
+        actions={
+          <>
           {showPin && (
             <ChartPinButton
               kind="volume-trend"
@@ -215,15 +207,16 @@ export function VolumeTrendPreviewCard({
           )}
           {onExpand && (
             <IconButton
-              variant="outlined"
-              size="sm"
+              variant="tonal"
+              square
               icon={SquareArrowOutUpRight}
               label={t('Ouvrir la page Volume', 'Open Volume page')}
               onClick={onExpand}
             />
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {series.length === 0 ? (
         <p className="py-8 text-center text-body-small text-outline">
@@ -266,7 +259,7 @@ export function MostTrainedMusclesPreviewCard({
   )
 
   const chartData = useMemo(
-    () => series.items.slice(0, 7),
+    () => series.items.slice(0, 6),
     [series.items],
   )
 
@@ -286,14 +279,11 @@ export function MostTrainedMusclesPreviewCard({
 
   return (
     <BentoBox span={2} className="space-y-3 p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-body-large font-semibold text-on-surface">
-            {t('Groupes musculaires les plus entraînés', 'Most trained muscle groups')}
-          </p>
-          <p className="text-body-small text-outline">{subtitleText}</p>
-        </div>
-        <div className="flex items-center gap-1.5">
+      <CardHeader
+        title={t('Groupes musculaires les plus entraînés', 'Most trained muscle groups')}
+        subtitle={subtitleText}
+        actions={
+          <>
           {showPin && (
             <ChartPinButton
               kind="most-trained-muscles"
@@ -303,15 +293,16 @@ export function MostTrainedMusclesPreviewCard({
           )}
           {onExpand && (
             <IconButton
-              variant="outlined"
-              size="sm"
+              variant="tonal"
+              square
               icon={SquareArrowOutUpRight}
               label={t('Ouvrir la page Groupes musculaires', 'Open Muscle groups page')}
               onClick={onExpand}
             />
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <SegmentedControl
         layoutId="most-trained-muscles-mode-preview"
@@ -324,32 +315,31 @@ export function MostTrainedMusclesPreviewCard({
         ]}
       />
 
-      <div className="flex items-center justify-center gap-4 text-label-small text-on-surface-variant">
+      <div className="flex items-center gap-4 px-1 text-label-large text-on-surface-variant">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-error" />
+          <span className="h-3 w-3 rounded-full bg-primary" />
           {t('Principal', 'Primary')}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-error" />
+          <span className="h-3 w-3 rounded-full bg-tertiary" />
           {t('Secondaire', 'Secondary')}
         </span>
       </div>
-
       {chartData.length === 0 ? (
         <p className="py-8 text-center text-body-small text-outline">
           {t('Aucune série enregistrée sur cette période.', 'No sets recorded in this period.')}
         </p>
       ) : (
-        <BentoBarChart
-          data={chartData}
-          stacked
-          height={200}
-          xTickAngle={-28}
-          series={[
-            { key: 'primary', label: t('Principal', 'Primary'), color: '#dc2626' },
-            { key: 'secondary', label: t('Secondaire', 'Secondary'), color: '#f87171' },
-          ]}
-          formatTooltip={(v) => `${v} ${unitSuffix}`}
+        <RankedBarList
+          items={chartData.map((item) => ({
+            key: item.muscle,
+            label: item.fullLabel,
+            valueLabel: `${formatFrenchNumber(Math.round((item.primary + item.secondary) * 10) / 10)} ${unitSuffix}`,
+            segments: [
+              { value: item.primary, className: 'bg-primary', label: t('Principal', 'Primary') },
+              { value: item.secondary, className: 'bg-tertiary', label: t('Secondaire', 'Secondary') },
+            ],
+          }))}
         />
       )}
     </BentoBox>
@@ -374,30 +364,14 @@ export function MostTrainedExercisesPreviewCard({
     [logs, lang],
   )
 
-  const chartData = useMemo(
-    () =>
-      top.map((item) => ({
-        exerciseId: item.exerciseId,
-        label:
-          item.name.length > 10 ? `${item.name.slice(0, 9)}…` : item.name,
-        fullLabel: item.name,
-        sessions: item.sessionsCount,
-      })),
-    [top],
-  )
 
   return (
     <BentoBox span={2} className="space-y-3 p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-body-large font-semibold text-on-surface">
-            {t('Exercices les plus pratiqués', 'Most trained exercises')}
-          </p>
-          <p className="text-body-small text-outline">
-            {t('Nombre de séances par exercice', 'Number of workouts per exercise')}
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5">
+      <CardHeader
+        title={t('Exercices les plus pratiqués', 'Most trained exercises')}
+        subtitle={t('Nombre de séances par exercice', 'Number of workouts per exercise')}
+        actions={
+          <>
           {showPin && (
             <ChartPinButton
               kind="most-trained-exercises"
@@ -407,41 +381,33 @@ export function MostTrainedExercisesPreviewCard({
           )}
           {onExpand && (
             <IconButton
-              variant="outlined"
-              size="sm"
+              variant="tonal"
+              square
               icon={SquareArrowOutUpRight}
               label={t('Voir tous les exercices pratiqués', 'View all trained exercises')}
               onClick={onExpand}
             />
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      {chartData.length === 0 ? (
+      {top.length === 0 ? (
         <p className="py-8 text-center text-body-small text-outline">
           {t('Aucun exercice sur cette période.', 'No exercises in this period.')}
         </p>
       ) : (
-        <BentoBarChart
-          data={chartData}
-          height={205}
-          xTickAngle={-30}
-          xAxisHeight={58}
-          series={[{ key: 'sessions', label: t('Séances', 'Workouts'), color: '#38bdf8' }]}
-          formatTooltip={(v) =>
-            lang === 'en'
-              ? `${v} workout${v > 1 ? 's' : ''}`
-              : `${v} séance${v > 1 ? 's' : ''}`
-          }
-          onBarClick={
-            onSelectExercise
-              ? (datum) => {
-                  if (typeof datum.exerciseId === 'string') {
-                    onSelectExercise(datum.exerciseId)
-                  }
-                }
-              : undefined
-          }
+        <RankedBarList
+          items={top.map((item) => ({
+            key: item.exerciseId,
+            label: item.name,
+            valueLabel:
+              lang === 'en'
+                ? `${item.sessionsCount} workout${item.sessionsCount > 1 ? 's' : ''}`
+                : `${item.sessionsCount} séance${item.sessionsCount > 1 ? 's' : ''}`,
+            segments: [{ value: item.sessionsCount, className: 'bg-primary' }],
+          }))}
+          onSelect={onSelectExercise}
         />
       )}
     </BentoBox>
