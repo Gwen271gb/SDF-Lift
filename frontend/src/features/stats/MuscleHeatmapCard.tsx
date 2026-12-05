@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Dumbbell, HelpCircle, X } from 'lucide-react'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
 import { BentoBox } from '@/components/ui/BentoBox'
+import { CardHeader } from '@/components/ui/CardHeader'
+import { IconButton } from '@/components/ui/IconButton'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { getMuscleLabel } from '@/data/exerciseCatalog'
 import {
@@ -16,6 +18,7 @@ import {
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import { MUSCLE_HEAT } from '@/theme/dataColors'
 
 export type MuscleScope = 'day' | 'week'
 
@@ -24,7 +27,7 @@ const INTENSITY_LEVELS = [
     level: 0,
     label: 'Repos',
     labelEn: 'Rest',
-    color: '#9ca2ae',
+    color: MUSCLE_HEAT[0],
     dayRange: '0 exo',
     weekRange: '0 exo',
     dayRangeEn: '0 ex.',
@@ -34,7 +37,7 @@ const INTENSITY_LEVELS = [
     level: 1,
     label: 'Léger',
     labelEn: 'Light',
-    color: '#f2b8b5',
+    color: MUSCLE_HEAT[1],
     dayRange: '1 exo',
     weekRange: '1–2 exos',
     dayRangeEn: '1 ex.',
@@ -44,7 +47,7 @@ const INTENSITY_LEVELS = [
     level: 2,
     label: 'Modéré',
     labelEn: 'Moderate',
-    color: '#f18c86',
+    color: MUSCLE_HEAT[2],
     dayRange: '2 exos',
     weekRange: '3–4 exos',
     dayRangeEn: '2 ex.',
@@ -54,7 +57,7 @@ const INTENSITY_LEVELS = [
     level: 3,
     label: 'Soutenu',
     labelEn: 'High',
-    color: '#ee5f56',
+    color: MUSCLE_HEAT[3],
     dayRange: '3 exos',
     weekRange: '5–6 exos',
     dayRangeEn: '3 ex.',
@@ -64,13 +67,13 @@ const INTENSITY_LEVELS = [
     level: 4,
     label: 'Intense',
     labelEn: 'Intense',
-    color: '#df423a',
+    color: MUSCLE_HEAT[4],
     dayRange: '4+ exos',
     weekRange: '7+ exos',
     dayRangeEn: '4+ ex.',
     weekRangeEn: '7+ ex.',
   },
-] as const
+]
 
 function getIntensityLevel(
   exerciseCount: number,
@@ -161,23 +164,20 @@ export function MuscleHeatmapCard({
 
   return (
     <BentoBox span={2} className="space-y-4 p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[16px] font-semibold tracking-tight text-white">
-            {t('Muscles travaillés', 'Muscles worked')}
-          </p>
-          <p className="mt-0.5 text-xs text-zinc-400 tabular-nums">
+      <CardHeader
+        title={t('Muscles travaillés', 'Muscles worked')}
+        subtitle={
+          <span className="tabular-nums">
             {uniqueExercisesCount}{' '}
             {t(
               `exercice${uniqueExercisesCount > 1 ? 's' : ''}`,
               `exercise${uniqueExercisesCount !== 1 ? 's' : ''}`,
             )}{' '}
-            · {muscleMap.size}{' '}
-            {t('groupes sollicités', 'muscle groups')}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1.5">
+            · {muscleMap.size} {t('groupes sollicités', 'muscle groups')}
+          </span>
+        }
+        actions={
+          <>
           {showPin && (
             <ChartPinButton
               kind="muscle-heatmap"
@@ -185,21 +185,17 @@ export function MuscleHeatmapCard({
               subtitle={t('Schéma anatomique interactif', 'Interactive anatomical diagram')}
             />
           )}
-          <button
-            type="button"
+          <IconButton
+            icon={HelpCircle}
+            variant="tonal"
+            square
+            selected={showHelp}
+            label={t('Comprendre les couleurs', 'Understand the colors')}
             onClick={() => setShowHelp((v) => !v)}
-            aria-label={t('Comprendre les couleurs', 'Understand the colors')}
-            className={cn(
-              'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors',
-              showHelp
-                ? 'border-white/30 bg-white/15 text-white'
-                : 'border-white/[0.08] bg-black/40 text-zinc-400 hover:text-white',
-            )}
-          >
-            <HelpCircle className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
+          />
+          </>
+        }
+      />
 
       <SegmentedControl
         layoutId="muscle-scope-pill"
@@ -215,9 +211,9 @@ export function MuscleHeatmapCard({
       />
 
       {showHelp && (
-        <div className="space-y-2.5 rounded-2xl border border-white/[0.08] bg-black/60 p-3.5 text-xs">
+        <div className="space-y-2.5 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/60 p-3.5 text-body-small">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-white">
+            <span className="font-semibold text-on-surface">
               {t('Lecture de la carte', 'Reading the map')} (
               {scope === 'day' ? t('séance', 'workout') : t('7 jours', '7 days')})
             </span>
@@ -225,23 +221,23 @@ export function MuscleHeatmapCard({
               type="button"
               onClick={() => setShowHelp(false)}
               aria-label={t("Fermer l'aide", 'Close help')}
-              className="text-zinc-500 hover:text-white"
+              className="text-outline hover:text-on-surface"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          <p className="text-[11px] leading-relaxed text-zinc-400">
+          <p className="text-label-small leading-relaxed text-on-surface-variant">
             {isEn ? (
               <>
                 The color reflects the{' '}
-                <strong className="text-zinc-200">number of exercises done</strong>{' '}
+                <strong className="text-on-surface">number of exercises done</strong>{' '}
                 working each muscle group. Tap a muscle to see the details and
                 the sets performed.
               </>
             ) : (
               <>
                 La couleur reflète le{' '}
-                <strong className="text-zinc-200">
+                <strong className="text-on-surface">
                   nombre d&apos;exercices réalisés
                 </strong>{' '}
                 sollicitant chaque groupe musculaire. Appuie sur un muscle pour voir
@@ -256,8 +252,8 @@ export function MuscleHeatmapCard({
                   className="h-2.5 w-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: tier.color }}
                 />
-                <span className="font-medium text-white">{isEn ? tier.labelEn : tier.label}</span>
-                <span className="text-[11px] text-zinc-500 tabular-nums">
+                <span className="font-medium text-on-surface">{isEn ? tier.labelEn : tier.label}</span>
+                <span className="text-label-small text-outline tabular-nums">
                   (
                   {scope === 'day'
                     ? isEn
@@ -291,7 +287,7 @@ export function MuscleHeatmapCard({
         />
       </div>
 
-      <div className="flex items-center justify-between px-1 text-[11px] text-zinc-500">
+      <div className="flex items-center justify-between px-1 text-label-small text-outline">
         <div className="flex items-center gap-1.5">
           <span
             className="h-2.5 w-2.5 rounded-full"
@@ -316,18 +312,18 @@ export function MuscleHeatmapCard({
       </div>
 
       {selectedMuscle && (
-        <div className="space-y-2.5 rounded-2xl border border-white/10 bg-black/55 p-3.5">
+        <div className="space-y-2.5 rounded-2xl border border-outline-variant bg-surface-container-lowest/55 p-3.5">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span
-                className="h-3 w-3 shrink-0 rounded-full ring-2 ring-white/15"
+                className="h-3 w-3 shrink-0 rounded-full ring-2 ring-outline-variant"
                 style={{ backgroundColor: selectedMeta.color }}
               />
               <div>
-                <p className="text-[14px] font-semibold text-white">
+                <p className="text-body-medium font-semibold text-on-surface">
                   {getMuscleLabel(selectedMuscle, lang)}
                 </p>
-                <p className="text-[11px] text-zinc-400 tabular-nums">
+                <p className="text-label-small text-on-surface-variant tabular-nums">
                   {isEn ? selectedMeta.labelEn : selectedMeta.label} ·{' '}
                   {selectedEntry?.exerciseCount ?? 0}{' '}
                   {isEn
@@ -345,29 +341,29 @@ export function MuscleHeatmapCard({
               type="button"
               onClick={() => setSelectedMuscle(null)}
               aria-label={t('Fermer le détail', 'Close details')}
-              className="rounded-full p-1 text-zinc-500 hover:text-white"
+              className="rounded-full p-1 text-outline hover:text-on-surface"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
           {selectedEntry && selectedEntry.exercises.length > 0 ? (
-            <ul className="space-y-1.5 border-t border-white/[0.06] pt-2">
+            <ul className="space-y-1.5 border-t border-outline-variant/50 pt-2">
               {selectedEntry.exercises.map((ex) => (
                 <li
                   key={`${selectedMuscle}-${ex.exerciseId}`}
-                  className="flex items-center justify-between gap-2 text-xs"
+                  className="flex items-center justify-between gap-2 text-body-small"
                 >
-                  <span className="flex min-w-0 items-center gap-2 text-zinc-200">
-                    <Dumbbell className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                  <span className="flex min-w-0 items-center gap-2 text-on-surface">
+                    <Dumbbell className="h-3.5 w-3.5 shrink-0 text-outline" />
                     <span className="truncate">{ex.name}</span>
                   </span>
                   <span
                     className={cn(
                       'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums',
                       ex.role === 'primary'
-                        ? 'bg-[#ee5f56]/20 text-[#f2b8b5]'
-                        : 'bg-white/[0.06] text-zinc-400',
+                        ? 'bg-primary-container text-on-primary-container'
+                        : 'bg-surface-container-highest text-on-surface-variant',
                     )}
                   >
                     {ex.role === 'primary' ? t('Princ.', 'Prim.') : 'Sec.'} · {ex.sets} {t('s.', 'sets')}
@@ -376,47 +372,45 @@ export function MuscleHeatmapCard({
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-zinc-500">
+            <p className="text-body-small text-outline">
               {t('Aucun exercice réalisé pour ce muscle sur la période.', 'No exercises done for this muscle in this period.')}
             </p>
           )}
         </div>
       )}
 
-      <div className="space-y-2 border-t border-white/[0.06] pt-3">
-        <div className="flex items-center justify-between text-[11px]">
-          <span className="font-medium text-zinc-400">{t('Répartition', 'Split')}</span>
-          <div className="flex items-center gap-3 text-zinc-400 tabular-nums">
-            <span>
-              {t('Haut', 'Upper')} <strong className="text-white">{balance.upperPct}%</strong>
-            </span>
-            <span>
-              {t('Bas', 'Lower')} <strong className="text-white">{balance.lowerPct}%</strong>
-            </span>
-            <span>
-              {t('Tronc', 'Core')} <strong className="text-white">{balance.corePct}%</strong>
-            </span>
-          </div>
+      {/* Upper / lower / core split: segmented pill bar in theme colors */}
+      <div className="space-y-3 rounded-[24px] bg-surface-container-high p-4">
+        <p className="text-title-medium-emphasized text-on-surface">{t('Répartition', 'Split')}</p>
+        <div className="flex h-4 w-full gap-[3px]">
+          {[
+            { pct: balance.upperPct, cls: 'bg-primary' },
+            { pct: balance.lowerPct, cls: 'bg-tertiary' },
+            { pct: balance.corePct, cls: 'bg-secondary' },
+          ]
+            .filter((seg) => seg.pct > 0)
+            .map((seg) => (
+              <div
+                key={seg.cls}
+                className={cn('h-full rounded-full transition-all duration-300', seg.cls)}
+                style={{ flexGrow: seg.pct, flexBasis: 0 }}
+              />
+            ))}
         </div>
-        <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-          {balance.upperPct > 0 && (
-            <div
-              className="h-full bg-[#df423a] transition-all duration-300"
-              style={{ width: `${balance.upperPct}%` }}
-            />
-          )}
-          {balance.lowerPct > 0 && (
-            <div
-              className="h-full bg-[#ee5f56] transition-all duration-300"
-              style={{ width: `${balance.lowerPct}%` }}
-            />
-          )}
-          {balance.corePct > 0 && (
-            <div
-              className="h-full bg-[#f2b8b5] transition-all duration-300"
-              style={{ width: `${balance.corePct}%` }}
-            />
-          )}
+        <div className="grid grid-cols-3 gap-2 tabular-nums">
+          {[
+            { label: t('Haut', 'Upper'), pct: balance.upperPct, dot: 'bg-primary' },
+            { label: t('Bas', 'Lower'), pct: balance.lowerPct, dot: 'bg-tertiary' },
+            { label: t('Tronc', 'Core'), pct: balance.corePct, dot: 'bg-secondary' },
+          ].map((item) => (
+            <div key={item.dot}>
+              <span className="flex items-center gap-1.5 text-label-large text-on-surface-variant">
+                <span className={cn('h-2.5 w-2.5 rounded-full', item.dot)} />
+                {item.label}
+              </span>
+              <span className="text-headline-small-emphasized text-on-surface">{item.pct}%</span>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -431,18 +425,18 @@ export function MuscleHeatmapCard({
               type="button"
               onClick={() => handleToggleMuscle(entry.muscle)}
               className={cn(
-                'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                'state-layer flex h-9 items-center gap-2 rounded-full px-3.5 text-label-large transition-colors',
                 isSelected
-                  ? 'border-white/40 bg-white/15 text-white'
-                  : 'border-white/[0.07] bg-black/40 text-zinc-300 hover:border-white/20',
+                  ? 'bg-secondary-container text-on-secondary-container'
+                  : 'bg-surface-container-high text-on-surface',
               )}
             >
               <span
-                className="h-2 w-2 rounded-full"
+                className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: tierColor }}
               />
               <span>{entry.label}</span>
-              <span className="text-zinc-500 tabular-nums">
+              <span className="text-outline tabular-nums">
                 {entry.exerciseCount}
               </span>
             </button>

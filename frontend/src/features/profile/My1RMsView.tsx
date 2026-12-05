@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ChevronRight, Search, Trophy, X } from 'lucide-react'
+import { ChevronRight, Trophy } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
 import {
   getAllExercises,
@@ -8,6 +8,9 @@ import {
 import { useI18n } from '@/lib/i18n'
 import { computeExerciseStats } from '@/lib/statsEngine'
 import { useAppData } from '@/store/AppDataContext'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { IconButton } from '@/components/ui/IconButton'
+import { SearchField } from '@/components/ui/SearchField'
 
 interface My1RMsViewProps {
   onBack: () => void
@@ -47,49 +50,26 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('Retour', 'Back')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-[21px] font-bold tracking-tight text-white">
-            {t('Mes 1RM', 'My 1RMs')}
-          </h1>
-          <p className="text-xs text-zinc-500">
+      <PageHeader
+        title={t('Mes 1RM', 'My 1RMs')}
+        subtitle={
+          <>
             {t('Formule :', 'Formula:')}{' '}
             {settings.oneRmFormula === 'brzycki' ? 'Brzycki' : 'Epley'} ·{' '}
             {t('référence manuelle éditable', 'editable manual override')}
-          </p>
-        </div>
-      </header>
+          </>
+        }
+        onBack={onBack}
+      />
 
-      <div className="bento-surface flex items-center gap-2 rounded-full px-3.5 py-2.5">
-        <Search className="h-4 w-4 text-zinc-400" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('Rechercher un exercice…', 'Search an exercise…')}
-          className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
-        />
-        {search && (
-          <button
-            type="button"
-            onClick={() => setSearch('')}
-            className="text-zinc-400 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
+      <SearchField
+        value={search}
+        onChange={setSearch}
+        placeholder={t('Rechercher un exercice…', 'Search an exercise…')}
+      />
 
       {rows.length === 0 ? (
-        <BentoBox span={2} className="p-6 text-center text-sm text-zinc-500">
+        <BentoBox span={2} className="p-6 text-center text-body-medium text-outline">
           {t('Aucun 1RM enregistré pour le moment.', 'No 1RM recorded yet.')}
         </BentoBox>
       ) : (
@@ -106,10 +86,10 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
                     }
                     className="min-w-0 flex-1 text-left"
                   >
-                    <p className="truncate text-[14px] font-semibold text-white">
+                    <p className="truncate text-title-medium-emphasized text-on-surface">
                       {row.ex.name}
                     </p>
-                    <p className="text-[11px] text-zinc-500 tabular-nums">
+                    <p className="text-body-medium text-on-surface-variant tabular-nums">
                       {t('Estimé :', 'Estimated:')} {row.estimated1RM} kg
                       {row.manual1RM
                         ? ` · ${t('Manuel :', 'Manual:')} ${row.manual1RM} kg`
@@ -118,25 +98,24 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
                   </button>
 
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="flex items-center gap-1 rounded-full bg-white/[0.08] px-2.5 py-1 text-xs font-bold text-white tabular-nums">
-                      <Trophy className="h-3 w-3 text-amber-300" />
+                    <span className="flex items-center gap-1.5 rounded-full bg-tertiary-container px-3 py-1.5 text-title-small-emphasized text-on-tertiary-container tabular-nums">
+                      <Trophy className="h-4 w-4" />
                       {row.effective1RM} kg
                     </span>
-                    <button
-                      type="button"
+                    <IconButton
+                      variant="outlined"
+                      size="sm"
+                      icon={ChevronRight}
+                      label={t(`Ouvrir ${row.ex.name}`, `Open ${row.ex.name}`)}
                       onClick={() => onOpenExercise(row.ex.id)}
-                      aria-label={t(`Ouvrir ${row.ex.name}`, `Open ${row.ex.name}`)}
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-zinc-400 hover:text-white"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
+                    />
                   </div>
                 </div>
 
                 {isOpen && (
-                  <div className="space-y-3 border-t border-white/[0.06] pt-3 text-xs">
-                    <label className="flex items-center justify-between rounded-2xl bg-black/45 px-3 py-2">
-                      <span className="text-zinc-400">
+                  <div className="space-y-3 border-t border-outline-variant/50 pt-3 text-body-small">
+                    <label className="flex items-center justify-between rounded-2xl bg-surface-container-lowest/45 px-3 py-2">
+                      <span className="text-on-surface-variant">
                         {t('1RM manuel (prioritaire)', 'Manual 1RM (takes priority)')}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -152,9 +131,9 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
                               Number.isFinite(v) && v > 0 ? v : null,
                             )
                           }}
-                          className="w-16 rounded-lg bg-white/[0.06] px-2 py-1 text-right font-bold text-white tabular-nums outline-none"
+                          className="w-16 rounded-lg bg-on-surface/[0.06] px-2 py-1 text-right font-bold text-on-surface tabular-nums outline-none"
                         />
-                        <span className="text-zinc-500">kg</span>
+                        <span className="text-outline">kg</span>
                       </div>
                     </label>
 
@@ -162,10 +141,10 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
                       {PCT_STEPS.map((pct) => (
                         <div
                           key={pct}
-                          className="rounded-xl bg-black/35 px-2 py-1.5"
+                          className="rounded-xl bg-surface-container-lowest/35 px-2 py-1.5"
                         >
-                          <p className="text-[10px] text-zinc-500">{pct}%</p>
-                          <p className="font-semibold text-white">
+                          <p className="text-[10px] text-outline">{pct}%</p>
+                          <p className="font-semibold text-on-surface">
                             {Math.round(((row.effective1RM * pct) / 100) * 2) /
                               2}{' '}
                             kg

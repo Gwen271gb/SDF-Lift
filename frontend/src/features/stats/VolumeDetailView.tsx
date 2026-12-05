@@ -1,6 +1,6 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ChevronDown, HelpCircle, X } from 'lucide-react'
+import { ChevronDown, HelpCircle, X } from 'lucide-react'
 import { BentoTrendChart } from '@/components/charts/BentoTrendChart'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
 import { BentoBox } from '@/components/ui/BentoBox'
@@ -13,6 +13,8 @@ import {
 import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { StatsPeriod } from '@/types/workout'
+import { IconButton } from '@/components/ui/IconButton'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 interface VolumeDetailViewProps {
   initialPeriod: StatsPeriod
@@ -68,49 +70,35 @@ export function VolumeDetailView({
   return (
     <div className="space-y-4">
       {/* Header fidèle à pasted-image-14-18-43 */}
-      <header className="flex items-center justify-between gap-2 pt-2">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={t('Retour', 'Back')}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div>
-            <h1 className="text-[20px] font-bold tracking-tight text-white">
-              Volume
-            </h1>
-            <p className="text-xs text-zinc-500">{t('Charge totale soulevée (kg)', 'Total weight lifted (kg)')}</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShowHelp((v) => !v)}
-            aria-label={t('Aide sur le graphique', 'Chart help')}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-black/40 text-zinc-400 hover:text-white"
-          >
-            <HelpCircle className="h-4 w-4" />
-          </button>
-          <ChartPinButton
-            kind="volume-trend"
-            title={t('Volume en kg (tendance datée)', 'Volume in kg (dated trend)')}
-            subtitle={t('Points réels et courbe lissée', 'Data points and smoothed curve')}
-          />
-        </div>
-      </header>
+      <PageHeader
+        title="Volume"
+        subtitle={t('Charge totale soulevée (kg)', 'Total weight lifted (kg)')}
+        onBack={onBack}
+        actions={
+          <>
+            <IconButton
+              icon={HelpCircle}
+              label={t('Aide sur le graphique', 'Chart help')}
+              size="sm"
+              onClick={() => setShowHelp((v) => !v)}
+            />
+            <ChartPinButton
+              kind="volume-trend"
+              title={t('Volume en kg (tendance datée)', 'Volume in kg (dated trend)')}
+              subtitle={t('Points réels et courbe lissée', 'Data points and smoothed curve')}
+            />
+          </>
+        }
+      />
 
       <div className="flex justify-end">
         <button
           type="button"
           onClick={cyclePeriod}
-          className="bento-surface flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-zinc-200 active:scale-95"
+          className="bento-surface flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-body-small font-medium text-on-surface active:scale-95"
         >
           <span>{getStatsPeriodLabel(period)}</span>
-          <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+          <ChevronDown className="h-3.5 w-3.5 text-on-surface-variant" />
         </button>
       </div>
 
@@ -127,13 +115,13 @@ export function VolumeDetailView({
       />
 
       {showHelp && (
-        <BentoBox span={2} className="space-y-1.5 p-3.5 text-xs text-zinc-400">
-          <div className="flex items-center justify-between text-white">
+        <BentoBox span={2} className="space-y-1.5 p-3.5 text-body-small text-on-surface-variant">
+          <div className="flex items-center justify-between text-on-surface">
             <span className="font-semibold">{t('Lecture du graphique', 'Reading the chart')}</span>
             <button
               type="button"
               onClick={() => setShowHelp(false)}
-              className="text-zinc-500 hover:text-white"
+              className="text-outline hover:text-on-surface"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -149,7 +137,7 @@ export function VolumeDetailView({
 
       <BentoBox span={2} className="p-4">
         {series.length === 0 ? (
-          <p className="py-10 text-center text-sm text-zinc-500">
+          <p className="py-10 text-center text-body-medium text-outline">
             {t('Aucune donnée sur cette période.', 'No data in this period.')}
           </p>
         ) : (
@@ -159,24 +147,24 @@ export function VolumeDetailView({
 
       <div className="grid grid-cols-3 gap-2.5">
         <BentoBox className="p-3.5">
-          <p className="text-[11px] text-zinc-500">{t('Volume total', 'Total volume')}</p>
-          <p className="mt-1 text-[16px] font-bold text-white tabular-nums">
+          <p className="text-label-small text-outline">{t('Volume total', 'Total volume')}</p>
+          <p className="mt-1 text-body-large font-bold text-on-surface tabular-nums">
             {formatFrenchNumber(summary.total)}{' '}
-            <span className="text-[11px] font-normal text-zinc-400">kg</span>
+            <span className="text-label-small font-normal text-on-surface-variant">kg</span>
           </p>
         </BentoBox>
         <BentoBox className="p-3.5">
-          <p className="text-[11px] text-zinc-500">{t('Moyenne', 'Average')}</p>
-          <p className="mt-1 text-[16px] font-bold text-white tabular-nums">
+          <p className="text-label-small text-outline">{t('Moyenne', 'Average')}</p>
+          <p className="mt-1 text-body-large font-bold text-on-surface tabular-nums">
             {formatFrenchNumber(summary.avg)}{' '}
-            <span className="text-[11px] font-normal text-zinc-400">kg</span>
+            <span className="text-label-small font-normal text-on-surface-variant">kg</span>
           </p>
         </BentoBox>
         <BentoBox className="p-3.5">
-          <p className="text-[11px] text-zinc-500">{t('Pic', 'Peak')}</p>
-          <p className="mt-1 text-[16px] font-bold text-white tabular-nums">
+          <p className="text-label-small text-outline">{t('Pic', 'Peak')}</p>
+          <p className="mt-1 text-body-large font-bold text-on-surface tabular-nums">
             {formatFrenchNumber(summary.peak)}{' '}
-            <span className="text-[11px] font-normal text-zinc-400">kg</span>
+            <span className="text-label-small font-normal text-on-surface-variant">kg</span>
           </p>
         </BentoBox>
       </div>

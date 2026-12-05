@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Dumbbell, Pause, Play } from 'lucide-react'
+import { Dumbbell, Pause, Play, Timer } from 'lucide-react'
 import { RestTimerKeypadDrawer } from '@/components/workout/RestTimerKeypadDrawer'
 import { getWorkoutColorHex } from '@/data/workoutColors'
 import { useI18n } from '@/lib/i18n'
@@ -9,6 +9,9 @@ import {
 } from '@/lib/workoutTools'
 import { useAppData } from '@/store/AppDataContext'
 import { cn } from '@/lib/utils'
+import { IconButton } from '@/components/ui/IconButton'
+import { WavyProgress } from '@/components/ui/WavyProgress'
+import { MaterialShape } from '@/components/ui/MaterialShape'
 
 interface ActiveWorkoutBarProps {
   onOpenTimerSettings?: () => void
@@ -53,6 +56,16 @@ export function ActiveWorkoutBar({
       )
     : 0
 
+  // idle = not started for this set yet; paused = stopped mid-countdown.
+  const atStart = settings.restTimerCountUp
+    ? restTimer.remainingSeconds === 0
+    : restTimer.remainingSeconds === restTimer.durationSeconds
+  const restState: 'running' | 'paused' | 'idle' = restTimer.running
+    ? 'running'
+    : atStart
+      ? 'idle'
+      : 'paused'
+
   const elapsedMin = Math.floor(activeSession.elapsedSeconds / 60)
   const elapsedLabel =
     elapsedMin >= 60
@@ -66,59 +79,71 @@ export function ActiveWorkoutBar({
         <div
           data-active-workout-bar="open"
           data-bar-size={isLarge ? 'large' : 'compact'}
+          data-rest-state={restState}
           className={cn(
-            'bento-glass relative flex items-center justify-between overflow-hidden rounded-full transition-all',
-            isLarge ? 'h-[62px] px-5' : 'h-11 px-4',
+            'bento-glass relative overflow-hidden px-4',
+            restState === 'idle' ? 'rounded-full py-2.5' : 'rounded-[32px] pt-3 pb-4',
           )}
         >
-          {/* Barre de progression fluide en arrière-plan */}
-          {showProgress && progress > 0 && (
-            <span
-              data-timer-progress="true"
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 bg-white/[0.1] transition-[width] duration-700 ease-linear"
-              style={{ width: `${Math.round(progress * 100)}%` }}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              {restState === 'idle' && (
+                <MaterialShape shape="cookie6" fill="fill-secondary-container" className="h-11 w-11 shrink-0 text-on-secondary-container">
+                  <Timer className="h-5 w-5" />
+                </MaterialShape>
+              )}
+              <div className="min-w-0">
+                <span className="block truncate text-label-large text-on-surface-variant">
+                  {restState === 'running'
+                    ? t('Repos entre les séries', 'Rest between sets')
+                    : restState === 'paused'
+                      ? activeSession.paused
+                        ? t('Repos en pause (séance en pause)', 'Rest paused (workout paused)')
+                        : t('Repos en pause', 'Rest paused')
+                      : t('Repos après chaque série', 'Rest after each set')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setKeypadOpen(true)}
+                  aria-label={t('Régler le chronomètre de repos', 'Set rest timer')}
+                  className={cn(
+                    'block text-left leading-none font-[700] tracking-[-0.02em] tabular-nums',
+                    restState === 'idle'
+                      ? 'mt-0.5 text-title-large-emphasized text-on-surface'
+                      : isLarge
+                        ? 'text-[52px] text-on-surface'
+                        : 'text-[40px] text-on-surface',
+                    restState === 'paused' && 'opacity-60',
+                  )}
+                >
+                  {formattedRest}
+                </button>
+              </div>
+            </div>
+            <IconButton
+              icon={restTimer.running ? Pause : Play}
+              size={restState === 'idle' ? 'lg' : 'xl'}
+              square={restState !== 'idle'}
+              wide={restState !== 'idle'}
+              variant={restState === 'idle' ? 'tonal' : 'container'}
+              iconClassName="fill-current"
+              selected={restTimer.running}
+              label={
+                restTimer.running
+                  ? t('Mettre en pause le repos', 'Pause rest timer')
+                  : t('Lancer le repos', 'Start rest timer')
+              }
+              data-haptic="toggle"
+              onClick={toggleRestTimer}
+            />
+          </div>
+          {showProgress && restState !== 'idle' && (
+            <WavyProgress
+              progress={progress}
+              animated={restTimer.running}
+              className="mt-3"
             />
           )}
-
-          <span
-            aria-hidden="true"
-            className={cn('relative z-10 shrink-0', isLarge ? 'w-10' : 'w-8')}
-          />
-          <button
-            type="button"
-            onClick={() => setKeypadOpen(true)}
-            aria-label={t('Régler le chronomètre de repos', 'Set rest timer')}
-            className={cn(
-              'relative z-10 flex-1 text-center font-bold tracking-tight text-white tabular-nums',
-              isLarge ? 'text-[34px] leading-none font-extrabold' : 'text-[21px]',
-            )}
-          >
-            {formattedRest}
-          </button>
-          <button
-            type="button"
-            onClick={toggleRestTimer}
-            aria-label={
-              restTimer.running
-                ? t('Mettre en pause le repos', 'Pause rest timer')
-                : t('Lancer le repos', 'Start rest timer')
-            }
-            className={cn(
-              'relative z-10 flex shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-white active:scale-90',
-              isLarge ? 'h-10 w-10' : 'h-8 w-8',
-            )}
-          >
-            {restTimer.running ? (
-              <Pause
-                className={cn('fill-white', isLarge ? 'h-4 w-4' : 'h-3.5 w-3.5')}
-              />
-            ) : (
-              <Play
-                className={cn('fill-white', isLarge ? 'h-4 w-4' : 'h-3.5 w-3.5')}
-              />
-            )}
-          </button>
         </div>
       ) : (
         <div
@@ -133,7 +158,7 @@ export function ActiveWorkoutBar({
             <span
               data-timer-progress="true"
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 bg-white/[0.1] transition-[width] duration-700 ease-linear"
+              className="pointer-events-none absolute inset-y-0 left-0 bg-on-surface/[0.1] transition-[width] duration-700 ease-linear"
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           )}
@@ -155,16 +180,16 @@ export function ActiveWorkoutBar({
             <div className="min-w-0">
               <p
                 className={cn(
-                  'truncate font-semibold text-white',
+                  'truncate font-semibold text-on-surface',
                   isLarge
-                    ? 'text-[15px] leading-tight'
-                    : 'text-[13px] font-medium',
+                    ? 'text-body-large leading-tight'
+                    : 'text-body-medium font-medium',
                 )}
               >
                 {activeSession.title}
               </p>
               {isLarge && (
-                <p className="text-[11px] text-zinc-400 tabular-nums">
+                <p className="text-label-small text-on-surface-variant tabular-nums">
                   {isEditing
                     ? t('Modification en cours', 'Editing workout')
                     : `${t('Séance en cours', 'Active workout')} · ${elapsedLabel}`}
@@ -174,7 +199,7 @@ export function ActiveWorkoutBar({
           </button>
 
           {isEditing ? (
-            <span className="relative z-10 ml-2 shrink-0 rounded-full bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
+            <span className="relative z-10 ml-2 shrink-0 rounded-full bg-warning/15 px-2.5 py-1 text-label-small font-semibold text-warning">
               {t('Modif.', 'Edit')}
             </span>
           ) : timerEnabled ? (
@@ -183,8 +208,8 @@ export function ActiveWorkoutBar({
               onClick={() => setKeypadOpen(true)}
               aria-label={t('Régler le chronomètre de repos', 'Set rest timer')}
               className={cn(
-                'relative z-10 ml-2 shrink-0 tracking-tight text-white tabular-nums',
-                isLarge ? 'text-[26px] font-extrabold' : 'text-[18px] font-bold',
+                'relative z-10 ml-2 shrink-0 tracking-tight text-on-surface tabular-nums',
+                isLarge ? 'text-headline-medium font-extrabold' : 'text-title-medium font-bold',
               )}
             >
               {formattedRest}
@@ -192,8 +217,8 @@ export function ActiveWorkoutBar({
           ) : (
             <span
               className={cn(
-                'relative z-10 ml-2 shrink-0 text-zinc-400 tabular-nums',
-                isLarge ? 'text-sm font-semibold' : 'text-xs font-medium',
+                'relative z-10 ml-2 shrink-0 text-on-surface-variant tabular-nums',
+                isLarge ? 'text-body-medium font-semibold' : 'text-body-small font-medium',
               )}
             >
               {elapsedLabel}

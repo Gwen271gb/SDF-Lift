@@ -47,7 +47,7 @@ function SortableItemWrapper({ id, children }: SortableItemProps) {
       aria-label={t('Réordonner', 'Reorder')}
       {...attributes}
       {...listeners}
-      className="flex h-8 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-300 active:cursor-grabbing"
+      className="flex h-8 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-outline hover:text-on-surface-variant active:cursor-grabbing"
     >
       <GripVertical className="h-4 w-4" />
     </button>

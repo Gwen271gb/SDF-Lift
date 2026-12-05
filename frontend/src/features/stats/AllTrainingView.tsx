@@ -1,6 +1,6 @@
 import { useI18n } from '@/lib/i18n'
+import { chartColors } from '@/theme/dataColors'
 import { useMemo } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
 import { BentoLineChart } from '@/components/charts/BentoLineChart'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
@@ -18,6 +18,7 @@ import {
 import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { StatsPeriod } from '@/types/workout'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 interface AllTrainingViewProps {
   period: StatsPeriod
@@ -82,32 +83,20 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('Retour aux statistiques', 'Back to stats')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-[21px] font-bold tracking-tight text-white">
-            {t('Tout mon historique', 'All my training')}
-          </h1>
-          <p className="text-xs text-zinc-500">
-            {t('Tendances hebdomadaires, régularité & types de séances', 'Weekly trends, consistency & workout types')}
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title={t('Tout mon historique', 'All my training')}
+        subtitle={t('Tendances hebdomadaires, régularité & types de séances', 'Weekly trends, consistency & workout types')}
+        onBack={onBack}
+        backLabel={t('Retour aux statistiques', 'Back to stats')}
+      />
 
       <BentoBox span={2} className="space-y-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-[15px] font-semibold text-white">
+            <p className="text-body-large font-semibold text-on-surface">
               {t('Volume hebdomadaire par couleur', 'Weekly volume by color')}
             </p>
-            <p className="text-xs text-zinc-500">
+            <p className="text-body-small text-outline">
               {t('10 dernières semaines (empilé par couleur de workout)', 'Last 10 weeks (stacked by workout color)')}
             </p>
           </div>
@@ -135,17 +124,17 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
 
       <BentoBox span={2} className="space-y-3 p-4">
         <div>
-          <p className="text-[15px] font-semibold text-white">
+          <p className="text-body-large font-semibold text-on-surface">
             {t('Fréquence hebdomadaire', 'Weekly frequency')}
           </p>
-          <p className="text-xs text-zinc-500">{t('Nombre de séances par semaine', 'Number of workouts per week')}</p>
+          <p className="text-body-small text-outline">{t('Nombre de séances par semaine', 'Number of workouts per week')}</p>
         </div>
 
         <BentoBarChart
           data={frequencyData}
           height={150}
           referenceValue={4}
-          series={[{ key: 'workouts', label: t('Séances', 'Workouts'), color: '#34d399' }]}
+          series={[{ key: 'workouts', label: t('Séances', 'Workouts'), color: chartColors.primary }]}
           formatTooltip={(v) =>
             lang === 'en'
               ? `${v} workout${v > 1 ? 's' : ''}`
@@ -161,10 +150,10 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
       <BentoBox span={2} className="space-y-3.5 p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-[15px] font-semibold text-white">
+            <p className="text-body-large font-semibold text-on-surface">
               {t('Zones de répétitions', 'Rep zones')}
             </p>
-            <p className="text-xs text-zinc-500">
+            <p className="text-body-small text-outline">
               {t('Répartition des séries de travail sur la période', 'Working set split over the period')}
             </p>
           </div>
@@ -178,16 +167,16 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
         <div className="space-y-2.5">
           {repZones.map((zone) => (
             <div key={zone.id} className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-white">
+              <div className="flex items-center justify-between text-body-small">
+                <span className="font-medium text-on-surface">
                   {zone.label}{' '}
-                  <span className="text-zinc-500">({zone.rangeLabel})</span>
+                  <span className="text-outline">({zone.rangeLabel})</span>
                 </span>
-                <span className="text-zinc-300 tabular-nums">
+                <span className="text-on-surface-variant tabular-nums">
                   {zone.sets} {t('séries', 'sets')} · <strong>{zone.percentage}%</strong>
                 </span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-on-surface/[0.06]">
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
@@ -203,17 +192,17 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
 
       <BentoBox span={2} className="space-y-3 p-4">
         <div>
-          <p className="text-[15px] font-semibold text-white">
+          <p className="text-body-large font-semibold text-on-surface">
             {t("Densité d'entraînement", 'Training density')}
           </p>
-          <p className="text-xs text-zinc-500">
+          <p className="text-body-small text-outline">
             {t('Charge moyenne soulevée par minute (kg/min)', 'Average weight lifted per minute (kg/min)')}
           </p>
         </div>
 
         <BentoLineChart
           data={densityData}
-          color="#a78bfa"
+          color={chartColors.secondary}
           primaryLabel={t('Densité', 'Density')}
           height={155}
           formatTooltip={(v) => `${v} kg/min`}

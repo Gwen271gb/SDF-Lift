@@ -1,7 +1,20 @@
 import { useMemo, useState } from 'react'
+import {
+  CalendarCheck,
+  Dumbbell,
+  Layers,
+  Repeat,
+  Timer,
+  Weight,
+  type LucideIcon,
+} from 'lucide-react'
 import { BentoLineChart } from '@/components/charts/BentoLineChart'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
-import { BentoBox } from '@/components/ui/BentoBox'
+import { Chip } from '@/components/ui/Chip'
+import { DeltaChip } from '@/components/ui/DeltaChip'
+import { SectionHeader } from '@/components/ui/SectionHeader'
+import { StatGrid } from '@/components/ui/StatGrid'
+import { themeColor } from '@/theme/cssColor'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import {
   computeOverviewSeries,
@@ -13,7 +26,7 @@ import {
   type OverviewMetricId,
 } from '@/lib/statsEngine'
 import { useI18n } from '@/lib/i18n'
-import { cn, formatFrenchNumber } from '@/lib/utils'
+import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { PinnedGraphKind, StatsPeriod } from '@/types/workout'
 
@@ -22,7 +35,7 @@ interface MetricMeta {
   pinKind: PinnedGraphKind
   label: string
   labelEn: string
-  color: string
+  icon: LucideIcon
   unitSuffix?: string
   formatValue: (val: number) => string
   formatAxis: (val: number) => string
@@ -34,7 +47,7 @@ const METRICS_CONFIG: MetricMeta[] = [
     pinKind: 'overview-workouts',
     label: 'Séances',
     labelEn: 'Workouts',
-    color: '#34d399',
+    icon: CalendarCheck,
     formatValue: (v) => `${Math.round(v)}`,
     formatAxis: (v) => `${Math.round(v)}`,
   },
@@ -43,7 +56,7 @@ const METRICS_CONFIG: MetricMeta[] = [
     pinKind: 'overview-lifted',
     label: 'Poids soulevé',
     labelEn: 'Weight lifted',
-    color: '#ee5f56',
+    icon: Dumbbell,
     unitSuffix: ' kg',
     formatValue: (v) => `${formatFrenchNumber(Math.round(v))} kg`,
     formatAxis: (v) =>
@@ -58,7 +71,7 @@ const METRICS_CONFIG: MetricMeta[] = [
     pinKind: 'overview-reps',
     label: 'Répétitions',
     labelEn: 'Reps',
-    color: '#a78bfa',
+    icon: Repeat,
     formatValue: (v) => formatFrenchNumber(Math.round(v)),
     formatAxis: (v) =>
       v >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${Math.round(v)}`,
@@ -68,7 +81,7 @@ const METRICS_CONFIG: MetricMeta[] = [
     pinKind: 'overview-sets',
     label: 'Séries',
     labelEn: 'Sets',
-    color: '#fb923c',
+    icon: Layers,
     formatValue: (v) => formatFrenchNumber(Math.round(v)),
     formatAxis: (v) =>
       v >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${Math.round(v)}`,
@@ -78,7 +91,7 @@ const METRICS_CONFIG: MetricMeta[] = [
     pinKind: 'overview-heaviest',
     label: 'Plus lourd',
     labelEn: 'Heaviest',
-    color: '#f43f5e',
+    icon: Weight,
     unitSuffix: ' kg',
     formatValue: (v) => `${formatFrenchNumber(v)} kg`,
     formatAxis: (v) => `${Math.round(v)}`,
@@ -88,7 +101,7 @@ const METRICS_CONFIG: MetricMeta[] = [
     pinKind: 'overview-time',
     label: 'Temps',
     labelEn: 'Time',
-    color: '#38bdf8',
+    icon: Timer,
     unitSuffix: 'm',
     formatValue: (v) => formatDurationMinutes(v),
     formatAxis: (v) => `${Math.round(v / 60)}h`,
@@ -180,18 +193,34 @@ export function OverviewCard({
   }
 
   const activeTotal = getMetricValue(curKpis, activeMetric.id)
+  const activePrev = getMetricValue(prevKpis, activeMetric.id)
+  const label = (m: MetricMeta) => (isEn ? m.labelEn : m.label)
+
+  /** Short delta for tiles: "+221 %", "Nouveau", "stable". */
+  const shortDelta = (cur: number, prev: number) => {
+    if (period === 'all') return null
+    if (prev <= 0 && cur <= 0) return { label: t('stable', 'flat'), trend: 'neutral' as const }
+    if (prev <= 0) return { label: t('Nouveau', 'New'), trend: 'up' as const }
+    const pct = Math.round(((cur - prev) / prev) * 100)
+    return {
+      label: `${pct > 0 ? '+' : ''}${pct} %`,
+      trend: pct > 0 ? ('up' as const) : pct < 0 ? ('down' as const) : ('neutral' as const),
+    }
+  }
+  const activeDelta =
+    period === 'all' ? null : formatDeltaLabel(activeTotal, activePrev, activeMetric.unitSuffix)
+  const chartColor = themeColor('primary')
 
   return (
-    <section className="space-y-2.5">
+    <section className="space-y-3">
       {showHeader && (
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <h2 className="text-[19px] font-bold tracking-tight text-white">
-            {t('Aperçu', 'Overview')}
-          </h2>
-        </div>
+        <SectionHeader
+          title={t('Aperçu', 'Overview')}
+          subtitle={t('Compare avec la période précédente', 'Compared with the previous period')}
+        />
       )}
 
-      <BentoBox span={2} className="space-y-3.5 p-4">
+      <div className="space-y-4 rounded-[32px] bg-surface-container p-4">
         {!controlledPeriod && (
           <SegmentedControl
             layoutId="overview-period-pill"
@@ -202,38 +231,38 @@ export function OverviewCard({
           />
         )}
 
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2">
-            <span
-              className="h-2.5 w-2.5 self-center rounded-full"
-              style={{ backgroundColor: activeMetric.color }}
-            />
-            <span className="text-[14px] font-semibold text-white">
-              {isEn ? activeMetric.labelEn : activeMetric.label}
-            </span>
-            <span className="text-[13px] font-semibold text-zinc-300 tabular-nums">
+        <div className="flex items-start justify-between gap-2 px-1">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-label-large text-on-surface-variant">
+              <activeMetric.icon className="h-4 w-4" />
+              {label(activeMetric)}
+            </p>
+            <p className="mt-0.5 truncate text-display-small-emphasized text-on-surface tabular-nums">
               {activeMetric.formatValue(activeTotal)}
-            </span>
+            </p>
+            {activeDelta && (
+              <DeltaChip
+                size="md"
+                className="mt-1"
+                label={activeDelta.label}
+                trend={activeDelta.neutral ? 'neutral' : activeDelta.positive ? 'up' : 'down'}
+              />
+            )}
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Chip
+              selected={curveMode === 'cumulative'}
               onClick={() =>
-                setCurveMode((m) =>
-                  m === 'cumulative' ? 'per-session' : 'cumulative',
-                )
+                setCurveMode((m) => (m === 'cumulative' ? 'per-session' : 'cumulative'))
               }
-              className="rounded-full border border-white/[0.08] bg-black/40 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:text-white active:scale-95"
             >
-              {curveMode === 'cumulative'
-                ? t('Cumulé', 'Cumulative')
-                : t('Par période', 'Per period')}
-            </button>
+              {t('Cumulé', 'Cumulative')}
+            </Chip>
             {showPin && (
               <ChartPinButton
                 kind={activeMetric.pinKind}
-                title={`${isEn ? activeMetric.labelEn : activeMetric.label}`}
+                title={label(activeMetric)}
                 subtitle={t(
                   'Courbe comparative vs période précédente',
                   'Comparison vs previous period',
@@ -245,67 +274,33 @@ export function OverviewCard({
 
         <BentoLineChart
           data={seriesData}
-          color={activeMetric.color}
-          primaryLabel={isEn ? activeMetric.labelEn : activeMetric.label}
+          color={chartColor}
+          primaryLabel={label(activeMetric)}
           yScale={activeMetric.id === 'heaviest' ? 'tight' : 'zero'}
-          height={165}
+          height={180}
           formatAxis={activeMetric.formatAxis}
           formatTooltip={activeMetric.formatValue}
         />
 
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-white/[0.06] pt-3">
-          {METRICS_CONFIG.map((metric) => {
-            const curVal = getMetricValue(curKpis, metric.id)
-            const prevVal = getMetricValue(prevKpis, metric.id)
-            const delta =
-              period === 'all'
-                ? { label: isEn ? 'Total' : 'Cumulé', positive: true, neutral: true }
-                : formatDeltaLabel(curVal, prevVal, metric.unitSuffix)
-            const isActive = metric.id === activeMetric.id
-
-            return (
-              <button
-                key={metric.id}
-                type="button"
-                onClick={() => setActiveMetricId(metric.id)}
-                className={cn(
-                  'flex items-start gap-2 rounded-xl px-2 py-1.5 text-left transition-colors active:scale-[0.98]',
-                  isActive ? 'bg-white/[0.07]' : 'hover:bg-white/[0.03]',
-                )}
-              >
-                <span
-                  className="mt-1 flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-full"
-                  style={{ backgroundColor: metric.color }}
-                >
-                  {isActive && (
-                    <span className="h-1 w-1 rounded-full bg-black" />
-                  )}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-[11px] text-zinc-400">
-                    {isEn ? metric.labelEn : metric.label}
-                  </p>
-                  <p className="truncate text-[13px] font-semibold text-white tabular-nums">
-                    {metric.formatValue(curVal)}
-                  </p>
-                  <p
-                    className={cn(
-                      'text-[10px] tabular-nums',
-                      delta.neutral
-                        ? 'text-zinc-500'
-                        : delta.positive
-                          ? 'text-emerald-400/90'
-                          : 'text-zinc-400',
-                    )}
-                  >
-                    {delta.label}
-                  </p>
-                </div>
-              </button>
+        <StatGrid
+          columns={2}
+          selectedKey={activeMetric.id}
+          onSelect={(key) => setActiveMetricId(key as OverviewMetricId)}
+          items={METRICS_CONFIG.map((metric) => {
+            const delta = shortDelta(
+              getMetricValue(curKpis, metric.id),
+              getMetricValue(prevKpis, metric.id),
             )
+            return {
+              key: metric.id,
+              leading: <metric.icon className="h-4 w-4 shrink-0" />,
+              label: label(metric),
+              value: metric.formatValue(getMetricValue(curKpis, metric.id)),
+              footer: delta ? <DeltaChip label={delta.label} trend={delta.trend} /> : undefined,
+            }
           })}
-        </div>
-      </BentoBox>
+        />
+      </div>
     </section>
   )
 }

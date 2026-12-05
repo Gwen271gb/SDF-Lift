@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
+import { muscleHeat } from '@/theme/dataColors'
 import {
-  ArrowLeft,
   Check,
   Clock,
   Flame,
@@ -32,6 +32,11 @@ import {
 import { formatFrenchNumber, cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, WorkoutColorToken } from '@/types/workout'
+import { IconButton } from '@/components/ui/IconButton'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { SectionTitle } from '@/components/ui/SectionTitle'
+import { themeColor } from '@/theme/cssColor'
 
 interface WorkoutDetailViewProps {
   workout: LoggedWorkout
@@ -72,9 +77,9 @@ export function WorkoutDetailView({
   const muscleFillMap = useMemo(() => {
     const m = new Map<BodyMuscleId, string>()
     for (const item of muscleBreakdown) {
-      if (item.primarySets >= 3) m.set(item.muscle, '#df423a')
-      else if (item.primarySets >= 1) m.set(item.muscle, '#ee5f56')
-      else m.set(item.muscle, '#f2b8b5')
+      if (item.primarySets >= 3) m.set(item.muscle, muscleHeat(4))
+      else if (item.primarySets >= 1) m.set(item.muscle, muscleHeat(3))
+      else m.set(item.muscle, muscleHeat(1))
     }
     return m
   }, [muscleBreakdown])
@@ -132,60 +137,44 @@ export function WorkoutDetailView({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <header className="flex items-center justify-between gap-2 pt-2">
-        <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={t('Retour au journal', 'Back to log')}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div className="min-w-0">
-            <h1 className="truncate text-[19px] font-bold tracking-tight text-white">
-              {liveWorkout.title}
-            </h1>
-            <p className="text-xs text-zinc-500">{formattedDate}</p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShareOpen(true)}
-            aria-label={t('Partager la séance', 'Share workout')}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-zinc-300 hover:text-white active:scale-95"
-          >
-            <Share2 className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setEditingColor((v) => !v)}
-            aria-label={t(`Couleur : ${colorMeta.defaultTag}`, `Color: ${colorMeta.defaultTag}`)}
-            title={t(`Couleur : ${colorMeta.defaultTag}`, `Color: ${colorMeta.defaultTag}`)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#16161a] active:scale-95"
-          >
-            <span
-              className="h-3.5 w-3.5 rounded-full"
-              style={{ backgroundColor: colorMeta.hex }}
+      <PageHeader
+        title={liveWorkout.title}
+        subtitle={formattedDate}
+        size="sm"
+        onBack={onBack}
+        backLabel={t('Retour au journal', 'Back to log')}
+        actions={
+          <>
+            <IconButton
+              icon={Share2}
+              label={t('Partager la séance', 'Share workout')}
+              onClick={() => setShareOpen(true)}
             />
-          </button>
-          <button
-            type="button"
-            onClick={handleDelete}
-            aria-label={t('Supprimer la séance', 'Delete workout')}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-zinc-400 hover:text-rose-400 active:scale-95"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-      </header>
+            <button
+              type="button"
+              onClick={() => setEditingColor((v) => !v)}
+              aria-label={t(`Couleur : ${colorMeta.defaultTag}`, `Color: ${colorMeta.defaultTag}`)}
+              title={t(`Couleur : ${colorMeta.defaultTag}`, `Color: ${colorMeta.defaultTag}`)}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant/50 bg-surface-container active:scale-95"
+            >
+              <span
+                className="h-3.5 w-3.5 rounded-full"
+                style={{ backgroundColor: colorMeta.hex }}
+              />
+            </button>
+            <IconButton
+              icon={Trash2}
+              label={t('Supprimer la séance', 'Delete workout')}
+              onClick={handleDelete}
+            />
+          </>
+        }
+      />
 
       {/* Sélecteur rapide de couleur */}
       {editingColor && (
         <BentoBox span={2} className="space-y-2 p-3.5">
-          <p className="text-xs font-medium text-zinc-400">
+          <p className="text-body-small font-medium text-on-surface-variant">
             {t('Attribuer une nouvelle couleur à cette séance :', 'Assign a new color to this workout:')}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -195,10 +184,10 @@ export function WorkoutDetailView({
                 type="button"
                 onClick={() => handleColorPick(c.id)}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium',
+                  'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-label-small font-medium',
                   liveWorkout.colorId === c.id
-                    ? 'border-white/40 bg-white/15 text-white'
-                    : 'border-white/[0.08] bg-black/40 text-zinc-300',
+                    ? 'border-outline bg-on-surface/15 text-on-surface'
+                    : 'border-outline-variant/50 bg-surface-container-lowest/40 text-on-surface-variant',
                 )}
               >
                 <span
@@ -206,7 +195,7 @@ export function WorkoutDetailView({
                   style={{ backgroundColor: c.hex }}
                 >
                   {liveWorkout.colorId === c.id && (
-                    <Check className="h-2 w-2 text-black" strokeWidth={3} />
+                    <Check className="h-2 w-2 text-on-primary" strokeWidth={3} />
                   )}
                 </span>
                 <span>{getWorkoutColor(c.id).defaultTag}</span>
@@ -217,51 +206,53 @@ export function WorkoutDetailView({
       )}
 
       {/* Méta durée & kcal + CTA Refaire */}
-      <div className="flex items-center justify-between gap-3 px-1 text-xs text-zinc-400">
+      <div className="flex items-center justify-between gap-3 px-1 text-body-small text-on-surface-variant">
         <span className="flex items-center gap-1.5">
-          <Clock className="h-3.5 w-3.5 text-zinc-500" />
+          <Clock className="h-3.5 w-3.5 text-outline" />
           {t('Durée :', 'Duration:')}{' '}
-          <strong className="text-white">
+          <strong className="text-on-surface">
             {formatDurationMinutes(totals.durationMinutes)}
           </strong>
         </span>
         {settings.showCaloriesCalculation && liveWorkout.kcal && (
           <span className="flex items-center gap-1.5">
-            <Flame className="h-3.5 w-3.5 text-amber-400" />
-            <strong className="text-white">{liveWorkout.kcal}</strong> kcal
+            <Flame className="h-3.5 w-3.5 text-warning" />
+            <strong className="text-on-surface">{liveWorkout.kcal}</strong> kcal
           </span>
         )}
       </div>
 
       <div className="grid grid-cols-[1fr_1.6fr] gap-2">
-        <button
-          type="button"
+        <Button
+          variant="tonal"
+          size="md"
+          className="flex"
           onClick={handleEdit}
-          className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-transparent text-sm font-semibold text-white transition-transform active:scale-[0.98]"
         >
           <Pencil className="h-4 w-4" />
           {t('Modifier', 'Edit')}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="tonal"
+          size="md"
+          className="flex"
           onClick={() => onTrainAgain(liveWorkout)}
-          className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] text-sm font-semibold text-white transition-transform active:scale-[0.98]"
         >
-          <Play className="h-4 w-4 fill-white" />
+          <Play className="h-4 w-4 fill-on-surface" />
           {t('Refaire', 'Repeat')}
-        </button>
+        </Button>
       </div>
 
       {/* Carte Résumé + Heatmap musculaire (pasted-image-11-34-19) */}
-      <BentoBox span={2} accentColor={colorMeta.hex} className="space-y-4 p-4 pl-5">
-        <p className="text-[16px] font-semibold text-white">
+      <BentoBox span={2} className="space-y-4 rounded-[32px] p-4">
+        <p className="text-title-large-emphasized text-on-surface">
           {t('Résumé', 'Summary')}
         </p>
 
         <div className="grid grid-cols-2 items-center gap-3 px-1 py-2">
           <StrengthLogBodySvg
             side="front"
-            getMuscleFill={(m) => muscleFillMap.get(m) ?? '#9ca2ae'}
+            getMuscleFill={(m) => muscleFillMap.get(m) ?? themeColor('outline-variant')}
             selectedMuscle={selectedMuscle}
             onSelectMuscle={(m) =>
               setSelectedMuscle((prev) => (prev === m ? null : m))
@@ -270,7 +261,7 @@ export function WorkoutDetailView({
           />
           <StrengthLogBodySvg
             side="back"
-            getMuscleFill={(m) => muscleFillMap.get(m) ?? '#9ca2ae'}
+            getMuscleFill={(m) => muscleFillMap.get(m) ?? themeColor('outline-variant')}
             selectedMuscle={selectedMuscle}
             onSelectMuscle={(m) =>
               setSelectedMuscle((prev) => (prev === m ? null : m))
@@ -280,11 +271,11 @@ export function WorkoutDetailView({
         </div>
 
         {selectedMuscle && (
-          <div className="rounded-2xl border border-white/10 bg-black/45 px-3 py-2 text-xs">
-            <span className="font-semibold text-white">
+          <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest/45 px-3 py-2 text-body-small">
+            <span className="font-semibold text-on-surface">
               {getMuscleLabel(selectedMuscle, lang)}
             </span>{' '}
-            <span className="text-zinc-400">
+            <span className="text-on-surface-variant">
               —{' '}
               {selectedMuscleItem
                 ? `${selectedMuscleItem.primarySets} ${t('séries princ.', 'primary sets')} · ${selectedMuscleItem.secondarySets} ${t('sec.', 'sec.')}`
@@ -293,44 +284,44 @@ export function WorkoutDetailView({
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-3 border-t border-white/[0.06] pt-3 tabular-nums">
+        <div className="grid grid-cols-3 gap-3 border-t border-outline-variant/50 pt-3 tabular-nums">
           <div>
-            <p className="text-[11px] text-zinc-500">{t('Exercices', 'Exercises')}</p>
-            <p className="mt-0.5 text-[16px] font-bold text-white">
+            <p className="text-label-small text-outline">{t('Exercices', 'Exercises')}</p>
+            <p className="mt-0.5 text-body-large font-bold text-on-surface">
               {totals.exercisesCount}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-zinc-500">{t('Séries', 'Sets')}</p>
-            <p className="mt-0.5 text-[16px] font-bold text-white">
+            <p className="text-label-small text-outline">{t('Séries', 'Sets')}</p>
+            <p className="mt-0.5 text-body-large font-bold text-on-surface">
               {totals.sets}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-zinc-500">Reps</p>
-            <p className="mt-0.5 text-[16px] font-bold text-white">
+            <p className="text-label-small text-outline">Reps</p>
+            <p className="mt-0.5 text-body-large font-bold text-on-surface">
               {totals.reps}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-zinc-500">Volume</p>
-            <p className="mt-0.5 text-[16px] font-bold text-white">
+            <p className="text-label-small text-outline">Volume</p>
+            <p className="mt-0.5 text-body-large font-bold text-on-surface">
               {formatFrenchNumber(totals.liftedKg)}{' '}
-              <span className="text-xs font-normal text-zinc-400">kg</span>
+              <span className="text-body-small font-normal text-on-surface-variant">kg</span>
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-zinc-500">{t('Plus lourd', 'Heaviest')}</p>
-            <p className="mt-0.5 text-[16px] font-bold text-white">
+            <p className="text-label-small text-outline">{t('Plus lourd', 'Heaviest')}</p>
+            <p className="mt-0.5 text-body-large font-bold text-on-surface">
               {formatFrenchNumber(totals.heaviestKg)}{' '}
-              <span className="text-xs font-normal text-zinc-400">kg</span>
+              <span className="text-body-small font-normal text-on-surface-variant">kg</span>
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-zinc-500">{t('Moyenne', 'Average')}</p>
-            <p className="mt-0.5 text-[16px] font-bold text-white">
+            <p className="text-label-small text-outline">{t('Moyenne', 'Average')}</p>
+            <p className="mt-0.5 text-body-large font-bold text-on-surface">
               {formatFrenchNumber(totals.averageWeightKg)}{' '}
-              <span className="text-xs font-normal text-zinc-400">kg</span>
+              <span className="text-body-small font-normal text-on-surface-variant">kg</span>
             </p>
           </div>
         </div>
@@ -340,24 +331,24 @@ export function WorkoutDetailView({
       {highlights.length > 0 && (
         <BentoBox span={2} className="space-y-2.5 p-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-emerald-400" />
-            <p className="text-[15px] font-semibold text-white">
+            <Sparkles className="h-4 w-4 text-success" />
+            <p className="text-body-large font-semibold text-on-surface">
               Temps forts & Records (PR)
             </p>
           </div>
-          <div className="space-y-2 border-t border-white/[0.06] pt-2.5">
+          <div className="space-y-2 border-t border-outline-variant/50 pt-2.5">
             {highlights.map((pr, idx) => (
               <div
                 key={`${pr.exerciseId}-${idx}`}
-                className="flex items-center justify-between gap-2 text-xs"
+                className="flex items-center justify-between gap-2 text-body-small"
               >
-                <span className="font-medium text-white">
-                  <span className="mr-1.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                <span className="font-medium text-on-surface">
+                  <span className="mr-1.5 rounded bg-success/20 px-1.5 py-0.5 text-[10px] font-bold text-success">
                     PR
                   </span>
                   {pr.exerciseName}
                 </span>
-                <span className="shrink-0 font-semibold text-zinc-200 tabular-nums">
+                <span className="shrink-0 font-semibold text-on-surface tabular-nums">
                   {pr.valueLabel}
                 </span>
               </div>
@@ -368,9 +359,9 @@ export function WorkoutDetailView({
 
       {/* Détail des exercices & séries */}
       <div className="space-y-2.5">
-        <h2 className="px-1 text-[13px] font-semibold uppercase tracking-wider text-zinc-500">
+        <SectionTitle variant="overline">
           {t('Détail des séries', 'Set details')}
-        </h2>
+        </SectionTitle>
         {groupSupersetBlocks(liveWorkout.entries).map((block) => {
           const cards = liveWorkout.entries
             .slice(block.start, block.start + block.count)
@@ -380,9 +371,9 @@ export function WorkoutDetailView({
           return (
             <BentoBox key={entry.exerciseId} span={2} className="space-y-2 p-4">
               <div className="flex items-start justify-between gap-2">
-                <p className="text-[14px] font-semibold text-white">{def.name}</p>
+                <p className="text-body-medium font-semibold text-on-surface">{def.name}</p>
                 {entry.note && (
-                  <span className="max-w-[55%] truncate rounded-full bg-white/[0.05] px-2 py-0.5 text-[11px] text-zinc-400">
+                  <span className="max-w-[55%] truncate rounded-full bg-on-surface/[0.05] px-2 py-0.5 text-label-small text-on-surface-variant">
                     {entry.note}
                   </span>
                 )}
@@ -391,13 +382,13 @@ export function WorkoutDetailView({
                 {entry.sets.map((s, idx) => (
                   <div
                     key={s.id}
-                    className="rounded-xl bg-black/35 px-3 py-1.5 text-xs tabular-nums"
+                    className="rounded-xl bg-surface-container-lowest/35 px-3 py-1.5 text-body-small tabular-nums"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-zinc-500">{t('Série', 'Set')} {idx + 1}</span>
+                        <span className="text-outline">{t('Série', 'Set')} {idx + 1}</span>
                         {s.setType === 'warmup' && (
-                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                          <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
                             {t('Échauff.', 'Warm-up')}
                           </span>
                         )}
@@ -407,7 +398,7 @@ export function WorkoutDetailView({
                           </span>
                         )}
                       </div>
-                      <span className="font-semibold text-white">
+                      <span className="font-semibold text-on-surface">
                         {s.weightKg} kg × {s.reps} reps
                       </span>
                       <div className="flex items-center gap-2">
@@ -416,13 +407,13 @@ export function WorkoutDetailView({
                             RIR {s.rir}
                           </span>
                         )}
-                        <span className="text-[11px] text-zinc-400">
+                        <span className="text-label-small text-on-surface-variant">
                           1RM ~{estimateOneRepMax(s.weightKg, s.reps)} kg
                         </span>
                       </div>
                     </div>
                     {s.note && (
-                      <p className="mt-1 text-[11px] italic text-zinc-400">
+                      <p className="mt-1 text-label-small italic text-on-surface-variant">
                         {s.note}
                       </p>
                     )}

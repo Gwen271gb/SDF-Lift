@@ -1,5 +1,8 @@
 @import "tailwindcss";
+/* The classic interface (frontend/classic) has its own build and CSS. */
+@source not "../classic";
 @import "./styles/theme.css";
+@import "./theme/m3/theme.css";
 
 @layer base {
   :root {
@@ -8,11 +11,9 @@
 
   html,
   body {
-    background-color: var(--bg-app);
-    color: #ffffff;
-    font-family:
-      -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-      "Inter", system-ui, sans-serif;
+    background-color: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overscroll-behavior-y: none;
@@ -20,30 +21,77 @@
   }
 }
 
+/* M3 card: tonal surface container, no border, no shadow (dark theme). */
 .bento-surface {
-  background: linear-gradient(180deg, var(--surface-top) 0%, var(--surface-bottom) 100%);
-  border: 1px solid var(--border-subtle);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid transparent;
+}
+
+/*
+ * M3 Expressive segmented list: each row is its own container, 2dp apart,
+ * with large outer corners and small inner corners (Android 16 style).
+ */
+.m3-list,
+.m3-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: transparent;
+  border: 0;
+}
+.m3-list > * {
+  background: var(--m3-list-item-bg, var(--md-sys-color-surface-container));
+  border-radius: var(--radius-m3-extra-small);
+  overflow: hidden;
+}
+.m3-list > :first-child {
+  border-top-left-radius: var(--radius-m3-extra-large);
+  border-top-right-radius: var(--radius-m3-extra-large);
+}
+.m3-list > :last-child {
+  border-bottom-left-radius: var(--radius-m3-extra-large);
+  border-bottom-right-radius: var(--radius-m3-extra-large);
+}
+
+/* Segmented list placed on a surface-container card: one tone higher. */
+.m3-list-high {
+  --m3-list-item-bg: var(--md-sys-color-surface-container-high);
+}
+
+/* M3 Expressive menu: segmented items on a high container, larger corners. */
+.m3-menu {
+  padding: 0;
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.35));
+}
+.m3-menu > * {
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--radius-m3-extra-small);
+  overflow: hidden;
+}
+.m3-menu > :first-child {
+  border-top-left-radius: var(--radius-m3-large-increased);
+  border-top-right-radius: var(--radius-m3-large-increased);
+}
+.m3-menu > :last-child {
+  border-bottom-left-radius: var(--radius-m3-large-increased);
+  border-bottom-right-radius: var(--radius-m3-large-increased);
 }
 
 .home-top-surface {
-  background: linear-gradient(
-    180deg,
-    var(--surface-hero-top) 0%,
-    var(--surface-hero-bottom) 100%
-  );
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  background: var(--md-sys-color-surface-container-low);
+  border-bottom-left-radius: var(--radius-m3-extra-large);
+  border-bottom-right-radius: var(--radius-m3-extra-large);
 }
 
+/* Floating surfaces (menus, toasts, nav): M3 level-3 container + shadow. */
 .bento-glass {
-  background: rgba(14, 14, 18, 0.94);
+  background: color-mix(in oklab, var(--md-sys-color-surface-container-high) 94%, transparent);
   backdrop-filter: blur(26px);
   -webkit-backdrop-filter: blur(26px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid transparent;
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    0 4px 8px 3px rgb(0 0 0 / 0.15),
+    0 1px 3px rgb(0 0 0 / 0.3);
 }
 
 .tabular-nums {
@@ -85,4 +133,14 @@
 [data-phone-frame="true"] [data-sonner-toaster] {
   --offset-top: 52px !important;
   --width: 344px !important;
+}
+
+/* M3 wavy progress: the wave travels one wavelength per cycle. */
+@keyframes m3-wavy {
+  to {
+    transform: translateX(var(--wavy-wl));
+  }
+}
+.animate-wavy {
+  animation: m3-wavy 1.1s linear infinite;
 }

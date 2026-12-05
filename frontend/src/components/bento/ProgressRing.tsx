@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
+import { themeColor } from '@/theme/cssColor'
 
 interface ProgressRingProps {
   value: number
@@ -40,7 +41,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(255,255,255,0.14)"
+          stroke={themeColor('on-surface', 0.14)}
           strokeWidth={strokeWidth}
         />
         <motion.circle
@@ -48,7 +49,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#FFFFFF"
+          stroke={themeColor('on-surface')}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -57,7 +58,7 @@ export function ProgressRing({
           transition={{ type: 'spring', stiffness: 120, damping: 20 }}
         />
       </svg>
-      <span className="absolute text-base font-medium text-white tabular-nums">
+      <span className="absolute text-body-large font-medium text-on-surface tabular-nums">
         {label}
       </span>
     </div>

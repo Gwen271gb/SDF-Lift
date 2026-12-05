@@ -5,9 +5,10 @@ import { ApiError, loadAuth, saveAuth } from '@/lib/api'
 import { apiChangePassword, apiGetMe, apiPatchMe } from '@/lib/api.account'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/Button'
 
 const inputClass =
-  'h-11 w-full rounded-2xl border border-white/[0.08] bg-black/40 px-4 text-[14px] text-white outline-none placeholder:text-zinc-600 focus:border-white/30'
+  'h-11 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/40 px-4 text-[14px] text-on-surface outline-none placeholder:text-outline-variant focus:border-outline'
 
 /** Sharing toggle + password change. Rendered only when logged in (real mode). */
 export function AccountSection() {
@@ -78,7 +79,7 @@ export function AccountSection() {
   }
 
   return (
-    <div className="space-y-3 border-t border-white/[0.06] pt-3">
+    <div className="space-y-3 border-t border-outline-variant/50 pt-3">
       <button
         type="button"
         role="switch"
@@ -87,18 +88,18 @@ export function AccountSection() {
         onClick={() => void toggleShare()}
         className="flex w-full items-center justify-between gap-3 text-left disabled:opacity-50"
       >
-        <span className="text-[13px] text-zinc-300">
+        <span className="text-[13px] text-on-surface-variant">
           {t('Partager mes séances avec mes amis', 'Share my workouts with friends')}
         </span>
         <span
           className={cn(
             'relative h-6 w-11 shrink-0 rounded-full transition-colors',
-            share ? 'bg-emerald-400' : 'bg-white/15',
+            share ? 'bg-success' : 'bg-on-surface/15',
           )}
         >
           <span
             className={cn(
-              'absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all',
+              'absolute top-0.5 h-5 w-5 rounded-full bg-primary transition-all',
               share ? 'left-[22px]' : 'left-0.5',
             )}
           />
@@ -108,7 +109,7 @@ export function AccountSection() {
       <button
         type="button"
         onClick={() => setPwOpen((v) => !v)}
-        className="flex items-center gap-2 text-[13px] text-zinc-400 active:opacity-70"
+        className="flex items-center gap-2 text-[13px] text-on-surface-variant active:opacity-70"
       >
         <KeyRound className="h-3.5 w-3.5" />
         {t('Changer le mot de passe', 'Change password')}
@@ -150,23 +151,24 @@ export function AccountSection() {
             className={inputClass}
           />
           {mismatch && (
-            <p className="px-1 text-[12px] text-amber-300">
+            <p className="px-1 text-[12px] text-warning">
               {t('Les mots de passe ne correspondent pas', 'Passwords do not match')}
             </p>
           )}
           {error && (
-            <p role="alert" className="px-1 text-[12px] text-red-400">
+            <p role="alert" className="px-1 text-[12px] text-error">
               {error}
             </p>
           )}
-          <button
+          <Button
+            size="sm"
+            fullWidth
             type="submit"
             disabled={!canSubmit}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-[13px] font-semibold text-black active:scale-95 disabled:opacity-30"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             {t('Valider le changement', 'Save password')}
-          </button>
+          </Button>
         </form>
       )}
     </div>

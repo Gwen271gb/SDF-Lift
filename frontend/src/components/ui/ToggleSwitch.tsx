@@ -1,4 +1,8 @@
+import { Check } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import { springs } from '@/theme'
 
 interface ToggleSwitchProps {
   checked: boolean
@@ -7,12 +11,13 @@ interface ToggleSwitchProps {
   disabled?: boolean
 }
 
-export function ToggleSwitch({
-  checked,
-  onChange,
-  ariaLabel,
-  disabled = false,
-}: ToggleSwitchProps) {
+/**
+ * Material 3 switch (52×32 track). The handle grows from 16px (off) to 24px
+ * (on) and to 28px while pressed, with the Expressive spatial spring.
+ */
+export function ToggleSwitch({ checked, onChange, ariaLabel, disabled = false }: ToggleSwitchProps) {
+  const [pressed, setPressed] = useState(false)
+  const handle = pressed ? 28 : checked ? 24 : 16
   return (
     <button
       type="button"
@@ -21,20 +26,26 @@ export function ToggleSwitch({
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={() => onChange(!checked)}
+      onPointerDown={() => setPressed(true)}
+      onPointerUp={() => setPressed(false)}
+      onPointerLeave={() => setPressed(false)}
       className={cn(
-        'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200 focus:outline-none',
-        checked
-          ? 'border-emerald-400/60 bg-emerald-400'
-          : 'border-white/10 bg-[#27272e]',
-        disabled && 'cursor-not-allowed opacity-50',
+        'relative inline-flex h-8 w-[52px] shrink-0 items-center rounded-full border-2 transition-colors duration-m3-short-4',
+        checked ? 'border-primary bg-primary' : 'border-outline bg-surface-container-highest',
+        disabled && 'cursor-not-allowed opacity-[0.38]',
       )}
     >
-      <span
+      <motion.span
+        initial={false}
+        animate={{ width: handle, height: handle, x: checked ? 34 - handle / 2 : 14 - handle / 2 }}
+        transition={springs.fastSpatial}
         className={cn(
-          'inline-block h-4.5 w-4.5 rounded-full bg-white shadow transition-transform duration-200',
-          checked ? 'translate-x-[22px]' : 'translate-x-[2px]',
+          'absolute top-1/2 left-0 flex -translate-y-1/2 items-center justify-center rounded-full transition-colors duration-m3-short-4',
+          checked ? 'bg-on-primary text-on-primary-container' : 'bg-outline',
         )}
-      />
+      >
+        {checked && <Check className="h-4 w-4 text-on-primary-container" strokeWidth={3} />}
+      </motion.span>
     </button>
   )
 }

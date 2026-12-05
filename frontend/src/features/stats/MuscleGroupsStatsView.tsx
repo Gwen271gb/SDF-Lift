@@ -1,6 +1,7 @@
 import { useI18n } from '@/lib/i18n'
+import { chartColors } from '@/theme/dataColors'
 import { useMemo, useState } from 'react'
-import { AlertCircle, ArrowLeft, ChevronDown } from 'lucide-react'
+import { AlertCircle, ChevronDown } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
@@ -15,6 +16,7 @@ import {
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { StatsPeriod } from '@/types/workout'
+import { PageHeader } from '@/components/ui/PageHeader'
 
 interface MuscleGroupsStatsViewProps {
   period: StatsPeriod
@@ -77,34 +79,26 @@ export function MuscleGroupsStatsView({
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('Retour aux statistiques', 'Back to stats')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-[21px] font-bold tracking-tight text-white">
-            {t('Groupes musculaires', 'Muscle groups')}
-          </h1>
-          <p className="text-xs text-zinc-500">
+      <PageHeader
+        title={t('Groupes musculaires', 'Muscle groups')}
+        subtitle={
+          <>
             {getStatsPeriodLabel(period)} · {t('Volume & équilibre', 'Volume & balance')}
-          </p>
-        </div>
-      </header>
+          </>
+        }
+        onBack={onBack}
+        backLabel={t('Retour aux statistiques', 'Back to stats')}
+      />
 
       <MuscleHeatmapCard initialScope="week" showPin />
 
       {/* Colonnes verticales : X = Muscle, Y = Set/week (période, depuis le début ou total) */}
       <BentoBox span={2} className="space-y-3 p-4">
         <div>
-          <p className="text-[15px] font-semibold text-white">
+          <p className="text-body-large font-semibold text-on-surface">
             Groupes musculaires (Set/week)
           </p>
-          <p className="text-xs text-zinc-500">
+          <p className="text-body-small text-outline">
             {chartMode === 'since-start-weekly'
               ? t(
                   `Moyenne hebdo depuis le ${chartSeries.earliestLabel ?? 'début'} (${chartSeries.weeksSpan} sem.)`,
@@ -130,19 +124,19 @@ export function MuscleGroupsStatsView({
           ]}
         />
 
-        <div className="flex items-center justify-center gap-4 text-[11px] text-zinc-400">
+        <div className="flex items-center justify-center gap-4 text-label-small text-on-surface-variant">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#dc2626]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-error" />
             {t('Principal', 'Primary')}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#f87171]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-error" />
             {t('Secondaire', 'Secondary')}
           </span>
         </div>
 
         {verticalChartData.length === 0 ? (
-          <p className="py-6 text-center text-xs text-zinc-500">
+          <p className="py-6 text-center text-body-small text-outline">
             {t('Aucune donnée sur cette période.', 'No data in this period.')}
           </p>
         ) : (
@@ -154,29 +148,29 @@ export function MuscleGroupsStatsView({
             xAxisHeight={58}
             referenceValue={chartMode === 'period-total' ? undefined : 10}
             series={[
-              { key: 'primary', label: t('Principal', 'Primary'), color: '#dc2626' },
-              { key: 'secondary', label: t('Secondaire', 'Secondary'), color: '#f87171' },
+              { key: 'primary', label: t('Principal', 'Primary'), color: chartColors.primary },
+              { key: 'secondary', label: t('Secondaire', 'Secondary'), color: chartColors.secondary },
             ]}
             formatTooltip={(v) => `${v} ${unitSuffix}`}
           />
         )}
 
         {chartSeries.items.length > 0 && (
-          <div className="divide-y divide-white/[0.06] border-t border-white/[0.06] pt-2">
+          <div className="divide-y divide-outline-variant/50 border-t border-outline-variant/50 pt-2">
             {(showAllMuscles
               ? chartSeries.items
               : chartSeries.items.slice(0, 3)
             ).map((item, idx) => (
               <div
                 key={item.muscle}
-                className="flex items-center justify-between py-2 text-xs tabular-nums"
+                className="flex items-center justify-between py-2 text-body-small tabular-nums"
               >
-                <span className="flex items-center gap-2 font-medium text-zinc-200">
-                  <span className="w-4 text-zinc-500">{idx + 1}.</span>
+                <span className="flex items-center gap-2 font-medium text-on-surface">
+                  <span className="w-4 text-outline">{idx + 1}.</span>
                   <span>{item.fullLabel}</span>
                 </span>
-                <span className="text-zinc-400">
-                  <strong className="text-white">{item.effective}</strong>{' '}
+                <span className="text-on-surface-variant">
+                  <strong className="text-on-surface">{item.effective}</strong>{' '}
                   {unitSuffix} · {formatFrenchNumber(item.tonnageKg)} kg
                 </span>
               </div>
@@ -186,7 +180,7 @@ export function MuscleGroupsStatsView({
               <button
                 type="button"
                 onClick={() => setShowAllMuscles((v) => !v)}
-                className="flex w-full items-center justify-center gap-1.5 pt-2.5 text-xs font-medium text-zinc-400 transition-colors hover:text-white"
+                className="flex w-full items-center justify-center gap-1.5 pt-2.5 text-body-small font-medium text-on-surface-variant transition-colors hover:text-on-surface"
               >
                 <span>
                   {showAllMuscles
@@ -210,41 +204,41 @@ export function MuscleGroupsStatsView({
 
       {/* Équilibre Antagoniste */}
       <BentoBox span={2} className="space-y-4 p-4">
-        <p className="text-[15px] font-semibold text-white">
+        <p className="text-body-large font-semibold text-on-surface">
           {t('Équilibre des chaînes musculaires', 'Muscle chain balance')}
         </p>
 
         <div className="space-y-1.5">
-          <div className="flex justify-between text-xs">
-            <span className="text-zinc-300">
+          <div className="flex justify-between text-body-small">
+            <span className="text-on-surface-variant">
               {t('Poussée', 'Push')} ({balance.pushSets} {t('s.', 'sets')})
             </span>
-            <span className="font-semibold text-white tabular-nums">
+            <span className="font-semibold text-on-surface tabular-nums">
               {pushPct}% / {pullPct}%
             </span>
-            <span className="text-zinc-300">
+            <span className="text-on-surface-variant">
               {t('Tirage', 'Pull')} ({balance.pullSets} {t('s.', 'sets')})
             </span>
           </div>
-          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-on-surface/[0.06]">
             <div className="h-full bg-[#fb7185]" style={{ width: `${pushPct}%` }} />
             <div className="h-full bg-[#fb923c]" style={{ width: `${pullPct}%` }} />
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex justify-between text-xs">
-            <span className="text-zinc-300">
+          <div className="flex justify-between text-body-small">
+            <span className="text-on-surface-variant">
               Quadriceps ({balance.quadSets} {t('s.', 'sets')})
             </span>
-            <span className="font-semibold text-white tabular-nums">
+            <span className="font-semibold text-on-surface tabular-nums">
               {quadPct}% / {postPct}%
             </span>
-            <span className="text-zinc-300">
+            <span className="text-on-surface-variant">
               {t('Ischios/Fessiers', 'Hamstrings/Glutes')} ({balance.posteriorSets} {t('s.', 'sets')})
             </span>
           </div>
-          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-on-surface/[0.06]">
             <div className="h-full bg-[#38bdf8]" style={{ width: `${quadPct}%` }} />
             <div className="h-full bg-[#a78bfa]" style={{ width: `${postPct}%` }} />
           </div>
@@ -254,8 +248,8 @@ export function MuscleGroupsStatsView({
       {underTrained.length > 0 && (
         <BentoBox span={2} className="space-y-2.5 p-4">
           <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-amber-400" />
-            <p className="text-[14px] font-semibold text-white">
+            <AlertCircle className="h-4 w-4 text-warning" />
+            <p className="text-body-medium font-semibold text-on-surface">
               {t('Groupes à faible volume (< 3 séries/sem)', 'Low-volume groups (< 3 sets/wk)')}
             </p>
           </div>
@@ -263,7 +257,7 @@ export function MuscleGroupsStatsView({
             {underTrained.map((m) => (
               <span
                 key={m.muscle}
-                className="rounded-full border border-white/[0.08] bg-black/40 px-2.5 py-1 text-xs text-zinc-300"
+                className="rounded-full border border-outline-variant/50 bg-surface-container-lowest/40 px-2.5 py-1 text-body-small text-on-surface-variant"
               >
                 {m.fullLabel} ({m.effective} {t('s.', 'sets')})
               </span>

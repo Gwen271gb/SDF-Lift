@@ -12,12 +12,16 @@ import { toast } from 'sonner'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { getExerciseById } from '@/data/exerciseCatalog'
 import { getWorkoutColorHex } from '@/data/workoutColors'
+import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
 import { ShareWorkoutCardDrawer } from '@/features/logbook/ShareWorkoutCardDrawer'
 import { toLocalIso } from '@/lib/clock'
 import { useI18n } from '@/lib/i18n'
+import { MaterialShape } from '@/components/ui/MaterialShape'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout } from '@/types/workout'
+import { IconButton } from '@/components/ui/IconButton'
+import { MenuItem } from '@/components/ui/MenuItem'
 
 interface WeekStripProps {
   onSelectLoggedWorkout: (workout: LoggedWorkout) => void
@@ -115,25 +119,30 @@ export function WeekStrip({
               key={day.key}
               type="button"
               onClick={() => setSelectedKey(day.key)}
-              className="flex flex-col items-center gap-1 rounded-2xl py-0.5 transition-colors"
+              className="flex flex-col items-center gap-1.5 rounded-2xl py-0.5"
             >
-              <span className="text-[10px] font-medium tracking-wider text-zinc-500">
+              <span className="text-label-medium text-on-surface-variant">
                 {day.shortLabel}
               </span>
-              <span
-                className={cn(
-                  'flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums transition-colors',
+              <MaterialShape
+                shape={isSelected ? 'cookie9' : 'circle'}
+                rotate={isSelected ? 40 : 0}
+                fill={
                   isSelected
-                    ? 'bg-white text-black'
+                    ? 'fill-primary'
                     : day.isToday
-                      ? 'bg-white/12 text-white'
-                      : 'text-zinc-300',
+                      ? 'fill-surface-container-highest'
+                      : 'fill-transparent'
+                }
+                className={cn(
+                  'h-10 w-10 text-title-medium-emphasized tabular-nums',
+                  isSelected ? 'text-on-primary' : 'text-on-surface',
                 )}
               >
                 {day.dayNumber}
-              </span>
+              </MaterialShape>
               <span
-                className="h-1.5 w-1.5 rounded-full"
+                className="h-1.5 w-4 rounded-full"
                 style={{ backgroundColor: dotColor }}
               />
             </button>
@@ -142,101 +151,96 @@ export function WeekStrip({
       </div>
 
       {activeDay?.workout && (
-        <div className="relative flex w-full items-center justify-between overflow-hidden rounded-[16px] border border-white/[0.06] bg-black/45 py-2 pr-1.5 pl-4">
-          <span
-            aria-hidden="true"
-            className="absolute top-0 bottom-0 left-0 w-[3.5px]"
-            style={{
-              backgroundColor: getWorkoutColorHex(activeDay.workout.colorId),
-            }}
-          />
+        <div className="flex w-full items-center gap-3 rounded-[28px] bg-surface-container-high py-3 pr-2 pl-3">
           <button
             type="button"
             onClick={() => onSelectLoggedWorkout(activeDay.workout!)}
-            className="min-w-0 flex-1 py-0.5 pr-2 text-left transition-transform active:scale-[0.99]"
+            className="flex min-w-0 flex-1 items-center gap-3.5 text-left transition-transform active:scale-[0.99]"
           >
-            <p className="truncate text-[14px] font-semibold text-white">
-              {activeDay.workout.title}
-            </p>
-            <p className="mt-0.5 truncate text-[11px] text-zinc-500">
-              {activeExercisesPreview}
-            </p>
-          </button>
-          <div className="flex shrink-0 items-center gap-0.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
-              <Check className="h-3.5 w-3.5" strokeWidth={2.6} />
+            <WorkoutAvatar
+              shapeKey={activeDay.workout.templateId ?? activeDay.workout.title}
+              name={activeDay.workout.title}
+              colorId={activeDay.workout.colorId}
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-title-medium-emphasized text-on-surface">
+                {activeDay.workout.title}
+              </span>
+              <span className="block truncate text-body-medium text-on-surface-variant">
+                {activeExercisesPreview}
+              </span>
             </span>
-            <button
-              type="button"
-              onClick={() => setMenuWorkout(activeDay.workout!)}
-              aria-label={t('Options de la séance', 'Workout options')}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white active:scale-90"
-            >
-              <MoreVertical className="h-4 w-4" />
-            </button>
-          </div>
+          </button>
+          <span
+            className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-success-container px-2.5 text-label-large-emphasized text-on-success-container"
+            aria-label={t('Séance faite', 'Workout done')}
+          >
+            <Check className="h-4 w-4" strokeWidth={2.6} />
+          </span>
+          <IconButton
+            variant="tonal"
+            size="sm"
+            icon={MoreVertical}
+            label={t('Options de la séance', 'Workout options')}
+            onClick={() => setMenuWorkout(activeDay.workout!)}
+          />
         </div>
       )}
 
       {/* Menu contextuel ⋮ de la séance du jour */}
       {menuWorkout && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/75 px-4 backdrop-blur-md"
           onClick={() => setMenuWorkout(null)}
         >
           <div
-            className="bento-surface w-full max-w-sm divide-y divide-white/[0.06] overflow-hidden rounded-[24px]"
+            className="m3-menu w-full max-w-sm"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3">
-              <p className="truncate text-sm font-bold text-white">
+              <p className="truncate text-body-medium font-bold text-on-surface">
                 {menuWorkout.title}
               </p>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-label-small text-outline">
                 {menuWorkout.entries.length}{' '}
                 {t('exercices', 'exercises')} · {menuWorkout.durationMinutes} min
               </p>
             </div>
-            <button
-              type="button"
+            <MenuItem
+              icon={Eye}
               onClick={() => {
                 const target = menuWorkout
                 setMenuWorkout(null)
                 onSelectLoggedWorkout(target)
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white hover:bg-white/[0.04]"
             >
-              <Eye className="h-4 w-4 text-zinc-300" />
               {t('Voir le détail', 'View details')}
-            </button>
+            </MenuItem>
             {onTrainAgain && (
-              <button
-                type="button"
+              <MenuItem
+                icon={Play}
+                iconClassName="text-success"
                 onClick={() => {
                   const target = menuWorkout
                   setMenuWorkout(null)
                   onTrainAgain(target)
                 }}
-                className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white hover:bg-white/[0.04]"
               >
-                <Play className="h-4 w-4 text-emerald-400" />
                 {t('Refaire cette séance', 'Repeat this workout')}
-              </button>
+              </MenuItem>
             )}
-            <button
-              type="button"
+            <MenuItem
+              icon={Share2}
               onClick={() => {
                 const target = menuWorkout
                 setMenuWorkout(null)
                 setShareWorkout(target)
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white hover:bg-white/[0.04]"
             >
-              <Share2 className="h-4 w-4 text-zinc-300" />
               {t('Partager le résumé', 'Share summary')}
-            </button>
-            <button
-              type="button"
+            </MenuItem>
+            <MenuItem
+              icon={Pencil}
               onClick={() => {
                 const target = menuWorkout
                 setMenuWorkout(null)
@@ -249,13 +253,12 @@ export function WeekStrip({
                   )
                 }
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-white hover:bg-white/[0.04]"
             >
-              <Pencil className="h-4 w-4 text-zinc-300" />
               {t('Modifier la séance', 'Edit workout')}
-            </button>
-            <button
-              type="button"
+            </MenuItem>
+            <MenuItem
+              destructive
+              icon={Trash2}
               onClick={() => {
                 const deleted = menuWorkout
                 deleteLoggedWorkout(deleted.id)
@@ -271,11 +274,9 @@ export function WeekStrip({
                   },
                 )
               }}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm text-rose-400 hover:bg-white/[0.04]"
             >
-              <Trash2 className="h-4 w-4" />
               {t('Supprimer du journal', 'Delete workout')}
-            </button>
+            </MenuItem>
           </div>
         </div>
       )}

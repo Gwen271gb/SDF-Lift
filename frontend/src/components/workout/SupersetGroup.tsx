@@ -1,8 +1,9 @@
 ﻿import type { ReactNode } from 'react'
+import { accentRoles } from '@/theme/dataColors'
 import { Link2 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 
-const RAIL_COLORS = ['#a78bfa', '#38bdf8', '#fb923c', '#34d399']
+const RAIL_COLORS = accentRoles
 
 export function supersetColor(ordinal: number): string {
   return RAIL_COLORS[Math.max(0, ordinal) % RAIL_COLORS.length]

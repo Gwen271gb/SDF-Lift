@@ -10,6 +10,8 @@ import {
   ZAxis,
 } from 'recharts'
 import type { ExerciseScatterPoint } from '@/lib/statsEngine'
+import { themeColor } from '@/theme/cssColor'
+import { chartColors } from '@/theme/dataColors'
 
 interface BentoScatterChartProps {
   points: ExerciseScatterPoint[]
@@ -29,7 +31,7 @@ export function BentoScatterChart({
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
           <CartesianGrid
-            stroke="rgba(255,255,255,0.06)"
+            stroke={themeColor('on-surface', 0.06)}
             strokeDasharray="4 4"
           />
           <XAxis
@@ -39,9 +41,9 @@ export function BentoScatterChart({
             unit=" reps"
             allowDecimals={false}
             domain={['dataMin - 1', 'dataMax + 1']}
-            axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+            axisLine={{ stroke: themeColor('on-surface', 0.12) }}
             tickLine={false}
-            tick={{ fill: '#71717a', fontSize: 10 }}
+            tick={{ fill: themeColor('outline'), fontSize: 10 }}
           />
           <YAxis
             type="number"
@@ -51,20 +53,20 @@ export function BentoScatterChart({
             domain={['dataMin - 5', 'dataMax + 5']}
             axisLine={false}
             tickLine={false}
-            tick={{ fill: '#71717a', fontSize: 10 }}
+            tick={{ fill: themeColor('outline'), fontSize: 10 }}
           />
           <ZAxis range={[45, 70]} />
           <Tooltip
-            cursor={{ strokeDasharray: '3 3', stroke: 'rgba(255,255,255,0.2)' }}
+            cursor={{ strokeDasharray: '3 3', stroke: themeColor('on-surface', 0.2) }}
             content={({ active, payload }) => {
               if (!active || !payload || payload.length === 0) return null
               const pt = payload[0].payload as ExerciseScatterPoint
               return (
-                <div className="bento-glass rounded-2xl px-3 py-2 text-xs">
-                  <p className="font-semibold text-white tabular-nums">
+                <div className="bento-glass rounded-2xl px-3 py-2 text-body-small">
+                  <p className="font-semibold text-on-surface tabular-nums">
                     {pt.weightKg} kg × {pt.reps} reps
                   </p>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-label-small text-on-surface-variant">
                     {pt.dateLabel} · {pt.isRecent ? t('28 derniers jours', 'Last 28 days') : t('Historique', 'History')}
                   </p>
                 </div>
@@ -75,10 +77,10 @@ export function BentoScatterChart({
             <Scatter
               name={t('Historique', 'History')}
               data={olderPoints}
-              fill="rgba(255,255,255,0.28)"
+              fill={themeColor('on-surface', 0.28)}
             />
           )}
-          <Scatter name={t('28 derniers jours', 'Last 28 days')} data={recentPoints} fill="#38bdf8" />
+          <Scatter name={t('28 derniers jours', 'Last 28 days')} data={recentPoints} fill={chartColors.primary} />
         </ScatterChart>
       </ResponsiveContainer>
     </div>

@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -40,12 +41,27 @@ export default defineConfig(({ mode }) => {
       },
       workbox: {
         // Offline-first: every JS/CSS chunk (including lazy views) is precached.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: [
+          '**/*.{js,css,html,svg,png,ico,webmanifest}',
+          // Material 3 theme font (Latin subset covers FR/EN) so it works offline.
+          '**/google-sans-flex-latin-wght-*.woff2',
+        ],
         // Future FastAPI routes must never be served from the SPA fallback.
-        navigateFallbackDenylist: [/^\/api\//],
+        // /classic/ is the classic interface (its own index.html, precached above).
+        navigateFallbackDenylist: [/^\/api\//, /^\/classic\//],
       },
     }),
   ],
+  test: {
+    exclude: ['**/node_modules/**', 'classic/**', 'public/**'],
+    server: {
+      deps: {
+        // Its 2025 color spec uses an extension-less ESM import that plain
+        // Node rejects; let Vite transform it like it does in the app build.
+        inline: ['@material/material-color-utilities'],
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': '/src',

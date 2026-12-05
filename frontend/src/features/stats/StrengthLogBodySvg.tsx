@@ -3,6 +3,7 @@ import {
   type BodyMuscleId,
 } from '@/features/stats/strengthlogBodyPaths'
 import { cn } from '@/lib/utils'
+import { themeColor } from '@/theme/cssColor'
 
 export type { BodyMuscleId }
 
@@ -35,7 +36,7 @@ export function StrengthLogBodySvg({
       }
     >
       {/* Silhouette exacte StrengthLog */}
-      <path d={body.silhouette} fill="#08090c" />
+      <path d={body.silhouette} fill={themeColor('surface-container-lowest')} />
 
       {/* Chaque faisceau musculaire cliquable et colorable */}
       {body.muscles.map((muscle, idx) => {
@@ -45,7 +46,7 @@ export function StrengthLogBodySvg({
             key={`${side}-${muscle.id}-${idx}`}
             d={muscle.d}
             fill={getMuscleFill(muscle.id)}
-            stroke={isSelected ? '#ffffff' : 'none'}
+            stroke={isSelected ? themeColor('on-surface') : 'none'}
             strokeWidth={isSelected ? 2.8 : 0}
             strokeLinejoin="round"
             onClick={() => onSelectMuscle(muscle.id)}

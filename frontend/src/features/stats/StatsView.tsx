@@ -11,6 +11,8 @@ import {
   Trophy,
 } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
+import { SectionHeader } from '@/components/ui/SectionHeader'
+import { StatGrid } from '@/components/ui/StatGrid'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { OverviewCard } from '@/features/home/OverviewCard'
 import { AllTrainingView } from '@/features/stats/AllTrainingView'
@@ -43,6 +45,7 @@ import { useI18n } from '@/lib/i18n'
 import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { StatsPeriod } from '@/types/workout'
+import { IconButton } from '@/components/ui/IconButton'
 
 type StatsTab = 'general' | 'my-graphs'
 type StatsRoute =
@@ -200,7 +203,7 @@ export function StatsView() {
   return (
     <div className="space-y-4">
       <header className="relative flex items-center justify-between pt-1">
-        <h1 className="text-[26px] font-bold tracking-tight text-white">
+        <h1 className="text-display-small-emphasized text-on-surface">
           {t('Statistiques', 'Statistics')}
         </h1>
         <div className="relative">
@@ -208,11 +211,11 @@ export function StatsView() {
             type="button"
             onClick={() => setPeriodMenuOpen((v) => !v)}
             aria-expanded={periodMenuOpen}
-            className="bento-surface flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-zinc-200 active:scale-95"
+            className="bento-surface flex items-center gap-1.5 rounded-full px-3.5 py-2 text-body-small font-medium text-on-surface active:scale-95"
           >
             <span>{periodLabel(period)}</span>
             <ChevronDown
-              className={`h-3.5 w-3.5 text-zinc-400 transition-transform ${periodMenuOpen ? 'rotate-180' : ''}`}
+              className={`h-3.5 w-3.5 text-on-surface-variant transition-transform ${periodMenuOpen ? 'rotate-180' : ''}`}
             />
           </button>
 
@@ -222,7 +225,7 @@ export function StatsView() {
                 onClick={() => setPeriodMenuOpen(false)}
                 className="fixed inset-0 z-30"
               />
-              <div className="bento-surface absolute right-0 z-40 mt-2 w-44 divide-y divide-white/[0.06] overflow-hidden rounded-2xl shadow-2xl">
+              <div className="m3-menu absolute right-0 z-40 mt-2 w-48">
                 {PERIOD_ORDER.map((p) => (
                   <button
                     key={p}
@@ -231,15 +234,15 @@ export function StatsView() {
                       setPeriod(p)
                       setPeriodMenuOpen(false)
                     }}
-                    className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs transition-colors ${
+                    className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-body-small transition-colors ${
                       p === period
-                        ? 'bg-white/[0.08] font-semibold text-white'
-                        : 'text-zinc-300 hover:bg-white/[0.04]'
+                        ? 'bg-on-surface/[0.08] font-semibold text-on-surface'
+                        : 'text-on-surface-variant hover:bg-on-surface/[0.04]'
                     }`}
                   >
                     <span>{periodLabel(p)}</span>
                     {p === period && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                     )}
                   </button>
                 ))}
@@ -262,7 +265,7 @@ export function StatsView() {
       {subTab === 'general' ? (
         <div className="space-y-4">
           {/* Menu principal StrengthLog : lignes épurées sans textes redondants */}
-          <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+          <BentoBox span={2} className="m3-list p-0">
             {[
               {
                 key: 'records',
@@ -311,21 +314,21 @@ export function StatsView() {
                 key={item.key}
                 type="button"
                 onClick={item.onClick}
-                className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors active:bg-white/[0.03]"
+                className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors active:bg-on-surface/[0.03]"
               >
                 <div className="flex items-center gap-3">
-                  <item.icon className="h-[18px] w-[18px] text-zinc-400" />
-                  <span className="text-[14px] font-medium text-white">
+                  <item.icon className="h-[18px] w-[18px] text-on-surface-variant" />
+                  <span className="text-body-medium font-medium text-on-surface">
                     {item.label}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
                   {item.badge && (
-                    <span className="text-xs text-zinc-500 tabular-nums">
+                    <span className="text-body-small text-outline tabular-nums">
                       {item.badge}
                     </span>
                   )}
-                  <ChevronRight className="h-4 w-4 text-zinc-600" />
+                  <ChevronRight className="h-4 w-4 text-outline-variant" />
                 </div>
               </button>
             ))}
@@ -338,13 +341,14 @@ export function StatsView() {
           <MuscleHeatmapCard initialScope="week" showPin />
 
           {/* 3. Moyenne par séance (grille StrengthLog sans box-in-box) */}
-          <section className="space-y-2">
-            <h2 className="px-0.5 text-[15px] font-semibold text-white">
-              {t('Moyenne par séance', 'Average per workout')}
-            </h2>
-            <BentoBox span={2} className="p-4">
-              <div className="grid grid-cols-3 gap-x-2 gap-y-4 text-center">
-                {[
+          <section className="space-y-3">
+            <SectionHeader
+              title={t('Moyenne par séance', 'Average per workout')}
+              subtitle={t('Sur la période choisie', 'Over the selected period')}
+            />
+            <StatGrid
+              tone="container"
+              items={[
                   {
                     label: t('Exercices', 'Exercises'),
                     value: formatFrenchNumber(workoutAvg.exercisesPerWorkout),
@@ -371,26 +375,19 @@ export function StatsView() {
                       workoutAvg.durationPerWorkoutMin,
                     ),
                   },
-                ].map((item) => (
-                  <div key={item.label}>
-                    <p className="text-[11px] text-zinc-500">{item.label}</p>
-                    <p className="mt-0.5 text-[15px] font-semibold text-white tabular-nums">
-                      {item.value}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </BentoBox>
+              ].map((item) => ({ ...item, key: String(item.label) }))}
+            />
           </section>
 
           {/* 4. Moyenne hebdomadaire */}
-          <section className="space-y-2">
-            <h2 className="px-0.5 text-[15px] font-semibold text-white">
-              {t('Moyenne hebdomadaire', 'Weekly average')}
-            </h2>
-            <BentoBox span={2} className="p-4">
-              <div className="grid grid-cols-3 gap-x-2 gap-y-4 text-center">
-                {[
+          <section className="space-y-3">
+            <SectionHeader
+              title={t('Moyenne hebdomadaire', 'Weekly average')}
+              subtitle={t('Une semaine type', 'A typical week')}
+            />
+            <StatGrid
+              tone="container"
+              items={[
                   {
                     label: t('Séances', 'Workouts'),
                     value: formatFrenchNumber(weeklyAvg.workoutsPerWeek),
@@ -415,16 +412,8 @@ export function StatsView() {
                     label: t('Durée', 'Duration'),
                     value: formatDurationMinutes(weeklyAvg.durationPerWeekMin),
                   },
-                ].map((item) => (
-                  <div key={item.label}>
-                    <p className="text-[11px] text-zinc-500">{item.label}</p>
-                    <p className="mt-0.5 text-[15px] font-semibold text-white tabular-nums">
-                      {item.value}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </BentoBox>
+              ].map((item) => ({ ...item, key: String(item.label) }))}
+            />
           </section>
 
           {/* 5. Volume en kg avec dates (Points réels + Tendance) + bouton ↗ */}
@@ -459,31 +448,30 @@ export function StatsView() {
 
           {/* 8. Catégorie PR Hits récents (sans sous-boîtes) */}
           <BentoBox span={2} className="p-0">
-            <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3.5">
+            <div className="flex items-center justify-between gap-2 border-b border-outline-variant/50 px-4 py-3.5">
               <div>
-                <p className="text-[15px] font-semibold text-white">
+                <p className="text-body-large font-semibold text-on-surface">
                   {t('PR Hits récents', 'Recent PR Hits')}
                 </p>
-                <p className="text-xs text-zinc-500">
+                <p className="text-body-small text-outline">
                   {recentPrHits.length} {t('records battus', 'records broken')}
                 </p>
               </div>
-              <button
-                type="button"
+              <IconButton
+                variant="tonal"
+                square
+                icon={SquareArrowOutUpRight}
+                label={t('Voir tous les PR Hits', 'View all PR Hits')}
                 onClick={() => setRoute({ view: 'pr-hits' })}
-                aria-label={t('Voir tous les PR Hits', 'View all PR Hits')}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-black/40 text-zinc-400 transition-colors hover:text-white active:scale-95"
-              >
-                <SquareArrowOutUpRight className="h-3.5 w-3.5" />
-              </button>
+              />
             </div>
 
             {recentPrHits.length === 0 ? (
-              <p className="px-4 py-5 text-center text-xs text-zinc-500">
+              <p className="px-4 py-5 text-center text-body-small text-outline">
                 {t('Aucun record enregistré pour le moment.', 'No records yet.')}
               </p>
             ) : (
-              <div className="divide-y divide-white/[0.06]">
+              <div className="divide-y divide-outline-variant/50">
                 {recentPrHits.slice(0, 3).map((hit) => (
                   <button
                     key={hit.id}
@@ -496,22 +484,22 @@ export function StatsView() {
                         returnTo: 'root',
                       })
                     }
-                    className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-white/[0.03]"
+                    className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-on-surface/[0.03]"
                   >
                     <div className="min-w-0 pr-2">
-                      <p className="truncate text-[13px] font-medium text-white">
+                      <p className="truncate text-body-medium font-medium text-on-surface">
                         {hit.exerciseName}
                       </p>
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-label-small text-outline">
                         {hit.dateLabel}
                       </p>
                     </div>
                     <div className="shrink-0 text-right tabular-nums">
-                      <p className="text-xs font-semibold text-white">
+                      <p className="text-body-small font-semibold text-on-surface">
                         {hit.valueLabel}
                       </p>
                       {hit.gainLabel && (
-                        <p className="text-[10px] font-medium text-emerald-400">
+                        <p className="text-[10px] font-medium text-success">
                           {hit.gainLabel}
                         </p>
                       )}

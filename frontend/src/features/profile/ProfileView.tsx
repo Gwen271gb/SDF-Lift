@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
+  Sparkles,
   BookOpen,
   Calculator,
-  ChevronRight,
   Cloud,
   CloudOff,
   LogOut,
@@ -31,6 +31,11 @@ import { FriendsView } from '@/features/friends/FriendsView'
 import { useI18n } from '@/lib/i18n'
 import { formatAgo } from '@/lib/sync'
 import { useAppData } from '@/store/AppDataContext'
+import { Button } from '@/components/ui/Button'
+import { IconButton } from '@/components/ui/IconButton'
+import { ListRow } from '@/components/ui/ListRow'
+import { SectionTitle } from '@/components/ui/SectionTitle'
+import { MaterialShape } from '@/components/ui/MaterialShape'
 
 export type ProfileSubView =
   | 'root'
@@ -187,34 +192,91 @@ export function ProfileView({
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between pt-1">
-        <h1 className="text-[26px] font-bold tracking-tight text-white">
+        <h1 className="text-display-small-emphasized text-on-surface">
           {t('Mon profil', 'My Profile')}
         </h1>
-        <button
-          type="button"
+        <IconButton
+          icon={Settings}
+          size="lg"
+          variant="tonal"
+          square
+          label={t('Paramètres globaux', 'Global settings')}
           onClick={() => setSubView('settings')}
-          aria-label={t('Paramètres globaux', 'Global settings')}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-        >
-          <Settings className="h-4 w-4" />
-        </button>
+        />
       </header>
 
-      {dataMode === 'demo' && (
-        <BentoBox span={2} className="flex items-center justify-between gap-3 p-4">
-          <div className="min-w-0">
-            <p className="text-[14px] font-semibold text-white">
-              {t('Tu explores la démo', 'You are exploring the demo')}
-            </p>
-            <p className="text-xs text-zinc-500">
-              {t(
-                'Prêt ? Démarre ton vrai compte (vierge ou import StrengthLog).',
-                'Ready? Start your real account (blank or StrengthLog import).',
-              )}
+      {/* Identity hero: big shaped avatar, editable name, key figures */}
+      <section className="space-y-[3px]">
+        <div className="flex items-center gap-4 rounded-t-[32px] rounded-b-[6px] bg-surface-container p-5">
+          <MaterialShape
+            shape="sunny"
+            fill="fill-primary"
+            rotate={12}
+            className="h-20 w-20 text-display-small-emphasized text-on-primary"
+          >
+            {initial}
+          </MaterialShape>
+          <div className="min-w-0 flex-1">
+            <input
+              type="text"
+              value={settings.displayName ?? ''}
+              onChange={(e) => updateSettings({ displayName: e.target.value.slice(0, 24) })}
+              placeholder={t('Ton prénom', 'Your name')}
+              aria-label={t('Prénom', 'Name')}
+              className="w-full bg-transparent text-headline-medium-emphasized text-on-surface outline-none placeholder:text-on-surface-variant/60"
+            />
+            <p className="text-body-medium text-on-surface-variant">
+              {t('Touche ton prénom pour le modifier', 'Tap your name to edit it')}
             </p>
           </div>
+        </div>
+        <div className="grid grid-cols-2 gap-[3px]">
           <button
             type="button"
+            onClick={onOpenLogbook}
+            className="state-layer flex flex-col items-start gap-1 rounded-tl-[6px] rounded-tr-[6px] rounded-br-[6px] rounded-bl-[32px] bg-surface-container px-5 py-4 text-left"
+          >
+            <span className="flex items-center gap-1.5 text-label-large text-on-surface-variant">
+              <BookOpen className="h-4 w-4" />
+              {t('Séances', 'Workouts')}
+            </span>
+            <span className="text-headline-medium-emphasized text-on-surface tabular-nums">{logs.length}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setBodyweightOpen(true)}
+            className="state-layer flex flex-col items-start gap-1 rounded-tl-[6px] rounded-tr-[6px] rounded-bl-[6px] rounded-br-[32px] bg-primary-container px-5 py-4 text-left text-on-primary-container"
+          >
+            <span className="flex items-center gap-1.5 text-label-large opacity-80">
+              <Scale className="h-4 w-4" />
+              {t('Poids de corps', 'Bodyweight')}
+            </span>
+            <span className="text-headline-medium-emphasized tabular-nums">{bodyweightKg} kg</span>
+          </button>
+        </div>
+      </section>
+
+      {dataMode === 'demo' && (
+        <section className="relative overflow-hidden rounded-[32px] bg-tertiary-container p-5 text-on-tertiary-container">
+          <MaterialShape
+            shape="softBurst"
+            spin
+            fill="fill-on-tertiary-container/10"
+            className="pointer-events-none absolute -top-8 -right-8 h-32 w-32"
+          />
+          <p className="relative text-title-large-emphasized">
+            {t('Tu explores la démo', 'You are exploring the demo')}
+          </p>
+          <p className="relative mt-1 text-body-medium opacity-90">
+            {t(
+              'Prêt ? Démarre ton vrai compte (vierge ou import StrengthLog).',
+              'Ready? Start your real account (blank or StrengthLog import).',
+            )}
+          </p>
+          <Button
+            size="md"
+            icon={Sparkles}
+            className="relative mt-4 bg-on-tertiary-container text-tertiary-container"
             onClick={() => {
               if (pendingAction !== 'erase') {
                 setPendingAction('erase')
@@ -223,73 +285,39 @@ export function ProfileView({
               setPendingAction(null)
               eraseAllData()
             }}
-            className="shrink-0 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-black active:scale-95"
           >
             {pendingAction === 'erase' ? t('Confirmer', 'Confirm') : t('Commencer', 'Start')}
-          </button>
-        </BentoBox>
+          </Button>
+        </section>
       )}
-
-      <BentoBox span={2} className="space-y-3 p-4">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.08] text-base font-bold text-white">
-            {initial}
-          </div>
-          <div className="min-w-0 flex-1">
-            <input
-              type="text"
-              value={settings.displayName ?? ''}
-              onChange={(e) => updateSettings({ displayName: e.target.value.slice(0, 24) })}
-              placeholder={t('Ton prénom', 'Your name')}
-              aria-label={t('Prénom', 'Name')}
-              className="w-full bg-transparent text-[16px] font-bold text-white outline-none placeholder:text-zinc-600"
-            />
-            <p className="text-xs text-zinc-500">
-              {logs.length}{' '}
-              {t('séances enregistrées', 'logged workouts')}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setBodyweightOpen(true)}
-          className="flex w-full items-center justify-between border-t border-white/[0.06] pt-3 text-left active:opacity-70"
-        >
-          <span className="flex items-center gap-2 text-xs text-zinc-400">
-            <Scale className="h-4 w-4" />
-            {t('Poids de corps', 'Bodyweight')}
-          </span>
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-white">
-            <span className="tabular-nums">{bodyweightKg} kg</span>
-            <ChevronRight className="h-4 w-4 text-zinc-600" />
-          </span>
-        </button>
-      </BentoBox>
 
       <BodyweightDrawer open={bodyweightOpen} onOpenChange={setBodyweightOpen} />
 
-      <BentoBox span={2} className="space-y-3 p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-zinc-300">
-            {authUsername ? <Cloud className="h-4 w-4" /> : <CloudOff className="h-4 w-4" />}
-          </div>
+      <BentoBox span={2} className="space-y-4 rounded-[32px] p-5">
+        <div className="flex items-center gap-3.5">
+          <MaterialShape
+            shape="clover4"
+            fill="fill-secondary-container"
+            className="h-12 w-12 text-on-secondary-container"
+          >
+            {authUsername ? <Cloud className="h-5 w-5" /> : <CloudOff className="h-5 w-5" />}
+          </MaterialShape>
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-semibold text-white">
+            <p className="text-title-large-emphasized text-on-surface">
               {t('Compte & synchro', 'Account & sync')}
             </p>
             {authUsername ? (
               <p
-                className="flex items-center gap-1.5 truncate text-xs text-zinc-500"
+                className="flex items-center gap-1.5 truncate text-body-small text-outline"
                 data-testid="sync-status"
               >
                 <span
                   className={cn(
                     'h-1.5 w-1.5 shrink-0 rounded-full',
-                    syncStatus === 'idle' && 'bg-emerald-400',
+                    syncStatus === 'idle' && 'bg-success',
                     syncStatus === 'syncing' && 'animate-pulse bg-sky-400',
-                    syncStatus === 'offline' && 'bg-amber-400',
-                    (syncStatus === 'error' || syncStatus === 'off') && 'bg-red-400',
+                    syncStatus === 'offline' && 'bg-warning',
+                    (syncStatus === 'error' || syncStatus === 'off') && 'bg-error',
                   )}
                 />
                 <span className="truncate">
@@ -308,7 +336,7 @@ export function ProfileView({
                 </span>
               </p>
             ) : (
-              <p className="text-xs text-zinc-500">
+              <p className="text-body-small text-outline">
                 {t(
                   'Sauvegarde et retrouve tes séances sur tous tes appareils.',
                   'Back up your workouts and access them on all your devices.',
@@ -319,15 +347,15 @@ export function ProfileView({
         </div>
         {authUsername ? (
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
+            <Button
+              size="sm"
+              className="flex"
               onClick={() => syncNow()}
               disabled={syncStatus === 'syncing' || dataMode !== 'real'}
-              className="flex h-11 items-center justify-center gap-2 rounded-full bg-white text-[13px] font-semibold text-black active:scale-95 disabled:opacity-40"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', syncStatus === 'syncing' && 'animate-spin')} />
               {t('Synchroniser', 'Sync now')}
-            </button>
+            </Button>
             <button
               type="button"
               onClick={() => {
@@ -352,10 +380,10 @@ export function ProfileView({
                 })
               }}
               className={cn(
-                'flex h-11 items-center justify-center gap-2 rounded-full border text-[13px] font-medium transition-colors',
+                'flex h-11 items-center justify-center gap-2 rounded-full border text-body-medium font-medium transition-colors',
                 confirmLogout
-                  ? 'border-red-400/50 bg-red-500/15 text-red-300'
-                  : 'border-white/[0.1] text-zinc-300',
+                  ? 'border-error/50 bg-error/15 text-error'
+                  : 'border-outline-variant text-on-surface-variant',
               )}
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -363,13 +391,13 @@ export function ProfileView({
             </button>
           </div>
         ) : (
-          <button
-            type="button"
+          <Button
+            size="sm"
+            fullWidth
             onClick={() => setAuthOpen(true)}
-            className="flex h-11 w-full items-center justify-center rounded-full bg-white text-[13px] font-semibold text-black active:scale-95"
           >
             {t('Se connecter', 'Sign in')}
-          </button>
+          </Button>
         )}
         {authUsername && dataMode === 'real' && <AccountSection />}
       </BentoBox>
@@ -384,36 +412,24 @@ export function ProfileView({
         <BentoBox
           key={idx}
           span={2}
-          className="divide-y divide-white/[0.06] p-0"
+          className="divide-y divide-outline-variant/50 p-0"
         >
           {group.map((item) => (
-            <button
+            <ListRow
               key={item.id}
-              type="button"
+              icon={item.icon}
+              label={item.label}
+              value={item.meta}
               onClick={item.onClick}
-              className="flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]"
-            >
-              <div className="flex items-center gap-3">
-                <item.icon className="h-[18px] w-[18px] text-zinc-400" />
-                <span className="text-[14px] font-medium text-white">
-                  {item.label}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                {item.meta && (
-                  <span className="text-xs text-zinc-500">{item.meta}</span>
-                )}
-                <ChevronRight className="h-4 w-4 text-zinc-600" />
-              </div>
-            </button>
+            />
           ))}
         </BentoBox>
       ))}
 
       <div className="space-y-2 pt-2">
-        <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">
+        <SectionTitle variant="overline">
           {t('Données', 'Data')}
-        </p>
+        </SectionTitle>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -427,10 +443,10 @@ export function ProfileView({
               toast.success(t('Données de démo chargées', 'Demo data loaded'))
             }}
             className={cn(
-              'flex items-center justify-center gap-2 rounded-2xl border py-3 text-xs font-medium transition-colors',
+              'flex items-center justify-center gap-2 rounded-2xl border py-3 text-body-small font-medium transition-colors',
               pendingAction === 'demo'
-                ? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
-                : 'border-white/[0.06] bg-black/40 text-zinc-500',
+                ? 'border-warning/40 bg-warning/10 text-warning'
+                : 'border-outline-variant/50 bg-surface-container-lowest/40 text-outline',
             )}
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -449,10 +465,10 @@ export function ProfileView({
               eraseAllData()
             }}
             className={cn(
-              'flex items-center justify-center gap-2 rounded-2xl border py-3 text-xs font-medium transition-colors',
+              'flex items-center justify-center gap-2 rounded-2xl border py-3 text-body-small font-medium transition-colors',
               pendingAction === 'erase'
-                ? 'border-red-400/50 bg-red-500/15 text-red-300'
-                : 'border-white/[0.06] bg-black/40 text-zinc-500',
+                ? 'border-error/50 bg-error/15 text-error'
+                : 'border-outline-variant/50 bg-surface-container-lowest/40 text-outline',
             )}
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -462,7 +478,7 @@ export function ProfileView({
           </button>
         </div>
         {pendingAction && (
-          <p className="px-1 text-center text-[11px] text-zinc-500">
+          <p className="px-1 text-center text-label-small text-outline">
             {pendingAction === 'erase'
               ? t(
                   'Séances, modèles et réglages seront supprimés. Exporte d’abord tes données si besoin (Paramètres).',

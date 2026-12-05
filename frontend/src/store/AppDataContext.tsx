@@ -1,3 +1,4 @@
+import { syncHapticsEnabled } from '@/lib/haptics'
 import {
   createContext,
   useCallback,
@@ -35,6 +36,7 @@ import {
   type SyncSnapshot,
 } from '@/lib/sync'
 import { useDisplayNameSync } from '@/lib/useDisplayNameSync'
+import { DEFAULT_THEME } from '@/theme/color'
 import { useSyncEngine,type SyncStatus } from '@/lib/useSyncEngine'
 import {
   getCatalogLanguage,
@@ -135,6 +137,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   showEstimatedFinishTime: true,
   largeActiveWorkoutBar: false,
   secondaryMuscleWeight: 0.5,
+  themeSeedColor: DEFAULT_THEME.seed,
+  themePaletteStyle: DEFAULT_THEME.style,
 }
 
 export const INITIAL_PROGRAM_FOLDERS: ProgramFolder[] = []
@@ -518,6 +522,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const settingsRef = useRef(state.settings)
   settingsRef.current = state.settings
+  const restTimerRef = useRef(restTimer)
+  restTimerRef.current = restTimer
+  // The rest timer was running when the workout was paused: resume it with the workout.
+  const restPausedWithSessionRef = useRef(false)
 
   // Synchroniser les registres globaux (statsEngine, workoutColors, catalogue)
   // PENDANT le rendu du provider : les enfants sont rendus après, donc
@@ -529,6 +537,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   syncOneRmFormula(state.settings.oneRmFormula)
   syncWeekStartsOn(state.settings.weekStartsOn)
   syncSecondaryMuscleWeight(state.settings.secondaryMuscleWeight)
+  syncHapticsEnabled(state.settings.hapticsEnabled)
   syncCatalogLanguage(state.settings.language ?? 'fr')
 
   useEffect(() => {
@@ -644,6 +653,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [state.logs, clockNow])
 
   const startRestTimer = useCallback((seconds?: number) => {
+    restPausedWithSessionRef.current = false
     const dur = Math.max(5, seconds ?? settingsRef.current.defaultRestSeconds)
     const countUp = settingsRef.current.restTimerCountUp
     setRestTimer({
@@ -655,6 +665,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const toggleRestTimer = useCallback(() => {
+    restPausedWithSessionRef.current = false
     setRestTimer((prev) => ({
       ...prev,
       running: !prev.running,
@@ -675,6 +686,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const resetRestTimer = useCallback((seconds?: number) => {
+    restPausedWithSessionRef.current = false
     const dur = Math.max(5, seconds ?? settingsRef.current.defaultRestSeconds)
     const countUp = settingsRef.current.restTimerCountUp
     setRestTimer({
@@ -1246,6 +1258,16 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         >
       >,
     ) => {
+      // Pausing the workout pauses the rest timer too; resuming brings it back.
+      if (state.activeSession && !state.activeSession.editingLogId) {
+        if (patch.paused === true && !state.activeSession.paused && restTimerRef.current.running) {
+          restPausedWithSessionRef.current = true
+          setRestTimer((prev) => ({ ...prev, running: false, lastUpdatedAtMs: Date.now() }))
+        } else if (patch.paused === false && state.activeSession.paused && restPausedWithSessionRef.current) {
+          restPausedWithSessionRef.current = false
+          setRestTimer((prev) => ({ ...prev, running: true, lastUpdatedAtMs: Date.now() }))
+        }
+      }
       setState((prev) => {
         if (!prev.activeSession) return prev
         const resumed = patch.paused === false && prev.activeSession.paused

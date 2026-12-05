@@ -1,16 +1,19 @@
+/*
+ * App-level design variables, all derived from the Material 3 color roles
+ * (see src/theme). Category accents stay fixed: they encode data (workout
+ * colors, chart series), not UI.
+ */
 :root {
-  --bg-app: #000000;
-  --surface-top: #151518;
-  --surface-bottom: #101013;
-  --surface-elevated: #1b1b20;
-  --surface-hero-top: #131317;
-  --surface-hero-bottom: #0c0c0f;
-  --border-subtle: rgba(255, 255, 255, 0.065);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --radius-bento: 20px;
+  --bg-app: var(--md-sys-color-surface);
+  --surface-top: var(--md-sys-color-surface-container);
+  --surface-bottom: var(--md-sys-color-surface-container);
+  --surface-elevated: var(--md-sys-color-surface-container-high);
+  --border-subtle: transparent;
+  --border-strong: var(--md-sys-color-outline-variant);
+  --radius-bento: var(--radius-m3-extra-large);
   --radius-pill: 9999px;
 
-  /* Category accents (graphiques & pastilles workouts uniquement) */
+  /* Category accents (charts & workout tags only) */
   --accent-cyan: #38bdf8;
   --accent-emerald: #34d399;
   --accent-amber: #fb923c;

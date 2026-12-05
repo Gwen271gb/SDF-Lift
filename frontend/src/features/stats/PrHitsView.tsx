@@ -1,11 +1,13 @@
 import { useI18n } from '@/lib/i18n'
 import { useMemo, useState } from 'react'
-import { ArrowLeft, Search, Sparkles, X } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
+import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
 import { BentoBox } from '@/components/ui/BentoBox'
-import { getWorkoutColorHex } from '@/data/workoutColors'
 import { computeAllPrHits } from '@/lib/statsEngine'
-import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { SearchField } from '@/components/ui/SearchField'
+import { Chip } from '@/components/ui/Chip'
 
 interface PrHitsViewProps {
   onBack: () => void
@@ -43,94 +45,52 @@ export function PrHitsView({ onBack, onSelectExercise }: PrHitsViewProps) {
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('Retour', 'Back')}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-[21px] font-bold tracking-tight text-white">
-            PR Hits
-          </h1>
-          <p className="text-xs text-zinc-500">
-            {t('Répertoire chronologique de tous tes records personnels', 'Chronological list of all your personal records')}
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title="PR Hits"
+        subtitle={t('Répertoire chronologique de tous tes records personnels', 'Chronological list of all your personal records')}
+        onBack={onBack}
+      />
 
-      <div className="bento-surface flex items-center gap-2 rounded-full px-3.5 py-2.5">
-        <Search className="h-4 w-4 text-zinc-400" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('Rechercher un exercice ou une séance…', 'Search an exercise or workout…')}
-          className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            className="text-zinc-400 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
+      <SearchField
+        value={query}
+        onChange={setQuery}
+        placeholder={t('Rechercher un exercice ou une séance…', 'Search an exercise or workout…')}
+      />
 
       {/* Filtres */}
       <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
-        <button
-          type="button"
+        <Chip
+          tone="success"
+          selected={onlyImprovements}
           onClick={() => setOnlyImprovements((v) => !v)}
-          className={cn(
-            'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-            onlyImprovements
-              ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
-              : 'border-white/[0.08] bg-[#141416] text-zinc-400',
-          )}
         >
           {onlyImprovements
             ? t('Nouveaux PRs uniquement', 'New PRs only')
             : t('Inclure 1ers records', 'Include first records')}
-        </button>
+        </Chip>
 
-        <button
-          type="button"
+        <Chip
+          selected={yearFilter === 'all'}
+          className="font-semibold"
           onClick={() => setYearFilter('all')}
-          className={cn(
-            'shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold',
-            yearFilter === 'all'
-              ? 'bg-white text-black'
-              : 'border border-white/[0.08] bg-[#141416] text-zinc-400',
-          )}
         >
           {t('Toutes années', 'All years')}
-        </button>
+        </Chip>
 
         {years.map((yr) => (
-          <button
+          <Chip
+            selected={yearFilter === yr}
+            className="font-semibold tabular-nums"
             key={yr}
-            type="button"
             onClick={() => setYearFilter(yr)}
-            className={cn(
-              'shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold tabular-nums',
-              yearFilter === yr
-                ? 'bg-white text-black'
-                : 'border border-white/[0.08] bg-[#141416] text-zinc-400',
-            )}
           >
             {yr}
-          </button>
+          </Chip>
         ))}
       </div>
 
       {filteredHits.length === 0 ? (
-        <BentoBox span={2} className="p-6 text-center text-sm text-zinc-500">
+        <BentoBox span={2} className="p-6 text-center text-body-medium text-outline">
           {t('Aucun PR Hit trouvé pour ce filtre.', 'No PR hits found for this filter.')}
         </BentoBox>
       ) : (
@@ -139,32 +99,32 @@ export function PrHitsView({ onBack, onSelectExercise }: PrHitsViewProps) {
             <BentoBox
               key={hit.id}
               span={2}
-              accentColor={getWorkoutColorHex(hit.colorId)}
               onClick={() => onSelectExercise(hit.exerciseId)}
-              className="flex items-center justify-between gap-3 py-3 pr-4 pl-5"
+              className="state-layer flex items-center justify-between gap-3 rounded-[28px] p-3 pr-4"
             >
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                  <p className="truncate text-[14px] font-semibold text-white">
-                    {hit.exerciseName}
+              <div className="flex min-w-0 items-center gap-3">
+                <WorkoutAvatar shapeKey={hit.workoutTitle} name={hit.workoutTitle} colorId={hit.colorId} size="sm" />
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 truncate text-title-small-emphasized text-on-surface">
+                    <Sparkles className="h-4 w-4 shrink-0 text-tertiary" />
+                    <span className="truncate">{hit.exerciseName}</span>
+                  </p>
+                  <p className="truncate text-body-small text-on-surface-variant">
+                    {hit.dateLabel} · {hit.workoutTitle}
                   </p>
                 </div>
-                <p className="truncate text-xs text-zinc-500">
-                  {hit.dateLabel} · {hit.workoutTitle}
-                </p>
               </div>
 
               <div className="shrink-0 text-right tabular-nums">
-                <p className="text-[14px] font-bold text-white">
+                <p className="text-title-medium-emphasized text-on-surface">
                   {hit.valueLabel}
                 </p>
                 {hit.gainLabel ? (
-                  <p className="text-[11px] font-semibold text-emerald-400">
+                  <p className="mt-0.5 inline-block rounded-full bg-success-container px-2 py-0.5 text-label-medium-emphasized text-on-success-container">
                     {hit.gainLabel}
                   </p>
                 ) : (
-                  <p className="text-[11px] text-zinc-500">{t('1er record', '1st record')}</p>
+                  <p className="text-label-small text-outline">{t('1er record', '1st record')}</p>
                 )}
               </div>
             </BentoBox>

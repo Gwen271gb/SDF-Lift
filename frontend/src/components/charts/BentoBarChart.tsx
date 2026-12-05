@@ -8,6 +8,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { themeColor } from '@/theme/cssColor'
+import { chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow } from '@/components/charts/chartTheme'
 
 export interface BarSeriesConfig {
   key: string
@@ -50,20 +52,15 @@ export function BentoBarChart({
           data={data}
           margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
         >
-          <CartesianGrid
-            stroke="rgba(255,255,255,0.06)"
-            strokeDasharray="4 4"
-            vertical={false}
-          />
+          <CartesianGrid {...chartGrid} />
           <XAxis
             dataKey="label"
-            axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+            axisLine={false}
             tickLine={false}
             interval={angled ? 0 : 'preserveEnd'}
             height={resolvedHeight}
             tick={{
-              fill: '#a1a1aa',
-              fontSize: 10,
+              ...chartTick,
               textAnchor: angled ? 'end' : 'middle',
             }}
             angle={xTickAngle}
@@ -72,19 +69,21 @@ export function BentoBarChart({
           <YAxis
             axisLine={false}
             tickLine={false}
-            tick={{ fill: '#71717a', fontSize: 10 }}
+            tick={chartTick}
             tickFormatter={formatAxis}
             allowDecimals={false}
           />
           {typeof referenceValue === 'number' && referenceValue > 0 && (
             <ReferenceLine
               y={referenceValue}
-              stroke="rgba(255,255,255,0.32)"
-              strokeDasharray="3 3"
+              stroke={themeColor('tertiary')}
+              strokeWidth={2}
+              strokeDasharray="1 6"
+              strokeLinecap="round"
             />
           )}
           <Tooltip
-            cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+            cursor={{ fill: themeColor('on-surface', 0.06), radius: 12 } as object}
             content={({ active, payload, label }) => {
               if (!active || !payload || payload.length === 0) return null
               const visible = payload.filter(
@@ -100,44 +99,32 @@ export function BentoBarChart({
                   : String(label)
 
               return (
-                <div className="bento-glass rounded-2xl px-3 py-2 text-xs">
-                  <p className="mb-1 max-w-[190px] truncate font-medium text-zinc-300">
-                    {displayTitle}
-                  </p>
-                  <div className="space-y-0.5">
-                    {visible.map((item) => (
-                      <p
-                        key={String(item.dataKey)}
-                        className="flex items-center gap-1.5 font-semibold text-white tabular-nums"
-                      >
-                        <span
-                          className="h-2 w-2 rounded-full"
-                          style={{ backgroundColor: String(item.color) }}
-                        />
-                        <span className="text-zinc-300">{item.name} :</span>
-                        <span>{formatTooltip(Number(item.value))}</span>
-                      </p>
-                    ))}
-                  </div>
-                </div>
+                <ChartTooltipBox title={displayTitle}>
+                  {visible.map((item) => (
+                    <ChartTooltipRow
+                      key={String(item.dataKey)}
+                      color={String(item.color)}
+                      label={item.name}
+                      value={formatTooltip(Number(item.value))}
+                    />
+                  ))}
+                </ChartTooltipBox>
               )
             }}
           />
-          {series.map((s, idx) => (
+          {series.map((s) => (
             <Bar
               key={s.key}
               dataKey={s.key}
               name={s.label}
               stackId={stacked ? 'stack' : undefined}
               fill={s.color}
-              radius={
-                stacked
-                  ? idx === series.length - 1
-                    ? [4, 4, 0, 0]
-                    : [0, 0, 0, 0]
-                  : [6, 6, 0, 0]
-              }
-              maxBarSize={26}
+              // Expressive: pill-shaped bars; stacked segments are separated by a
+              // 2px gap (stroke in the card color) like connected button groups.
+              radius={999}
+              stroke={stacked ? themeColor('surface-container') : undefined}
+              strokeWidth={stacked ? 2 : 0}
+              maxBarSize={28}
               animationDuration={400}
               className={onBarClick ? 'cursor-pointer' : undefined}
               onClick={

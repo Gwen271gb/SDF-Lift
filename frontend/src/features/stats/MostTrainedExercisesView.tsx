@@ -1,6 +1,7 @@
 import { useI18n } from '@/lib/i18n'
+import { chartColors } from '@/theme/dataColors'
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ChevronDown, ChevronRight, Search, X } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { BentoBarChart } from '@/components/charts/BentoBarChart'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
 import { BentoBox } from '@/components/ui/BentoBox'
@@ -17,6 +18,8 @@ import {
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { StatsPeriod } from '@/types/workout'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { SearchField } from '@/components/ui/SearchField'
 
 type RankMode = 'sessionsCount' | 'setsCount' | 'volumeKg'
 
@@ -68,52 +71,28 @@ export function MostTrainedExercisesView({
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center justify-between gap-2 pt-2">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={t('Retour', 'Back')}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-[#18181b] text-white active:scale-95"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div>
-            <h1 className="text-[20px] font-bold tracking-tight text-white">
-              {t('Exercices les plus pratiqués', 'Most trained exercises')}
-            </h1>
-            <p className="text-xs text-zinc-500">
-              {getStatsPeriodLabel(period)} · {items.length} {t('exercices', 'exercises')}
-            </p>
-          </div>
-        </div>
+      <PageHeader
+        title={t('Exercices les plus pratiqués', 'Most trained exercises')}
+        subtitle={
+          <>
+            {getStatsPeriodLabel(period)} · {items.length} {t('exercices', 'exercises')}
+          </>
+        }
+        onBack={onBack}
+        actions={
+          <ChartPinButton
+            kind="most-trained-exercises"
+            title={t('Exercices les plus pratiqués', 'Most trained exercises')}
+            subtitle={t('Top exercices par fréquence et tonnage', 'Top exercises by frequency and tonnage')}
+          />
+        }
+      />
 
-        <ChartPinButton
-          kind="most-trained-exercises"
-          title={t('Exercices les plus pratiqués', 'Most trained exercises')}
-          subtitle={t('Top exercices par fréquence et tonnage', 'Top exercises by frequency and tonnage')}
-        />
-      </header>
-
-      <div className="bento-surface flex items-center gap-2 rounded-full px-3.5 py-2.5">
-        <Search className="h-4 w-4 text-zinc-400" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('Filtrer un exercice…', 'Filter an exercise…')}
-          className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            className="text-zinc-400 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
+      <SearchField
+        value={query}
+        onChange={setQuery}
+        placeholder={t('Filtrer un exercice…', 'Filter an exercise…')}
+      />
 
       <SegmentedControl
         layoutId="most-trained-rank-by"
@@ -128,11 +107,11 @@ export function MostTrainedExercisesView({
 
       {/* Graphique vertical : X = Exercice, Y = Fréquence / Séries / Volume */}
       <BentoBox span={2} className="space-y-2 p-4">
-        <p className="text-xs text-zinc-400">
+        <p className="text-body-small text-on-surface-variant">
           {t('Top 8 (appuie sur une barre pour ouvrir la fiche)', 'Top 8 (tap a bar to open the exercise)')}
         </p>
         {chartData.length === 0 ? (
-          <p className="py-8 text-center text-sm text-zinc-500">
+          <p className="py-8 text-center text-body-medium text-outline">
             {t('Aucun exercice sur cette période.', 'No exercises in this period.')}
           </p>
         ) : (
@@ -150,7 +129,7 @@ export function MostTrainedExercisesView({
                     : rankBy === 'setsCount'
                       ? t('Séries', 'Sets')
                       : 'Volume',
-                color: '#38bdf8',
+                color: chartColors.primary,
               },
             ]}
             formatAxis={(v) =>
@@ -178,7 +157,7 @@ export function MostTrainedExercisesView({
 
       {/* Top 1, 2, 3 par défaut + bouton pour déplier tout le tableau */}
       {items.length > 0 && (
-        <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
+        <BentoBox span={2} className="m3-list p-0">
           {(showAllExercises || query.trim().length > 0
             ? items
             : items.slice(0, 3)
@@ -197,17 +176,17 @@ export function MostTrainedExercisesView({
                 key={item.exerciseId}
                 type="button"
                 onClick={() => onSelectExercise(item.exerciseId)}
-                className="flex w-full items-center justify-between px-4 py-3 text-left text-xs transition-colors hover:bg-white/[0.02]"
+                className="flex w-full items-center justify-between px-4 py-3 text-left text-body-small transition-colors hover:bg-on-surface/[0.02]"
               >
-                <span className="flex min-w-0 items-center gap-2 pr-2 font-medium text-white">
-                  <span className="w-5 text-zinc-500 tabular-nums">
+                <span className="flex min-w-0 items-center gap-2 pr-2 font-medium text-on-surface">
+                  <span className="w-5 text-outline tabular-nums">
                     {idx + 1}.
                   </span>
                   <span className="truncate">{item.name}</span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1 font-semibold text-zinc-300 tabular-nums">
+                <span className="flex shrink-0 items-center gap-1 font-semibold text-on-surface-variant tabular-nums">
                   {valLabel}
-                  <ChevronRight className="h-3.5 w-3.5 text-zinc-500" />
+                  <ChevronRight className="h-3.5 w-3.5 text-outline" />
                 </span>
               </button>
             )
@@ -217,7 +196,7 @@ export function MostTrainedExercisesView({
             <button
               type="button"
               onClick={() => setShowAllExercises((v) => !v)}
-              className="flex w-full items-center justify-center gap-1.5 px-4 py-3 text-xs font-medium text-zinc-400 transition-colors hover:text-white"
+              className="flex w-full items-center justify-center gap-1.5 px-4 py-3 text-body-small font-medium text-on-surface-variant transition-colors hover:text-on-surface"
             >
               <span>
                 {showAllExercises
