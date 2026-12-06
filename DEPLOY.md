@@ -35,12 +35,23 @@ Profil › Compte & synchro :
 | Action | Commande |
 |---|---|
 | Mettre à jour (sauvegarde, dernière version publiée : API + version web) | `sudo motion-update` |
-| Changer la clé (déconnecte tout le monde) | `sudo nano /opt/motion/.env` (ligne `SERVER_KEY=`), puis `sudo motion-update` |
+| Changer la clé (déconnecte tout le monde) | Depuis l'app (panneau admin › Serveur), ou `sudo nano /opt/motion/.env` (ligne `SERVER_KEY=`), puis `sudo motion-update` |
+| Voir la clé en vigueur | `cd /opt/motion && docker compose exec api python -m app.cli server-key` |
 | Voir les logs de l'API | `cd /opt/motion && docker compose logs -f` |
 | Logs de Caddy | `sudo journalctl -u caddy -f` |
 | Lister les comptes | `cd /opt/motion && docker compose exec api python -m app.cli list-users` |
 | Réinitialiser un mot de passe | `docker compose exec api python -m app.cli reset-password <utilisateur>` (affiche un mot de passe temporaire) |
 | Supprimer un compte et ses données | `docker compose exec api python -m app.cli delete-user <utilisateur> --yes` |
+| Donner / retirer le rôle admin | `docker compose exec api python -m app.cli make-admin <utilisateur>` / `remove-admin <utilisateur>` |
+| Suspendre / réactiver un compte | `docker compose exec api python -m app.cli disable-user <utilisateur>` / `enable-user <utilisateur>` |
+
+### Panneau d'administration (dans l'app)
+Un compte admin voit **Profil › Administration** : liste des comptes (nom, nombre de séances, dernière activité — jamais le contenu des séances), réinitialisation de mot de passe (mot de passe temporaire affiché une fois, la personne est déconnectée partout), suspension / réactivation, suppression (il faut retaper le nom du compte), journal des actions et changement de la clé du serveur.
+
+- Le rôle admin n'existe que dans la base du Pi : il se donne **uniquement** avec `make-admin` ci-dessus (accès SSH au Pi). Aucune requête de l'API ne peut le donner, et rien dans le code public ne rend quelqu'un admin.
+- Ouvrir le panneau redemande le mot de passe (déverrouillage de 10 minutes, limité en nombre d'essais). Chaque action est notée dans le journal (qui, quoi, quand, adresse IP).
+- On ne peut ni se suspendre ni se supprimer soi-même, et un admin ne se supprime pas depuis l'app (`remove-admin` d'abord).
+- Clé changée depuis l'app : elle est gardée dans la base et reste valable après un redémarrage. Si tu modifies ensuite `SERVER_KEY` dans `.env`, c'est la valeur du `.env` qui reprend la main. Pour revenir tout de suite au `.env` : `docker compose exec api python -m app.cli server-key --reset`, puis `docker compose restart api`.
 
 `motion-update` installe la dernière release **publiée** sur GitHub : les drafts et les commits pas encore publiés de `main` ne partent jamais sur le serveur, et il ne revient jamais à une version plus ancienne. Pour tester une branche : `sudo MOTION_BRANCH=<branche> motion-update`.
 

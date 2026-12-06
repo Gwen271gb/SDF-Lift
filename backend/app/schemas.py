@@ -65,6 +65,62 @@ class UserOut(BaseModel):
     username: str
     display_name: str | None = None
     share_with_friends: bool = True
+    is_admin: bool = False
+
+
+class AdminUnlockIn(BaseModel):
+    password: str = Field(max_length=128)
+
+
+class AdminUnlockOut(BaseModel):
+    admin_token: str
+    expires_in: int
+
+
+class AdminUserOut(BaseModel):
+    id: int
+    username: str
+    display_name: str | None
+    created_at: int
+    last_seen_at: int | None
+    workouts: int
+    is_admin: bool
+    disabled: bool
+    is_you: bool
+
+
+class AdminTempPassword(BaseModel):
+    username: str
+    temporary_password: str
+
+
+class AdminDisable(BaseModel):
+    disabled: bool
+
+
+class AdminDelete(BaseModel):
+    confirm_username: str = Field(max_length=32)
+
+
+class AdminLogOut(BaseModel):
+    at: int
+    admin_username: str
+    action: str
+    target: str | None
+    ip: str | None
+
+
+class AdminServerKeyIn(BaseModel):
+    password: str = Field(max_length=128)
+    # Empty = the server generates a random key.
+    new_key: str | None = Field(default=None, max_length=256)
+
+
+class AdminServerKeyOut(BaseModel):
+    server_key: str
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
 
 
 class MeUpdate(BaseModel):

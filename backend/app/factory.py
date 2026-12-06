@@ -8,11 +8,12 @@ from sqlalchemy.orm import sessionmaker
 
 from .config import Settings
 from .db import make_engine
-from .deps import SERVER_KEY_HEADER
+from .admin import router as admin_router
+from .deps import ADMIN_TOKEN_HEADER, SERVER_KEY_HEADER
 from .limits import BodySizeLimitMiddleware
 from .rate_limit import SlidingWindowRateLimiter
 from .routes import router
-from .security import server_key_fingerprint
+from .serverkey import load_server_key
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -25,9 +26,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     engine = make_engine(settings.database_url)
     app.state.settings = settings
-    app.state.key_fingerprint = server_key_fingerprint(settings.server_key, settings.jwt_secret)
     app.state.engine = engine
     app.state.session_factory = sessionmaker(engine, expire_on_commit=False)
+    # SERVER_KEY, or the key set from the admin panel (stored in the database).
+    load_server_key(app)
     app.state.rate_limiter = SlidingWindowRateLimiter(
         per_minute=settings.rate_limit_per_minute,
         per_hour=settings.rate_limit_per_hour,
@@ -38,11 +40,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             CORSMiddleware,
             allow_origins=settings.cors_origins,
             allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
-            allow_headers=["Authorization", "Content-Type", SERVER_KEY_HEADER],
+            allow_headers=["Authorization", "Content-Type", SERVER_KEY_HEADER, ADMIN_TOKEN_HEADER],
         )
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_body_bytes)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.include_router(router)
+    app.include_router(admin_router)
     return app
 
 

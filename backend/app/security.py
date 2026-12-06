@@ -54,7 +54,28 @@ def create_token(
     )
 
 
-def decode_token(token: str, secret: str) -> TokenClaims | None:
+ADMIN_SCOPE = "admin"
+ADMIN_TOKEN_TTL_SECONDS = 10 * 60
+
+
+def create_admin_token(user_id: int, secret: str, token_version: int, key_fingerprint: str) -> str:
+    """Short-lived token proving the admin typed their password again (X-Admin-Token)."""
+    now = int(time.time())
+    return jwt.encode(
+        {
+            "sub": str(user_id),
+            "tv": int(token_version),
+            "kh": key_fingerprint,
+            "scope": ADMIN_SCOPE,
+            "iat": now,
+            "exp": now + ADMIN_TOKEN_TTL_SECONDS,
+        },
+        secret,
+        algorithm=ALGORITHM,
+    )
+
+
+def _decode(token: str, secret: str, scope: str | None) -> TokenClaims | None:
     try:
         payload = jwt.decode(
             token,
@@ -62,6 +83,17 @@ def decode_token(token: str, secret: str) -> TokenClaims | None:
             algorithms=[ALGORITHM],
             options={"require": ["exp", "sub", "tv"]},
         )
+        # A session token is never an admin token, and the other way round.
+        if payload.get("scope") != scope:
+            return None
         return TokenClaims(int(payload["sub"]), int(payload["tv"]), str(payload.get("kh", "")))
     except (jwt.PyJWTError, ValueError, TypeError, KeyError):
         return None
+
+
+def decode_token(token: str, secret: str) -> TokenClaims | None:
+    return _decode(token, secret, None)
+
+
+def decode_admin_token(token: str, secret: str) -> TokenClaims | None:
+    return _decode(token, secret, ADMIN_SCOPE)

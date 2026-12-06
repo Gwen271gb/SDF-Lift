@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CircleAlert, KeyRound, Loader2, Lock, UsersRound } from 'lucide-react'
+import { CircleAlert, KeyRound, Loader2, Lock, ShieldCheck, UsersRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError, loadAuth, saveAuth } from '@/lib/api'
 import { apiChangePassword, apiGetMe, apiPatchMe } from '@/lib/api.account'
@@ -9,11 +9,14 @@ import { ListRow } from '@/components/ui/ListRow'
 import { SwitchRow } from '@/components/ui/SettingRow'
 import { Sheet, SheetActions, SheetHeader } from '@/components/ui/Sheet'
 import { TextField } from '@/components/ui/TextField'
+import { AdminPanelSheet } from '@/features/admin/AdminPanel'
 
 /** Sharing switch + password change (in a sheet). Rendered only when logged in (real mode). */
 export function AccountSection() {
   const { t } = useI18n()
   const [share, setShare] = useState<boolean | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminOpen, setAdminOpen] = useState(false)
   const [pwOpen, setPwOpen] = useState(false)
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -24,7 +27,11 @@ export function AccountSection() {
   useEffect(() => {
     let cancelled = false
     apiGetMe()
-      .then((me) => !cancelled && setShare(me.share_with_friends))
+      .then((me) => {
+        if (cancelled) return
+        setShare(me.share_with_friends)
+        setIsAdmin(me.is_admin === true)
+      })
       .catch(() => {})
     return () => {
       cancelled = true
@@ -102,7 +109,18 @@ export function AccountSection() {
           label={t('Changer le mot de passe', 'Change password')}
           onClick={() => setPwOpen(true)}
         />
+        {isAdmin && (
+          <ListRow
+            icon={ShieldCheck}
+            label={t('Administration', 'Administration')}
+            description={t('Comptes, journal, clé du serveur', 'Accounts, log, server key')}
+            chevron
+            onClick={() => setAdminOpen(true)}
+          />
+        )}
       </div>
+
+      {isAdmin && <AdminPanelSheet open={adminOpen} onOpenChange={setAdminOpen} />}
 
       <Sheet open={pwOpen} onOpenChange={closePassword} maxHeight="92dvh">
         <SheetHeader

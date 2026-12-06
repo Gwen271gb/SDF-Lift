@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from .config import Settings
 from .db import get_db
-from .deps import current_user, get_key_fingerprint, get_settings, rate_limit_auth, require_server_key
+from .deps import ACCOUNT_DISABLED, current_user, get_key_fingerprint, get_settings, rate_limit_auth, require_server_key
 from .friends import days_ago, parse_iso, summarize_workout
 from .models import Doc, User
 from .schemas import (
@@ -72,6 +72,7 @@ def _user_out(user: User) -> UserOut:
         username=user.username,
         display_name=user.display_name,
         share_with_friends=user.share_with_friends,
+        is_admin=user.is_admin,
     )
 
 
@@ -121,6 +122,9 @@ def login(body: LoginIn, db: DB, cfg: Cfg, fp: KeyFingerprint) -> TokenOut:
     ok = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
     if user is None or not ok:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid username or password")
+    if user.disabled:
+        # Told only after the right password, so it does not reveal which accounts exist.
+        raise HTTPException(status.HTTP_403_FORBIDDEN, ACCOUNT_DISABLED)
     return _token(user, cfg, fp)
 
 

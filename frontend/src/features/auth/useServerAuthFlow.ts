@@ -4,6 +4,7 @@ import {
   apiServerInfo,
   apiUnlock,
   clearServerKey,
+  isAccountDisabled,
   isNativeApp,
   loadServerKey,
   loadServerUrl,
@@ -165,6 +166,11 @@ export function useServerAuthFlow({ open, login, register, onDone }: Options) {
         onDone()
       },
       (err) => {
+        if (isAccountDisabled(err))
+          return t(
+            'Ce compte est suspendu. Contacte l’administrateur du serveur.',
+            'This account is suspended. Contact the server admin.',
+          )
         if (err instanceof ApiError) {
           if (err.status === 403) {
             // The key changed on the server since it was entered.

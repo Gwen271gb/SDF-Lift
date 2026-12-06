@@ -210,6 +210,13 @@ export function clearServerKey(): void {
   }
 }
 
+/** Detail returned when an admin suspended the account. */
+export const ACCOUNT_DISABLED = 'account_disabled'
+
+export function isAccountDisabled(err: unknown): boolean {
+  return err instanceof ApiError && (err.status === 401 || err.status === 403) && err.message === ACCOUNT_DISABLED
+}
+
 export function isServerKeyChanged(err: unknown): boolean {
   return err instanceof ApiError && err.status === 401 && err.message === SERVER_KEY_CHANGED
 }
@@ -283,6 +290,8 @@ export interface ApiRequestInit {
   serverKey?: string | null
   /** Overrides the configured server (used to test an address before saving it). */
   baseUrl?: string
+  /** Extra request headers (e.g. X-Admin-Token). */
+  headers?: Record<string, string>
 }
 
 export async function apiRequest<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
@@ -294,6 +303,7 @@ export async function apiRequest<T>(path: string, init: ApiRequestInit = {}): Pr
   if (init.body !== undefined) headers['Content-Type'] = 'application/json'
   if (init.token) headers.Authorization = `Bearer ${init.token}`
   if (init.serverKey) headers['X-Server-Key'] = init.serverKey
+  if (init.headers) Object.assign(headers, init.headers)
   const res = await send(`${baseUrl}${path}`, init.method ?? 'GET', headers, init.body)
   if (res.status < 200 || res.status >= 300) {
     const detail =
