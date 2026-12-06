@@ -152,6 +152,45 @@ export function buildColorScheme(options: ThemeOptions): Record<string, string> 
   return colors
 }
 
+/** Charts and muscle map: follow the app palette, or use their own seed color. */
+export type DataColorMode = 'theme' | 'custom'
+
+export interface DataColorOptions {
+  mode: DataColorMode
+  /** Seed of the chart palette in `custom` mode. */
+  seed: string
+  /** Palette style, shared with the app theme. */
+  style: PaletteStyle
+}
+
+/** Data roles written as `--data-color-*` and the app role each one follows in `theme` mode. */
+const DATA_ROLES: Array<[string, string]> = [
+  ['primary', 'primary'],
+  ['secondary', 'tertiary'],
+  ['tertiary', 'secondary'],
+]
+
+/** `--data-color-*` values: aliases of the app palette, or a palette generated from the custom seed. */
+export function buildDataColors({ mode, seed, style }: DataColorOptions): Record<string, string> {
+  const colors: Record<string, string> = {}
+  if (mode === 'custom' && isHexColor(seed)) {
+    const scheme = buildColorScheme({ seed, style })
+    for (const [name, role] of DATA_ROLES) colors[name] = scheme[role]
+  } else {
+    for (const [name, role] of DATA_ROLES) colors[name] = `var(--md-sys-color-${role})`
+  }
+  return colors
+}
+
+export function applyDataColors(
+  options: DataColorOptions,
+  root: HTMLElement = document.documentElement,
+): void {
+  for (const [name, value] of Object.entries(buildDataColors(options))) {
+    root.style.setProperty(`--data-color-${name}`, value)
+  }
+}
+
 /** Writes the scheme as `--md-sys-color-*` variables and updates the browser chrome color. */
 export function applyColorScheme(
   options: ThemeOptions,

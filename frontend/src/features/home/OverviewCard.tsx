@@ -14,7 +14,7 @@ import { Chip } from '@/components/ui/Chip'
 import { DeltaChip } from '@/components/ui/DeltaChip'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { StatGrid } from '@/components/ui/StatGrid'
-import { themeColor } from '@/theme/cssColor'
+import { chartColors } from '@/theme/dataColors'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import {
   computeOverviewSeries,
@@ -209,7 +209,7 @@ export function OverviewCard({
   }
   const activeDelta =
     period === 'all' ? null : formatDeltaLabel(activeTotal, activePrev, activeMetric.unitSuffix)
-  const chartColor = themeColor('primary')
+  const chartColor = chartColors.primary
 
   return (
     <section className="space-y-3">

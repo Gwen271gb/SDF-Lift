@@ -5,9 +5,11 @@
  */
 import {
   applyColorScheme,
+  applyDataColors,
   DEFAULT_THEME,
   isHexColor,
   normalizePaletteStyle,
+  type DataColorMode,
   type ThemeOptions,
 } from '@/theme/color'
 
@@ -15,16 +17,32 @@ export * from '@/theme/color'
 export { springs, standardSprings, easing } from '@/theme/motion'
 export { radius, type ShapeKey } from '@/theme/shape'
 
-export function applyTheme(options: Partial<ThemeOptions>): void {
+export interface AppThemeOptions extends Partial<ThemeOptions> {
+  dataColorMode?: DataColorMode
+  dataColorSeed?: string
+}
+
+export function applyTheme(options: AppThemeOptions): void {
+  const style = normalizePaletteStyle(options.style)
   applyColorScheme({
     seed: isHexColor(options.seed) ? options.seed : DEFAULT_THEME.seed,
-    style: normalizePaletteStyle(options.style),
+    style,
+  })
+  applyDataColors({
+    mode: options.dataColorMode === 'custom' ? 'custom' : 'theme',
+    seed: options.dataColorSeed ?? '',
+    style,
   })
 }
 
 /** Applies the theme saved in the app state (sync, before React renders). */
 export function applyStoredTheme(): void {
-  let settings: Partial<{ themeSeedColor: string; themePaletteStyle: string }> = {}
+  let settings: Partial<{
+    themeSeedColor: string
+    themePaletteStyle: string
+    dataColorMode: string
+    dataColorSeed: string
+  }> = {}
   try {
     const raw = localStorage.getItem('sdf_lift_app_state_v2')
     settings = raw ? (JSON.parse(raw)?.settings ?? {}) : {}
@@ -34,5 +52,7 @@ export function applyStoredTheme(): void {
   applyTheme({
     seed: settings.themeSeedColor,
     style: settings.themePaletteStyle as ThemeOptions['style'],
+    dataColorMode: settings.dataColorMode as DataColorMode,
+    dataColorSeed: settings.dataColorSeed,
   })
 }

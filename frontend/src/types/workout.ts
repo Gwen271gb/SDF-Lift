@@ -50,6 +50,14 @@ export interface ExerciseDefinition {
   bodyweightStandards?: StrengthStandards
 }
 
+/** Options of a CSV import (see importWorkoutsData). */
+export interface ImportWorkoutsOptions {
+  /** Delete every workout created by an earlier import (id starting with imp-). */
+  replacePreviousImports?: boolean
+  /** Custom exercises already in the app whose definition is replaced (same id). */
+  repairedCustomExercises?: ExerciseDefinition[]
+}
+
 export type SetType = 'working' | 'warmup' | 'dropset'
 
 export interface SetLog {
@@ -217,6 +225,10 @@ export interface AppSettings {
   themeSeedColor: string
   /** How colorful the generated palette is. */
   themePaletteStyle: 'tonal' | 'vibrant' | 'expressive'
+  /** Charts and muscle map colors: follow the theme (default) or a custom seed. */
+  dataColorMode?: 'theme' | 'custom'
+  /** Seed (#RRGGBB) of the chart palette when dataColorMode is 'custom'. */
+  dataColorSeed?: string
   /** App icon chosen in Settings (see lib/appIcon). Missing = original logo. */
   appIcon?: AppIconId
 }

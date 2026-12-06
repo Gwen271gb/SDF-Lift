@@ -1,11 +1,14 @@
 import { themeColor } from '@/theme/cssColor'
 
 /**
- * Data visualization colors derived from the Material color scheme, so charts
- * and the muscle map follow the user's seed color.
+ * Data visualization colors. They read the `--data-color-*` variables, which
+ * follow the app palette by default or a custom seed chosen in Settings > Theme
+ * (see `applyDataColors`).
  */
+const dataColor = (role: 'primary' | 'secondary' | 'tertiary') => `var(--data-color-${role})`
+
 const mixPrimary = (pct: number) =>
-  `color-mix(in oklab, var(--md-sys-color-primary) ${pct}%, var(--md-sys-color-surface-container-highest))`
+  `color-mix(in oklab, ${dataColor('primary')} ${pct}%, var(--md-sys-color-surface-container-highest))`
 
 /** Muscle heat ramp: 0 = rest, 4 = most worked. */
 export const MUSCLE_HEAT = [
@@ -13,7 +16,7 @@ export const MUSCLE_HEAT = [
   mixPrimary(30),
   mixPrimary(55),
   mixPrimary(80),
-  themeColor('primary'),
+  dataColor('primary'),
 ] as const
 
 export function muscleHeat(level: 0 | 1 | 2 | 3 | 4): string {
@@ -22,13 +25,13 @@ export function muscleHeat(level: 0 | 1 | 2 | 3 | 4): string {
 
 /** Main series, secondary series and comparison colors for charts. */
 export const chartColors = {
-  primary: themeColor('primary'),
-  secondary: themeColor('tertiary'),
-  tertiary: themeColor('secondary'),
+  primary: dataColor('primary'),
+  secondary: dataColor('secondary'),
+  tertiary: dataColor('tertiary'),
   comparison: themeColor('on-surface-variant', 0.6),
 } as const
 
-/** Distinct accents for groups (supersets…). */
+/** Distinct accents for groups (supersets…). They stay on the app palette. */
 export const accentRoles = [
   themeColor('primary'),
   themeColor('tertiary'),

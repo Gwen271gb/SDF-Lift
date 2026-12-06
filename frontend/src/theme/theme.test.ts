@@ -1,10 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import { cn } from '@/lib/utils'
-import { buildColorScheme, DEFAULT_THEME, SEED_PRESETS } from '@/theme/color'
+import { buildColorScheme, buildDataColors, DEFAULT_THEME, SEED_PRESETS } from '@/theme/color'
 import { springs } from '@/theme/motion'
 import { radius } from '@/theme/shape'
 
 describe('M3 theme', () => {
+  it('chart colors follow the theme by default and a custom seed when asked', () => {
+    expect(buildDataColors({ mode: 'theme', seed: '#FF6A3D', style: 'vibrant' })).toEqual({
+      primary: 'var(--md-sys-color-primary)',
+      secondary: 'var(--md-sys-color-tertiary)',
+      tertiary: 'var(--md-sys-color-secondary)',
+    })
+    const scheme = buildColorScheme({ seed: '#FF6A3D', style: 'vibrant' })
+    const custom = buildDataColors({ mode: 'custom', seed: '#FF6A3D', style: 'vibrant' })
+    expect(custom.primary).toBe(scheme['primary'])
+    expect(custom.secondary).toBe(scheme['tertiary'])
+    // An invalid custom seed falls back to the theme.
+    expect(buildDataColors({ mode: 'custom', seed: 'nope', style: 'vibrant' }).primary).toBe(
+      'var(--md-sys-color-primary)',
+    )
+  })
+
+
   it('generates every color role for each preset and style', () => {
     for (const { hex } of SEED_PRESETS) {
       for (const style of ['tonal', 'vibrant', 'expressive'] as const) {

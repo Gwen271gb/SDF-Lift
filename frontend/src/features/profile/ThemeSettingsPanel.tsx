@@ -12,6 +12,7 @@ import { shapeMask } from '@/components/ui/MaterialShape'
 import { useI18n } from '@/lib/i18n'
 import { switchUiVariant, type UiVariant } from '@/lib/uiVariant'
 import { useAppData } from '@/store/AppDataContext'
+import { chartColors, MUSCLE_HEAT } from '@/theme/dataColors'
 import {
   buildColorScheme,
   DEFAULT_THEME,
@@ -185,13 +186,141 @@ export function ThemeSettingsPanel() {
         </BentoBox>
       </section>
 
+      <DataColorsSection />
+
       <p className="px-1 text-body-small text-on-surface-variant">
         {t(
-          'Mode sombre uniquement pour le moment. Les couleurs des séances et des graphiques restent inchangées pour garder tes repères.',
-          'Dark mode only for now. Workout and chart colors stay the same so your visual cues are kept.',
+          'Mode sombre uniquement pour le moment. Les couleurs des séances restent inchangées pour garder tes repères.',
+          'Dark mode only for now. Workout colors stay the same so your visual cues are kept.',
         )}
       </p>
     </div>
+  )
+}
+
+/** Seed proposed the first time custom chart colors are turned on. */
+const DEFAULT_DATA_SEED = '#FF6A3D'
+
+/** Charts and muscle map: follow the theme (default) or use their own color. */
+function DataColorsSection() {
+  const { settings, updateSettings } = useAppData()
+  const { t, isEn } = useI18n()
+  const custom = settings.dataColorMode === 'custom'
+  const seed = isHexColor(settings.dataColorSeed) ? settings.dataColorSeed : DEFAULT_DATA_SEED
+  const isPresetSeed = SEED_PRESETS.some((p) => p.hex.toLowerCase() === seed.toLowerCase())
+
+  return (
+    <section className="space-y-2">
+      <SectionTitle>{t('Graphiques et muscles', 'Charts and muscles')}</SectionTitle>
+      <BentoBox span={2} className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-body-large text-on-surface">{t('Couleur personnalisée', 'Custom color')}</p>
+            <p className="text-body-medium text-on-surface-variant">
+              {custom
+                ? t(
+                    'Les graphiques et le dégradé des muscles travaillés utilisent leur propre couleur.',
+                    'Charts and the muscles-worked gradient use their own color.',
+                  )
+                : t(
+                    'Désactivé : les graphiques et les muscles travaillés suivent le thème.',
+                    'Off: charts and muscles worked follow the theme.',
+                  )}
+            </p>
+          </div>
+          <ToggleSwitch
+            checked={custom}
+            onChange={(on) =>
+              updateSettings(on ? { dataColorMode: 'custom', dataColorSeed: seed } : { dataColorMode: 'theme' })
+            }
+            ariaLabel={t('Couleur personnalisée des graphiques', 'Custom chart color')}
+          />
+        </div>
+
+        {custom && (
+          <>
+            <div className="grid grid-cols-5 gap-x-2 gap-y-3">
+              {SEED_PRESETS.map((preset) => {
+                const active = preset.hex.toLowerCase() === seed.toLowerCase()
+                const label = isEn ? preset.labelEn : preset.label
+                return (
+                  <button
+                    key={preset.hex}
+                    type="button"
+                    onClick={() => updateSettings({ dataColorSeed: preset.hex })}
+                    aria-label={label}
+                    aria-pressed={active}
+                    className="flex flex-col items-center gap-1.5"
+                  >
+                    <motion.span
+                      initial={false}
+                      animate={{ rotate: active ? 20 : 0, scale: active ? 1.08 : 1 }}
+                      transition={springs.defaultSpatial}
+                      style={{ ...shapeMask(active ? 'cookie9' : 'circle'), backgroundColor: preset.hex }}
+                      className="flex h-11 w-11 items-center justify-center"
+                    >
+                      {active && (
+                        <span className="flex h-5 w-5 -rotate-[20deg] items-center justify-center rounded-full bg-inverse-surface">
+                          <Check className="h-3 w-3 text-inverse-on-surface" strokeWidth={3} />
+                        </span>
+                      )}
+                    </motion.span>
+                    <span className="max-w-full truncate text-label-small text-on-surface-variant">{label}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <label className="state-layer flex cursor-pointer items-center justify-between gap-3 rounded-m3-large bg-surface-container-high px-4 py-3">
+              <span className="flex items-center gap-3 text-body-large text-on-surface">
+                <Pipette className="h-5 w-5 text-on-surface-variant" />
+                {t('Autre couleur', 'Other color')}
+              </span>
+              <span className="flex items-center gap-2">
+                {!isPresetSeed && (
+                  <span className="text-label-large uppercase tabular-nums text-on-surface-variant">{seed}</span>
+                )}
+                <span
+                  className="h-7 w-7 rounded-full ring-2 ring-outline ring-offset-2 ring-offset-surface-container-high"
+                  style={{ backgroundColor: seed }}
+                />
+              </span>
+              <input
+                type="color"
+                value={seed}
+                onChange={(e) => updateSettings({ dataColorSeed: e.target.value })}
+                className="sr-only"
+              />
+            </label>
+          </>
+        )}
+
+        {/* Live preview: muscle heat gradient and the three chart series */}
+        <div className="space-y-2 rounded-m3-large bg-surface-container-high px-4 py-3">
+          <div className="flex items-center justify-between text-label-medium text-on-surface-variant">
+            <span>{t('Repos', 'Rest')}</span>
+            <span>{t('Intense', 'Intense')}</span>
+          </div>
+          <div className="flex h-3 gap-1">
+            {MUSCLE_HEAT.map((color, i) => (
+              <span key={i} className="flex-1 rounded-full" style={{ backgroundColor: color }} />
+            ))}
+          </div>
+          <div className="flex items-center gap-4 pt-1 text-label-medium text-on-surface-variant">
+            {[
+              { color: chartColors.primary, label: t('Principal', 'Main') },
+              { color: chartColors.secondary, label: t('Secondaire', 'Secondary') },
+              { color: chartColors.tertiary, label: t('Tertiaire', 'Tertiary') },
+            ].map((s) => (
+              <span key={s.label} className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
+                {s.label}
+              </span>
+            ))}
+          </div>
+        </div>
+      </BentoBox>
+    </section>
   )
 }
 

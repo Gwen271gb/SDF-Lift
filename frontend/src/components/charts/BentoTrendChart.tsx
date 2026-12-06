@@ -12,6 +12,7 @@ import {
 import type { VolumeTrendPoint } from '@/lib/statsEngine'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { themeColor } from '@/theme/cssColor'
+import { chartColors } from '@/theme/dataColors'
 import { ChartFrame } from '@/components/charts/ChartFrame'
 import { chartCursor, chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow, chartTooltipProps, useTooltipContent } from '@/components/charts/chartTheme'
 
@@ -28,8 +29,8 @@ export function BentoTrendChart({
   data,
   height = 195,
   showLegend = true,
-  accentColor = themeColor('primary'),
-  pointColor = themeColor('tertiary', 0.75),
+  accentColor = chartColors.primary,
+  pointColor = `color-mix(in srgb, ${chartColors.secondary} 75%, transparent)`,
 }: BentoTrendChartProps) {
   const { t } = useI18n()
   const [showDataPoints, setShowDataPoints] = useState(true)

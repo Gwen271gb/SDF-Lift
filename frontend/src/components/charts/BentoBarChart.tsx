@@ -9,6 +9,7 @@ import {
   YAxis,
 } from 'recharts'
 import { themeColor } from '@/theme/cssColor'
+import { chartColors } from '@/theme/dataColors'
 import { ChartFrame } from '@/components/charts/ChartFrame'
 import { chartGrid, chartTick, ChartTooltipBox, ChartTooltipRow, chartTooltipProps, useTooltipContent } from '@/components/charts/chartTheme'
 
@@ -105,7 +106,7 @@ export function BentoBarChart({
           {typeof referenceValue === 'number' && referenceValue > 0 && (
             <ReferenceLine
               y={referenceValue}
-              stroke={themeColor('tertiary')}
+              stroke={chartColors.secondary}
               strokeWidth={2}
               strokeDasharray="1 6"
               strokeLinecap="round"
