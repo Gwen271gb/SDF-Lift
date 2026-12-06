@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cn } from '@/lib/utils'
-import { buildColorScheme, buildDataColors, DEFAULT_THEME, SEED_PRESETS } from '@/theme/color'
+import { argbFromHex, Hct, hexFromArgb } from '@material/material-color-utilities'
+import { buildColorScheme, buildDataColors, buildMuscleHeat, DEFAULT_THEME, SEED_PRESETS } from '@/theme/color'
 import { springs } from '@/theme/motion'
 import { radius } from '@/theme/shape'
 
@@ -21,6 +22,34 @@ describe('M3 theme', () => {
     )
   })
 
+  it('keeps the soft muscle ramp by default and spreads it in expressive mode', () => {
+    const base = { mode: 'theme' as const, seed: '', style: 'vibrant' as const, themeSeed: '#7C5CFF' }
+    const soft = buildMuscleHeat(base)
+    expect(soft[1]).toContain('30%')
+    expect(soft[4]).toBe('var(--data-color-primary)')
+    expect(buildMuscleHeat({ ...base, contrast: 'soft' })).toEqual(soft)
+
+    const expressive = buildMuscleHeat({ ...base, contrast: 'expressive' })
+    expect(expressive).toHaveLength(5)
+    // From a neutral grey to the vivid chosen color: always more colored and never darker.
+    for (const seed of SEED_PRESETS.map((p) => p.hex).filter((hex) => hex !== '#8E8E93')) {
+      const ramp = buildMuscleHeat({ ...base, themeSeed: seed, contrast: 'expressive' }).map((hex) =>
+        Hct.fromInt(argbFromHex(hex)),
+      )
+      expect(ramp[0].chroma).toBeLessThan(6)
+      for (let i = 1; i < ramp.length; i++) {
+        expect(ramp[i].chroma - ramp[i - 1].chroma).toBeGreaterThan(8)
+        expect(ramp[i].tone).toBeGreaterThanOrEqual(ramp[i - 1].tone)
+      }
+      // Same hue as the chosen color, and the top is the main chart color.
+      expect(Math.abs(ramp[4].hue - Hct.fromInt(argbFromHex(seed)).hue)).toBeLessThan(6)
+      expect(buildDataColors({ ...base, themeSeed: seed, contrast: 'expressive' }).primary).toBe(
+        hexFromArgb(ramp[4].toInt()),
+      )
+    }
+    // Expressive chart series are concrete, boosted colors.
+    expect(buildDataColors({ ...base, contrast: 'expressive' }).primary).toMatch(/^#[0-9a-f]{6}$/)
+  })
 
   it('generates every color role for each preset and style', () => {
     for (const { hex } of SEED_PRESETS) {

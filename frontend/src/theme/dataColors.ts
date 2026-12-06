@@ -7,17 +7,11 @@ import { themeColor } from '@/theme/cssColor'
  */
 const dataColor = (role: 'primary' | 'secondary' | 'tertiary') => `var(--data-color-${role})`
 
-const mixPrimary = (pct: number) =>
-  `color-mix(in oklab, ${dataColor('primary')} ${pct}%, var(--md-sys-color-surface-container-highest))`
-
-/** Muscle heat ramp: 0 = rest, 4 = most worked. */
-export const MUSCLE_HEAT = [
-  themeColor('surface-container-highest'),
-  mixPrimary(30),
-  mixPrimary(55),
-  mixPrimary(80),
-  dataColor('primary'),
-] as const
+/**
+ * Muscle heat ramp: 0 = rest, 4 = most worked. Values are `--data-heat-*` variables
+ * (soft or expressive contrast, see `buildMuscleHeat`).
+ */
+export const MUSCLE_HEAT = [0, 1, 2, 3, 4].map((level) => `var(--data-heat-${level})`) as readonly string[]
 
 export function muscleHeat(level: 0 | 1 | 2 | 3 | 4): string {
   return MUSCLE_HEAT[level]

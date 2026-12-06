@@ -326,12 +326,12 @@ function renderToaster(bottomPx: number) {
 /** Premier lancement (ou après "Tout effacer") : onboarding à la place de l'app. */
 function AppGate() {
   const { dataMode, settings } = useAppData()
-  const { themeSeedColor, themePaletteStyle, dataColorMode, dataColorSeed } = settings
+  const { themeSeedColor, themePaletteStyle, dataColorMode, dataColorSeed, dataColorContrast } = settings
 
   // Before paint, so changing the palette never flashes the previous one.
   useLayoutEffect(() => {
-    applyTheme({ seed: themeSeedColor, style: themePaletteStyle, dataColorMode, dataColorSeed })
-  }, [themeSeedColor, themePaletteStyle, dataColorMode, dataColorSeed])
+    applyTheme({ seed: themeSeedColor, style: themePaletteStyle, dataColorMode, dataColorSeed, dataColorContrast })
+  }, [themeSeedColor, themePaletteStyle, dataColorMode, dataColorSeed, dataColorContrast])
   if (dataMode === null) {
     return (
       <PhonePreviewShell statusBarTone="default" fixedOverlay={renderToaster(96)}>

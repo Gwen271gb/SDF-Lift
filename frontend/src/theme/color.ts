@@ -155,12 +155,66 @@ export function buildColorScheme(options: ThemeOptions): Record<string, string> 
 /** Charts and muscle map: follow the app palette, or use their own seed color. */
 export type DataColorMode = 'theme' | 'custom'
 
+/**
+ * Contrast of charts and muscle map. `soft` (default) blends gently into the surfaces;
+ * `expressive` boosts chroma and spreads the muscle heat ramp so levels stand apart.
+ */
+export type DataContrast = 'soft' | 'expressive'
+
 export interface DataColorOptions {
   mode: DataColorMode
   /** Seed of the chart palette in `custom` mode. */
   seed: string
   /** Palette style, shared with the app theme. */
   style: PaletteStyle
+  /** Defaults to `soft`. */
+  contrast?: DataContrast
+  /** App theme seed: source of the `expressive` colors in `theme` mode. */
+  themeSeed?: string
+}
+
+/** Hue of the color the user chose: the custom chart seed, or the app theme seed. */
+function dataSeedHue({ mode, seed, themeSeed }: DataColorOptions): number {
+  const hex = mode === 'custom' && isHexColor(seed) ? seed : isHexColor(themeSeed) ? themeSeed : DEFAULT_THEME.seed
+  return Hct.fromInt(argbFromHex(hex)).hue
+}
+
+/** Most chroma the screen can show for a hue at a tone (blues and reds peak darker than greens). */
+const maxChroma = (hue: number, tone: number) => Hct.from(hue, 200, tone).chroma
+
+/** Tone between 55 and 72 where the hue is the most saturated: its "pure" vivid version. */
+function vividTone(hue: number): number {
+  let best = 55
+  for (let tone = 55; tone <= 72; tone++) if (maxChroma(hue, tone) > maxChroma(hue, best)) best = tone
+  return best
+}
+
+/** The fully saturated, vivid version of a hue (clamped to the displayable gamut by HCT). */
+function vivid(hue: number): string {
+  const tone = vividTone(hue)
+  return hexFromArgb(Hct.from(hue, maxChroma(hue, tone), tone).toInt())
+}
+
+/**
+ * Muscle heat ramp, 0 = rest to 4 = most worked. Soft: the main data color mixed into the
+ * surface (30/55/80/100 %). Expressive: from a neutral grey to the vivid chosen color, each
+ * level clearly more colored (and a bit lighter) than the previous one.
+ */
+export function buildMuscleHeat(options: DataColorOptions): string[] {
+  if (options.contrast !== 'expressive') {
+    const rest = 'var(--md-sys-color-surface-container-highest)'
+    const mix = (pct: number) => `color-mix(in oklab, var(--data-color-primary) ${pct}%, ${rest})`
+    return [rest, mix(30), mix(55), mix(80), 'var(--data-color-primary)']
+  }
+  const hue = dataSeedHue(options)
+  const restTone = 28
+  const topTone = vividTone(hue)
+  const ramp = [Hct.from(hue, 2, restTone)]
+  for (const share of [0.3, 0.55, 0.8, 1]) {
+    const tone = restTone + 8 + (topTone - restTone - 8) * share
+    ramp.push(Hct.from(hue, maxChroma(hue, tone) * share, tone))
+  }
+  return ramp.map((hct) => hexFromArgb(hct.toInt()))
 }
 
 /** Data roles written as `--data-color-*` and the app role each one follows in `theme` mode. */
@@ -171,9 +225,17 @@ const DATA_ROLES: Array<[string, string]> = [
 ]
 
 /** `--data-color-*` values: aliases of the app palette, or a palette generated from the custom seed. */
-export function buildDataColors({ mode, seed, style }: DataColorOptions): Record<string, string> {
+export function buildDataColors(options: DataColorOptions): Record<string, string> {
+  const { mode, seed, style, contrast } = options
   const colors: Record<string, string> = {}
-  if (mode === 'custom' && isHexColor(seed)) {
+  if (contrast === 'expressive') {
+    // Main = the vivid chosen color; the other two are neighboring hues, just as vivid, so
+    // series are easy to tell apart while staying in the same family.
+    const hue = dataSeedHue(options)
+    colors.primary = vivid(hue)
+    colors.secondary = vivid((hue + 50) % 360)
+    colors.tertiary = vivid((hue + 310) % 360)
+  } else if (mode === 'custom' && isHexColor(seed)) {
     const scheme = buildColorScheme({ seed, style })
     for (const [name, role] of DATA_ROLES) colors[name] = scheme[role]
   } else {
@@ -189,6 +251,7 @@ export function applyDataColors(
   for (const [name, value] of Object.entries(buildDataColors(options))) {
     root.style.setProperty(`--data-color-${name}`, value)
   }
+  buildMuscleHeat(options).forEach((value, level) => root.style.setProperty(`--data-heat-${level}`, value))
 }
 
 /** Writes the scheme as `--md-sys-color-*` variables and updates the browser chrome color. */

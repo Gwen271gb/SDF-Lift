@@ -229,6 +229,8 @@ export interface AppSettings {
   dataColorMode?: 'theme' | 'custom'
   /** Seed (#RRGGBB) of the chart palette when dataColorMode is 'custom'. */
   dataColorSeed?: string
+  /** Charts and muscle map contrast. Missing = 'soft' (default). */
+  dataColorContrast?: 'soft' | 'expressive'
   /** App icon chosen in Settings (see lib/appIcon). Missing = original logo. */
   appIcon?: AppIconId
 }

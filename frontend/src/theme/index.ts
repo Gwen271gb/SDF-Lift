@@ -10,6 +10,7 @@ import {
   isHexColor,
   normalizePaletteStyle,
   type DataColorMode,
+  type DataContrast,
   type ThemeOptions,
 } from '@/theme/color'
 
@@ -20,18 +21,19 @@ export { radius, type ShapeKey } from '@/theme/shape'
 export interface AppThemeOptions extends Partial<ThemeOptions> {
   dataColorMode?: DataColorMode
   dataColorSeed?: string
+  dataColorContrast?: DataContrast
 }
 
 export function applyTheme(options: AppThemeOptions): void {
   const style = normalizePaletteStyle(options.style)
-  applyColorScheme({
-    seed: isHexColor(options.seed) ? options.seed : DEFAULT_THEME.seed,
-    style,
-  })
+  const seed = isHexColor(options.seed) ? options.seed : DEFAULT_THEME.seed
+  applyColorScheme({ seed, style })
   applyDataColors({
     mode: options.dataColorMode === 'custom' ? 'custom' : 'theme',
     seed: options.dataColorSeed ?? '',
     style,
+    contrast: options.dataColorContrast === 'expressive' ? 'expressive' : 'soft',
+    themeSeed: seed,
   })
 }
 
@@ -42,6 +44,7 @@ export function applyStoredTheme(): void {
     themePaletteStyle: string
     dataColorMode: string
     dataColorSeed: string
+    dataColorContrast: string
   }> = {}
   try {
     const raw = localStorage.getItem('sdf_lift_app_state_v2')
@@ -54,5 +57,6 @@ export function applyStoredTheme(): void {
     style: settings.themePaletteStyle as ThemeOptions['style'],
     dataColorMode: settings.dataColorMode as DataColorMode,
     dataColorSeed: settings.dataColorSeed,
+    dataColorContrast: settings.dataColorContrast as DataContrast,
   })
 }

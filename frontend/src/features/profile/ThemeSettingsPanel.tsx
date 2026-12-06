@@ -206,6 +206,7 @@ function DataColorsSection() {
   const { settings, updateSettings } = useAppData()
   const { t, isEn } = useI18n()
   const custom = settings.dataColorMode === 'custom'
+  const expressive = settings.dataColorContrast === 'expressive'
   const seed = isHexColor(settings.dataColorSeed) ? settings.dataColorSeed : DEFAULT_DATA_SEED
   const isPresetSeed = SEED_PRESETS.some((p) => p.hex.toLowerCase() === seed.toLowerCase())
 
@@ -294,6 +295,29 @@ function DataColorsSection() {
             </label>
           </>
         )}
+
+        {/* Contrast: soft by default, expressive only when turned on */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-body-large text-on-surface">{t('Contraste expressif', 'Expressive contrast')}</p>
+            <p className="text-body-medium text-on-surface-variant">
+              {expressive
+                ? t(
+                    'Expressif : couleurs plus vives et gros écart entre les muscles peu et très travaillés.',
+                    'Expressive: bolder colors and a big gap between lightly and heavily worked muscles.',
+                  )
+                : t(
+                    'Désactivé : mode doux, un dégradé discret qui se fond dans le thème.',
+                    'Off: soft mode, a subtle gradient that blends into the theme.',
+                  )}
+            </p>
+          </div>
+          <ToggleSwitch
+            checked={expressive}
+            onChange={(on) => updateSettings({ dataColorContrast: on ? 'expressive' : 'soft' })}
+            ariaLabel={t('Contraste expressif des graphiques et des muscles', 'Expressive contrast for charts and muscles')}
+          />
+        </div>
 
         {/* Live preview: muscle heat gradient and the three chart series */}
         <div className="space-y-2 rounded-m3-large bg-surface-container-high px-4 py-3">
