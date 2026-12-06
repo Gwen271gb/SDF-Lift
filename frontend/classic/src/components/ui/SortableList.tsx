@@ -45,6 +45,8 @@ function SortableItemWrapper({ id, children }: SortableItemProps) {
     <button
       type="button"
       aria-label={t('Réordonner', 'Reorder')}
+      // Inside a sheet, dragging the handle must not drag the sheet too.
+      data-vaul-no-drag=""
       {...attributes}
       {...listeners}
       className="flex h-8 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-300 active:cursor-grabbing"

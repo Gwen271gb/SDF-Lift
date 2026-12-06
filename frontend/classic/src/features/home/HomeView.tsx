@@ -116,13 +116,23 @@ export function HomeView({
     saveWidgets(next)
   }
 
-  const weekStripConfig = orderedWidgets.find((w) => w.id === 'week-strip')
-  const weekStripVisible = weekStripConfig?.visible ?? true
-  const bodyWidgets = orderedWidgets.filter((w) => w.id !== 'week-strip')
+  // The week strip sits in the top panel while it is the first shown widget;
+  // moved further down, it becomes a card at its place in the order.
+  const visibleWidgets = orderedWidgets.filter((w) => w.visible)
+  const weekStripInTopPanel = visibleWidgets[0]?.id === 'week-strip'
+  const bodyWidgets = weekStripInTopPanel ? visibleWidgets.slice(1) : visibleWidgets
 
   const renderWidget = (w: HomeWidgetConfig) => {
     if (!w.visible) return null
     switch (w.id) {
+      case 'week-strip':
+        return (
+          <WeekStrip
+            key={w.id}
+            onSelectLoggedWorkout={onSelectLoggedWorkout}
+            onTrainAgain={onTrainAgain}
+          />
+        )
       case 'monthly-dots':
         return (
           <MonthlyDotCalendarCard
@@ -181,7 +191,7 @@ export function HomeView({
           </div>
         </header>
 
-        {weekStripVisible && (
+        {weekStripInTopPanel && (
           <WeekStrip
             variant="embedded"
             onSelectLoggedWorkout={onSelectLoggedWorkout}
