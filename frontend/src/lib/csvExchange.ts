@@ -1,5 +1,7 @@
 import { getAllExercises, getCatalogLanguage, getExerciseById } from '@/data/exerciseCatalog'
 import { WORKOUT_COLORS } from '@/data/workoutColors'
+import { toLocalIso } from '@/lib/clock'
+import { inferExerciseFromName } from '@/lib/exerciseInference'
 import { computeWorkoutTotals } from '@/lib/statsEngine'
 import type {
   ExerciseDefinition,
@@ -51,42 +53,65 @@ const STRENGTHLOG_ALIASES: Record<string, string> = {
   'hanging leg raise': 'hanging-leg-raise',
 }
 
+/** RFC 4180 CSV: quoted cells may contain the delimiter, quotes ("") and line breaks (comments). */
 function parseCsvRows(text: string): string[][] {
-  const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n')
-  const nonEmpty = lines.filter((l) => l.trim().length > 0)
-  if (nonEmpty.length === 0) return []
-
-  const first = nonEmpty[0]
+  const src = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n')
+  const firstLine = src.slice(0, src.indexOf('\n') === -1 ? undefined : src.indexOf('\n'))
   const delimiter =
-    (first.match(/;/g)?.length ?? 0) > (first.match(/,/g)?.length ?? 0)
-      ? ';'
-      : ','
+    (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ','
 
   const rows: string[][] = []
-  for (const line of nonEmpty) {
-    const cells: string[] = []
-    let current = ''
-    let inQuotes = false
-    for (let i = 0; i < line.length; i += 1) {
-      const ch = line[i]
-      if (ch === '"') {
-        if (inQuotes && line[i + 1] === '"') {
-          current += '"'
-          i += 1
-        } else {
-          inQuotes = !inQuotes
-        }
-      } else if (ch === delimiter && !inQuotes) {
-        cells.push(current.trim())
-        current = ''
-      } else {
-        current += ch
-      }
-    }
+  let cells: string[] = []
+  let current = ''
+  let inQuotes = false
+  const endRow = () => {
     cells.push(current.trim())
-    rows.push(cells)
+    if (cells.some((c) => c.length > 0)) rows.push(cells)
+    cells = []
+    current = ''
   }
+  for (let i = 0; i < src.length; i += 1) {
+    const ch = src[i]
+    if (ch === '"') {
+      if (inQuotes && src[i + 1] === '"') {
+        current += '"'
+        i += 1
+      } else {
+        inQuotes = !inQuotes
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      cells.push(current.trim())
+      current = ''
+    } else if (ch === '\n' && !inQuotes) {
+      endRow()
+    } else {
+      current += ch
+    }
+  }
+  endRow()
   return rows
+}
+
+const TRUE_RE = /^(true|yes|oui|1|x)$/i
+
+/**
+ * Start of a workout as a local ISO timestamp. Accepts epoch milliseconds or
+ * seconds (StrengthLog's `start` column), `YYYY-MM-DD` (18:00 assumed) and
+ * any date the browser can parse. Never goes through UTC (`toISOString`).
+ */
+function parseImportedDate(raw: string): { iso: string; ms: number | null } | null {
+  const clean = raw.trim()
+  if (/^\d{9,13}$/.test(clean)) {
+    const n = Number(clean)
+    const ms = clean.length >= 12 ? n : n * 1000
+    return { iso: toLocalIso(new Date(ms)), ms }
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return { iso: `${clean}T18:00:00`, ms: null }
+  const localIso = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2})?$/.exec(clean)
+  if (localIso) return { iso: `${localIso[1]}T${localIso[2]}${localIso[3] ?? ':00'}`, ms: null }
+  const parsed = new Date(clean)
+  if (Number.isNaN(parsed.getTime())) return null
+  return { iso: toLocalIso(parsed), ms: parsed.getTime() }
 }
 
 const VALID_COLOR_IDS = new Set<string>(WORKOUT_COLORS.map((c) => c.id))
@@ -104,7 +129,25 @@ export const MAX_CSV_IMPORT_BYTES = 5 * 1024 * 1024
 export interface CsvImportResult {
   workouts: LoggedWorkout[]
   newCustomExercises: ExerciseDefinition[]
+  /** Custom exercises from an older import whose muscles were fixed (same id). */
+  repairedCustomExercises: ExerciseDefinition[]
   setsCount: number
+}
+
+/** Id prefix of every workout created by a CSV import. */
+export const IMPORTED_WORKOUT_ID_PREFIX = 'imp-'
+
+/** Signature of a custom exercise created by the pre-v0.3.2 importer and never edited. */
+function isUntouchedLegacyImport(ex: ExerciseDefinition): boolean {
+  return (
+    ex.isCustom === true &&
+    /^custom-imp-.*-\d+$/.test(ex.id) &&
+    ex.category === 'machine' &&
+    ex.pattern === 'push' &&
+    ex.primaryMuscles.length === 1 &&
+    ex.primaryMuscles[0] === 'chest' &&
+    ex.secondaryMuscles.length === 0
+  )
 }
 
 /**
@@ -123,24 +166,35 @@ export function parseStrengthLogCsv(csvText: string): CsvImportResult {
   }
   const rows = parseCsvRows(csvText)
   if (rows.length < 2) {
-    return { workouts: [], newCustomExercises: [], setsCount: 0 }
+    return { workouts: [], newCustomExercises: [], repairedCustomExercises: [], setsCount: 0 }
   }
 
   const headers = rows[0].map((h) => h.toLowerCase().trim())
-  const findCol = (candidates: string[]) =>
-    headers.findIndex((h) => candidates.some((c) => h.includes(c)))
+  /** Exact header names win over partial matches (`workout` vs `workoutComment`). */
+  const findCol = (exact: string[], partial: string[] = [], exclude?: RegExp) => {
+    const byName = headers.findIndex((h) => exact.includes(h))
+    if (byName >= 0) return byName
+    return headers.findIndex(
+      (h) => !(exclude && exclude.test(h)) && partial.some((c) => h.includes(c)),
+    )
+  }
 
-  const dateCol = findCol(['date', 'started', 'time'])
-  const titleCol = findCol(['workout', 'séance', 'title', 'routine'])
-  const exCol = findCol(['exercise', 'exercice'])
-  const weightCol = findCol(['weight', 'poids', 'kg', 'charge'])
-  const repsCol = findCol(['rep', 'répétition'])
-  const setTypeCol = findCol(['type', 'warmup', 'warm-up'])
-  const rpeCol = findCol(['rpe'])
-  const rirCol = findCol(['rir'])
-  const noteCol = findCol(['note', 'comment'])
-  const durationCol = findCol(['duration', 'durée'])
-  const colorCol = findCol(['color', 'couleur'])
+  // StrengthLog export: workout,start,end,exercise,specialset,weight,reps,warmup,
+  // max,fail,checked,setComment,workoutComment,form,sleep,calories,stress
+  const dateCol = findCol(['start', 'date', 'started', 'start time'], ['date', 'start', 'time'], /end|duration/)
+  const endCol = findCol(['end', 'end time', 'ended'])
+  const titleCol = findCol(['workout', 'workout name', 'title', 'séance'], ['workout', 'séance', 'title', 'routine'], /comment|note|volume/)
+  const exCol = findCol(['exercise', 'exercice', 'exercise name'], ['exercise', 'exercice'])
+  const weightCol = findCol(['weight', 'poids', 'kg', 'charge'], ['weight', 'poids', 'kg', 'charge'], /volume|body/)
+  const repsCol = findCol(['reps', 'rep', 'répétitions'], ['rep', 'répétition'])
+  const warmupCol = findCol(['warmup', 'warm-up', 'is warmup', 'échauffement'])
+  const setTypeCol = findCol(['type', 'set type', 'specialset', 'special set'], ['set type'])
+  const rpeCol = findCol(['rpe'], ['rpe'])
+  const rirCol = findCol(['rir'], ['rir'])
+  const noteCol = findCol(['setcomment', 'set comment', 'note', 'notes', 'comment'], ['note', 'comment'], /workout/)
+  const workoutNoteCol = findCol(['workoutcomment', 'workout comment', 'workout note', 'workout notes'])
+  const durationCol = findCol(['duration', 'durée'], ['duration', 'durée'])
+  const colorCol = findCol(['color', 'couleur'], ['color', 'couleur'])
 
   if (exCol < 0 || weightCol < 0 || repsCol < 0) {
     throw new Error(
@@ -151,25 +205,43 @@ export function parseStrengthLogCsv(csvText: string): CsvImportResult {
   }
 
   const allKnown = getAllExercises(true)
-  const nameToId = new Map<string, string>(
-    allKnown.map((ex) => [ex.name.toLowerCase(), ex.id]),
-  )
+  const nameToId = new Map<string, string>()
+  for (const ex of allKnown) {
+    for (const n of [ex.nameEn, ex.nameFr, ex.name]) {
+      if (n) nameToId.set(n.trim().toLowerCase(), ex.id)
+    }
+  }
   const createdCustom: ExerciseDefinition[] = []
+
+  const knownById = new Map(allKnown.map((ex) => [ex.id, ex]))
+  const repairedCustom: ExerciseDefinition[] = []
+  const repairedIds = new Set<string>()
 
   const resolveExerciseId = (rawName: string): string => {
     const clean = rawName.trim()
     const key = clean.toLowerCase()
-    if (nameToId.has(key)) return nameToId.get(key)!
     if (STRENGTHLOG_ALIASES[key]) return STRENGTHLOG_ALIASES[key]
+    if (nameToId.has(key)) {
+      const id = nameToId.get(key)!
+      // Exercises created by imports before v0.3.2 all got "machine / chest":
+      // give them the muscles guessed from their name.
+      const known = knownById.get(id)
+      if (known && isUntouchedLegacyImport(known) && !repairedIds.has(id)) {
+        const inferred = inferExerciseFromName(known.name)
+        if (inferred.primaryMuscles.length > 0) {
+          repairedIds.add(id)
+          repairedCustom.push({ ...known, ...inferred })
+        }
+      }
+      return id
+    }
 
-    const slug = `custom-imp-${key.replace(/[^a-z0-9]+/g, '-').slice(0, 28)}-${createdCustom.length + 1}`
+    // Same name = same id, so importing again reuses the exercise instead of duplicating it.
+    const slug = `custom-imp-${key.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)}`
     const created: ExerciseDefinition = {
       id: slug,
       name: clean,
-      category: 'machine',
-      pattern: 'push',
-      primaryMuscles: ['chest'],
-      secondaryMuscles: [],
+      ...inferExerciseFromName(clean),
       isCustom: true,
     }
     createdCustom.push(created)
@@ -180,29 +252,27 @@ export function parseStrengthLogCsv(csvText: string): CsvImportResult {
   const workoutMap = new Map<
     string,
     {
+      id: string
       title: string
       colorId: WorkoutColorToken
       startedAt: string
       durationMinutes: number
+      notes?: string
       entriesMap: Map<string, SetLog[]>
     }
   >()
 
   let setsCount = 0
+  const fallbackDate = `${toLocalIso(new Date()).slice(0, 10)}T18:00:00`
 
   for (let i = 1; i < rows.length; i += 1) {
     const row = rows[i]
     const rawEx = row[exCol]?.trim()
     if (!rawEx) continue
 
-    const rawDate =
-      dateCol >= 0 && row[dateCol]
-        ? row[dateCol].trim()
-        : new Date().toISOString().slice(0, 10)
-    const parsedDate = new Date(rawDate)
-    const isoDate = Number.isNaN(parsedDate.getTime())
-      ? `${rawDate.slice(0, 10)}T18:00:00`
-      : parsedDate.toISOString().slice(0, 19)
+    const rawDate = dateCol >= 0 ? (row[dateCol] ?? '').trim() : ''
+    const start = rawDate ? parseImportedDate(rawDate) : null
+    const isoDate = start?.iso ?? fallbackDate
 
     const workoutTitle =
       titleCol >= 0 && row[titleCol]?.trim()
@@ -217,11 +287,13 @@ export function parseStrengthLogCsv(csvText: string): CsvImportResult {
     if (repsVal <= 0) continue
 
     const rawType = setTypeCol >= 0 ? (row[setTypeCol] ?? '').toLowerCase() : ''
-    const setType: SetType = rawType.includes('warm')
-      ? 'warmup'
-      : rawType.includes('drop')
-        ? 'dropset'
-        : 'working'
+    const warmupFlag = warmupCol >= 0 && TRUE_RE.test((row[warmupCol] ?? '').trim())
+    const setType: SetType =
+      warmupFlag || rawType.includes('warm') || rawType.includes('échauff')
+        ? 'warmup'
+        : rawType.includes('drop')
+          ? 'dropset'
+          : 'working'
 
     const rpeVal =
       rpeCol >= 0 && row[rpeCol]
@@ -234,20 +306,29 @@ export function parseStrengthLogCsv(csvText: string): CsvImportResult {
     const noteVal =
       noteCol >= 0 && row[noteCol]?.trim() ? row[noteCol].trim() : undefined
 
-    const durationRaw =
-      durationCol >= 0 && row[durationCol]
-        ? parseInt(row[durationCol], 10)
-        : 65
+    let durationRaw = durationCol >= 0 && row[durationCol] ? parseInt(row[durationCol], 10) : NaN
+    if (!Number.isFinite(durationRaw) && start?.ms != null && endCol >= 0) {
+      const end = parseImportedDate(row[endCol] ?? '')
+      if (end?.ms != null) durationRaw = Math.round((end.ms - start.ms) / 60000)
+    }
 
-    const workoutKey = `${isoDate.slice(0, 10)}::${workoutTitle}`
+    // One workout = one start time (StrengthLog) or, for date-only files, one day + title.
+    const workoutKey = `${rawDate || isoDate.slice(0, 10)}::${workoutTitle}`
     let bucket = workoutMap.get(workoutKey)
     if (!bucket) {
+      const workoutNote = workoutNoteCol >= 0 ? (row[workoutNoteCol] ?? '').trim() : ''
       bucket = {
+        // Stable id: importing the same file twice does not duplicate workouts.
+        id:
+          start?.ms != null
+            ? `${IMPORTED_WORKOUT_ID_PREFIX}sl-${start.ms}`
+            : `${IMPORTED_WORKOUT_ID_PREFIX}${isoDate.slice(0, 16).replace(/[^0-9]/g, '')}-${slugify(workoutTitle)}`,
         title: workoutTitle,
         colorId: resolveImportedColor(colorCol >= 0 ? row[colorCol] : undefined),
         startedAt: isoDate,
         durationMinutes:
           Number.isFinite(durationRaw) && durationRaw > 5 ? durationRaw : 65,
+        notes: workoutNote || undefined,
         entriesMap: new Map(),
       }
       workoutMap.set(workoutKey, bucket)
@@ -269,23 +350,34 @@ export function parseStrengthLogCsv(csvText: string): CsvImportResult {
     setsCount += 1
   }
 
-  const workouts: LoggedWorkout[] = Array.from(workoutMap.entries()).map(
-    ([, val], idx) => {
+  const workouts: LoggedWorkout[] = Array.from(workoutMap.values())
+    .map((val) => {
       const entries: LoggedExerciseEntry[] = Array.from(
         val.entriesMap.entries(),
       ).map(([exerciseId, sets]) => ({ exerciseId, sets }))
       return {
-        id: `imp-w-${Date.now().toString(36)}-${idx}`,
+        id: val.id,
         title: val.title,
         colorId: val.colorId,
         startedAt: val.startedAt,
         durationMinutes: val.durationMinutes,
         entries,
+        ...(val.notes ? { notes: val.notes } : {}),
       }
-    },
-  )
+    })
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
 
-  return { workouts, newCustomExercises: createdCustom, setsCount }
+  return { workouts, newCustomExercises: createdCustom, repairedCustomExercises: repairedCustom, setsCount }
+}
+
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 32)
 }
 
 const PURE_NUMBER_RE = /^[+-]?\d+(\.\d+)?$/

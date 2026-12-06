@@ -81,6 +81,7 @@ import type {
   AppSettings,
   BodyweightEntry,
   ExerciseDefinition,
+  ImportWorkoutsOptions,
   HomeWidgetConfig,
   LoggedExerciseEntry,
   LoggedWorkout,
@@ -357,6 +358,7 @@ interface AppDataContextValue {
   importWorkoutsData: (
     workouts: LoggedWorkout[],
     newCustomExercises?: ExerciseDefinition[],
+    options?: ImportWorkoutsOptions,
   ) => void
   updateLoggedWorkoutColor: (logId: string, colorId: WorkoutColorToken) => void
   deleteLoggedWorkout: (logId: string) => void
@@ -1095,18 +1097,29 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const importWorkoutsData = (
       workouts: LoggedWorkout[],
       newCustomExercises: ExerciseDefinition[] = [],
+      options: ImportWorkoutsOptions = {},
     ) => {
       setState((prev) => {
-        const existingCustomIds = new Set(
-          prev.customExercises.map((e) => e.id),
-        )
+        const repaired = new Map((options.repairedCustomExercises ?? []).map((e) => [e.id, e]))
+        const customExercises = prev.customExercises.map((e) => repaired.get(e.id) ?? e)
+        const existingCustomIds = new Set(customExercises.map((e) => e.id))
         const dedupedCustom = newCustomExercises.filter(
           (e) => !existingCustomIds.has(e.id),
         )
+        // Same id = same workout (stable import ids): the new version wins.
+        const importedIds = new Set(workouts.map((w) => w.id))
+        const keptLogs = prev.logs.filter(
+          (l) =>
+            !importedIds.has(l.id) &&
+            !(options.replacePreviousImports && l.id.startsWith('imp-')),
+        )
+        const logs = [...workouts, ...keptLogs].sort((a, b) =>
+          b.startedAt.localeCompare(a.startedAt),
+        )
         return {
           ...prev,
-          customExercises: [...prev.customExercises, ...dedupedCustom],
-          logs: [...workouts, ...prev.logs],
+          customExercises: [...customExercises, ...dedupedCustom],
+          logs,
         }
       })
     }

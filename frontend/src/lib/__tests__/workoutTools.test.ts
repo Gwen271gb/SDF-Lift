@@ -159,6 +159,50 @@ describe('workoutTools — Plate Calculator, Warm-up Ramp & Progressive Overload
   })
 })
 
+describe('csvExchange — StrengthLog app export (epoch start/end, warmup flag)', () => {
+  const header =
+    'workout,start,end,exercise,specialset,weight,reps,warmup,max,fail,checked,setComment,workoutComment,form,sleep,calories,stress'
+  const csv = [
+    header,
+    // Two workouts with the same title on different days, and two the same day.
+    'Push,1796564528657,1796569800000,Leg Extension,,61,9,true,false,false,1796564648519,,"Good, long ""session""",7,7,7,9',
+    'Push,1796564528657,1796569800000,Leg Extension,,125,11,false,false,false,1796564958556,"Rear\nfocus",,7,7,7,9',
+    'Push,1796564528657,1796569800000,Belt Squat,,80,10,false,false,false,1796571743347,,,7,7,7,9',
+    'Push,1796409532775,1796415468085,Odd Belt Squat Variant,,70,8,false,false,false,,,,7,3,6,3',
+    'Push,1796380000000,1796383600000,Odd Cable Rear Delt Row,,30,12,false,false,false,,,,7,3,6,3',
+    'Push,1796380000000,1796383600000,Odd Cable Rear Delt Row,,30,,false,false,false,,,,7,3,6,3',
+  ].join('\n')
+
+  it('keeps one workout per start time, with real dates, durations and warmups', () => {
+    const parsed = parseStrengthLogCsv(csv)
+    expect(parsed.workouts).toHaveLength(3)
+    expect(parsed.setsCount).toBe(5)
+    const [latest] = parsed.workouts
+    const start = new Date(1796564528657)
+    expect(latest.startedAt.slice(0, 10)).toBe(
+      `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`,
+    )
+    expect(latest.durationMinutes).toBe(88)
+    expect(latest.notes).toBe('Good, long "session"')
+    const legExt = latest.entries.find((e) => e.exerciseId === 'leg-extension')!
+    expect(legExt.sets.map((s) => s.setType)).toEqual(['warmup', 'working'])
+    expect(legExt.sets[1].note).toBe('Rear\nfocus')
+    // Stable ids: importing again replaces instead of duplicating.
+    expect(parseStrengthLogCsv(csv).workouts.map((w) => w.id)).toEqual(parsed.workouts.map((w) => w.id))
+  })
+
+  it('guesses the muscles of exercises missing from the catalog', () => {
+    const parsed = parseStrengthLogCsv(csv)
+    const byName = new Map(parsed.newCustomExercises.map((e) => [e.name, e]))
+    expect(byName.get('Odd Belt Squat Variant')?.primaryMuscles).toContain('quads')
+    expect(byName.get('Odd Cable Rear Delt Row')).toMatchObject({
+      category: 'cable',
+      primaryMuscles: ['shoulders'],
+      pattern: 'pull',
+    })
+  })
+})
+
 describe('csvExchange — StrengthLog CSV Import & Export', () => {
   it('parses StrengthLog CSV sets, set types, RIR and unknown exercises', () => {
     const csv = [

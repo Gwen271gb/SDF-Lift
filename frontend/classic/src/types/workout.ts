@@ -50,6 +50,14 @@ export interface ExerciseDefinition {
   bodyweightStandards?: StrengthStandards
 }
 
+/** Options of a CSV import (see importWorkoutsData). */
+export interface ImportWorkoutsOptions {
+  /** Delete every workout created by an earlier import (id starting with imp-). */
+  replacePreviousImports?: boolean
+  /** Custom exercises already in the app whose definition is replaced (same id). */
+  repairedCustomExercises?: ExerciseDefinition[]
+}
+
 export type SetType = 'working' | 'warmup' | 'dropset'
 
 export interface SetLog {

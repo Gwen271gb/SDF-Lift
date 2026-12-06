@@ -2,7 +2,7 @@ import {
   isRestNotificationSupported,
   requestRestNotificationPermission,
 } from '@/lib/restTimerNotification'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   BarChart3,
   Calculator,
@@ -62,6 +62,7 @@ import {
 import { WORKOUT_COLORS } from '@/data/workoutColors'
 import {
   exportLogsToCsv,
+  IMPORTED_WORKOUT_ID_PREFIX,
   parseStrengthLogCsv,
   triggerFileDownload,
 } from '@/lib/csvExchange'
@@ -206,6 +207,12 @@ export function SettingsView({
     newExercisesCount: number
     rawText: string
   } | null>(null)
+  /** Workouts from an earlier CSV import, offered for replacement. */
+  const previousImportCount = useMemo(
+    () => logs.filter((l) => l.id.startsWith(IMPORTED_WORKOUT_ID_PREFIX)).length,
+    [logs],
+  )
+  const [replacePreviousImports, setReplacePreviousImports] = useState(true)
 
   const togglePlate = (plate: number) => {
     const exists = settings.availablePlatesKg.includes(plate)
@@ -243,7 +250,10 @@ export function SettingsView({
   const confirmCsvImport = () => {
     if (!importPreview) return
     const parsed = parseStrengthLogCsv(importPreview.rawText)
-    importWorkoutsData(parsed.workouts, parsed.newCustomExercises)
+    importWorkoutsData(parsed.workouts, parsed.newCustomExercises, {
+      repairedCustomExercises: parsed.repairedCustomExercises,
+      replacePreviousImports: previousImportCount > 0 && replacePreviousImports,
+    })
     toast.success(
       t(
         `${parsed.workouts.length} séances et ${parsed.setsCount} séries importées`,
@@ -1601,6 +1611,21 @@ export function SettingsView({
                       )
                     : ''}
                 </p>
+                {previousImportCount > 0 && (
+                  <label className="flex items-center justify-between gap-3 text-body-medium text-on-surface">
+                    <span>
+                      {t(
+                        `Remplacer les ${previousImportCount} séances déjà importées`,
+                        `Replace the ${previousImportCount} workouts imported before`,
+                      )}
+                    </span>
+                    <ToggleSwitch
+                      checked={replacePreviousImports}
+                      onChange={setReplacePreviousImports}
+                      ariaLabel={t('Remplacer l’import précédent', 'Replace the previous import')}
+                    />
+                  </label>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     variant="tonal"
