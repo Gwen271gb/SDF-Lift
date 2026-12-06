@@ -94,9 +94,12 @@ export function useSyncEngine(opts: Options) {
         const hashes = { ...meta.hashes }
         const sent = new Set(chunk.map((d) => `${d.kind}:${d.id}`))
         for (const r of res.rejected) {
-          // Server has a newer version: forget our hash so the re-pull takes the remote one.
           const key = `${r.kind}:${r.id}`
           sent.delete(key)
+          // "quota" (account full) or unknown reason: keep the old hash, so the local
+          // version stays pending (never replaced by the server's) and is retried later.
+          if (r.reason !== 'stale') continue
+          // Server has a newer version: forget our hash so the re-pull takes the remote one.
           delete hashes[key]
           needRepull = true
         }

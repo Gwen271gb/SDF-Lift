@@ -11,6 +11,19 @@ import type {
   ProgramFolder,
   WorkoutTemplate,
 } from '@/types/workout'
+import {
+  finiteNumber,
+  isObj,
+  sanitizeBodyweightLog,
+  sanitizeCustomExercise,
+  sanitizeNumberRecord,
+  sanitizePinnedGraphs,
+  sanitizeProgram,
+  sanitizeSettingsPatch,
+  sanitizeStringRecord,
+  sanitizeTemplate,
+  sanitizeWorkoutLog,
+} from '../../../src/lib/syncSanitize'
 
 export type SyncKind =
   | 'workout_log'
@@ -49,6 +62,8 @@ export interface SyncMeta {
 }
 
 export const MAX_BATCH = 500
+/** JSON characters per push (the server refuses request bodies over 32 MB). */
+export const MAX_BATCH_CHARS = 8 * 1024 * 1024
 export const SETTINGS_DOC_ID = 'settings'
 const META_KEY = 'sdf_lift_sync_v1'
 
@@ -186,9 +201,22 @@ export function computePush(snap: SyncSnapshot, meta: SyncMeta, now: number): Pu
   return { docs, hashUpdates }
 }
 
-export function chunkDocs<T>(docs: T[], size = MAX_BATCH): T[][] {
+/** Batches of at most `size` docs and about `maxChars` JSON characters (a bigger doc goes alone). */
+export function chunkDocs<T>(docs: T[], size = MAX_BATCH, maxChars = MAX_BATCH_CHARS): T[][] {
   const chunks: T[][] = []
-  for (let i = 0; i < docs.length; i += size) chunks.push(docs.slice(i, i + size))
+  let current: T[] = []
+  let chars = 0
+  for (const doc of docs) {
+    const n = JSON.stringify(doc)?.length ?? 0
+    if (current.length > 0 && (current.length >= size || chars + n > maxChars)) {
+      chunks.push(current)
+      current = []
+      chars = 0
+    }
+    current.push(doc)
+    chars += n
+  }
+  if (current.length > 0) chunks.push(current)
   return chunks
 }
 
@@ -196,10 +224,6 @@ export interface ApplyResult {
   snapshot: SyncSnapshot
   hashes: Record<string, string>
   changed: boolean
-}
-
-function isObj(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
 function upsertById<T extends { id: string }>(list: T[], item: T): T[] {
@@ -224,53 +248,59 @@ function orderBy<T extends { id: string }>(list: T[], order: unknown): T[] {
     .map((x) => x.item)
 }
 
+/**
+ * One pulled doc applied to the snapshot, or null if unusable. Remote data is checked
+ * first (see syncSanitize): wrong types must not end up in the persisted state.
+ */
 function applyOne(snap: SyncSnapshot, d: SyncDocWire): SyncSnapshot | null {
-  const data = d.data
   switch (d.kind) {
     case 'workout_log': {
       if (d.deleted) return { ...snap, logs: snap.logs.filter((x) => x.id !== d.id) }
-      if (!isObj(data) || !Array.isArray(data.entries)) return null
+      const data = sanitizeWorkoutLog(d.data)
+      if (!data) return null
       const log = { ...data, id: d.id } as unknown as LoggedWorkout
       return { ...snap, logs: upsertById(snap.logs, log) }
     }
     case 'template': {
       if (d.deleted) return { ...snap, templates: snap.templates.filter((x) => x.id !== d.id) }
-      if (!isObj(data) || !Array.isArray(data.exerciseIds)) return null
+      const data = sanitizeTemplate(d.data)
+      if (!data) return null
       const tpl = { ...data, id: d.id } as unknown as WorkoutTemplate
       return { ...snap, templates: upsertById(snap.templates, tpl) }
     }
     case 'program': {
       if (d.deleted)
         return { ...snap, programFolders: snap.programFolders.filter((x) => x.id !== d.id) }
-      if (!isObj(data)) return null
+      const data = sanitizeProgram(d.data)
+      if (!data) return null
       const p = { ...data, id: d.id } as unknown as ProgramFolder
       return { ...snap, programFolders: upsertById(snap.programFolders, p) }
     }
     case 'custom_exercise': {
       if (d.deleted)
         return { ...snap, customExercises: snap.customExercises.filter((x) => x.id !== d.id) }
-      if (!isObj(data)) return null
+      const data = sanitizeCustomExercise(d.data)
+      if (!data) return null
       const c = { ...data, id: d.id } as unknown as ExerciseDefinition
       return { ...snap, customExercises: upsertById(snap.customExercises, c) }
     }
     case 'settings': {
+      const data = d.data
       if (d.deleted || !isObj(data) || !isObj(data.settings)) return null
+      const local = snap.settings as unknown as Record<string, unknown>
       return {
         ...snap,
-        settings: { ...snap.settings, ...(data.settings as Partial<AppSettings>) },
-        bodyweightKg: typeof data.bodyweightKg === 'number' ? data.bodyweightKg : snap.bodyweightKg,
-        bodyweightLog: Array.isArray(data.bodyweightLog)
-          ? (data.bodyweightLog as BodyweightEntry[])
-          : snap.bodyweightLog,
-        pinnedGraphs: Array.isArray(data.pinnedGraphs)
-          ? (data.pinnedGraphs as PinnedGraphConfig[])
-          : snap.pinnedGraphs,
-        manual1RMs: isObj(data.manual1RMs)
-          ? (data.manual1RMs as Record<string, number>)
-          : snap.manual1RMs,
-        exerciseNotes: isObj(data.exerciseNotes)
-          ? (data.exerciseNotes as Record<string, string>)
-          : snap.exerciseNotes,
+        settings: { ...snap.settings, ...(sanitizeSettingsPatch(local, data.settings) as Partial<AppSettings>) },
+        bodyweightKg: finiteNumber(data.bodyweightKg) ?? snap.bodyweightKg,
+        bodyweightLog:
+          (sanitizeBodyweightLog(data.bodyweightLog) as BodyweightEntry[] | null) ?? snap.bodyweightLog,
+        pinnedGraphs:
+          (sanitizePinnedGraphs(data.pinnedGraphs) as PinnedGraphConfig[] | null) ?? snap.pinnedGraphs,
+        manual1RMs:
+          (sanitizeNumberRecord(data.manual1RMs) as Record<string, number> | null) ?? snap.manual1RMs,
+        exerciseNotes:
+          (sanitizeStringRecord(data.exerciseNotes) as Record<string, string> | null) ??
+          snap.exerciseNotes,
         // order is re-applied by applyPull once all docs are in
       }
     }
