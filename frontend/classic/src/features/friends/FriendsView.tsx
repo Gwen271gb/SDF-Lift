@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
-import { ChevronDown, RefreshCw, UsersRound, WifiOff } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ChevronDown, ChevronRight, RefreshCw, UsersRound, WifiOff } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
+import { WeekCalendar } from '@/components/workout/WeekCalendar'
 import { AuthDrawer } from '@/features/auth/AuthDrawer'
 import { getExerciseById } from '@/data/exerciseCatalog'
 import { getWorkoutColor } from '@/data/workoutColors'
@@ -14,6 +15,15 @@ import { useI18n } from '@/lib/i18n'
 import { formatAgo } from '@/lib/sync'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import { MonthlyDotCalendarCard } from '@/features/home/MonthlyDotCalendarCard'
+import type { LoggedWorkout } from '@/types/workout'
+import {
+  dayKey,
+  dayOf,
+  useFriendCalendar,
+  weekOffsetOf,
+  weekStartAt,
+} from '../../../../src/lib/weekNavigation'
 import { IconButton } from '@/components/ui/IconButton'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -110,6 +120,127 @@ function FeedCard({ w }: { w: FeedWorkout }) {
   )
 }
 
+function exerciseName(id: string) {
+  return getExerciseById(id)?.name ?? id
+}
+
+function longDate(iso: string, lang: string) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const label = date.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+/** A workout of the selected day in a friend's calendar, like the home week card. */
+function FriendDayCard({ w, onOpen }: { w: FeedWorkout; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      data-testid="friend-day-workout"
+      className="relative flex w-full items-center gap-2 overflow-hidden rounded-[16px] border border-white/[0.06] bg-black/45 py-2.5 pr-2 pl-4 text-left transition-transform active:scale-[0.99]"
+    >
+      <span
+        aria-hidden="true"
+        className="absolute top-0 bottom-0 left-0 w-[3.5px]"
+        style={{ backgroundColor: getWorkoutColor(w.colorId).hex }}
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[14px] font-semibold text-white">{w.title}</span>
+        <span className="mt-0.5 block truncate text-[11px] text-zinc-500">
+          {w.exercises.map((ex) => exerciseName(ex.exerciseId)).join(', ')}
+        </span>
+      </span>
+      <span className="shrink-0 text-[11px] tabular-nums text-zinc-500">{w.durationMinutes} min</span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-zinc-600" />
+    </button>
+  )
+}
+
+/** Detail of a friend's workout: key figures, then every exercise with its sets. */
+function FriendWorkoutView({ w, onBack }: { w: FeedWorkout; onBack: () => void }) {
+  const { t, lang } = useI18n()
+  let sets = 0
+  let liftedKg = 0
+  for (const ex of w.exercises) {
+    for (const s of ex.sets) {
+      sets += 1
+      liftedKg += s.weightKg * s.reps
+    }
+  }
+  const stats = [
+    { label: t('Durée', 'Duration'), value: `${w.durationMinutes} min` },
+    { label: t('Séries', 'Sets'), value: String(sets) },
+    {
+      label: 'Volume',
+      value:
+        liftedKg >= 1000
+          ? `${formatFrenchNumber(Math.round(liftedKg / 100) / 10)} t`
+          : `${formatFrenchNumber(Math.round(liftedKg))} kg`,
+    },
+  ]
+  const typeLabel = (type?: string) =>
+    type === 'warmup' ? t('échauffement', 'warm-up') : type === 'dropset' ? t('dégressive', 'drop set') : null
+  return (
+    <div className="space-y-4 pb-4">
+      <PageHeader
+        title={w.title}
+        size="sm"
+        subtitle={`${nameOf(w)} · ${longDate(w.startedAt, lang)}`}
+        onBack={onBack}
+      />
+      <BentoBox span={2} className="grid grid-cols-3 gap-2 p-4">
+        {stats.map((s) => (
+          <div key={s.label} className="min-w-0">
+            <p className="text-[11px] text-zinc-500">{s.label}</p>
+            <p className="truncate text-[17px] font-bold tabular-nums text-white">{s.value}</p>
+          </div>
+        ))}
+      </BentoBox>
+      <section className="space-y-2">
+        <SectionTitle variant="overline">{t('Détail des séries', 'Set details')}</SectionTitle>
+        {w.exercises.map((ex, i) => (
+          <BentoBox key={`${ex.exerciseId}-${i}`} span={2} className="space-y-2 p-4">
+            <p className="truncate text-[14px] font-semibold text-white">{exerciseName(ex.exerciseId)}</p>
+            <ul className="space-y-1">
+              {ex.sets.map((set, idx) => (
+                <li key={idx} className="flex items-baseline justify-between gap-3 text-[12px]">
+                  <span className="text-zinc-500">
+                    {idx + 1}
+                    {typeLabel(set.type) && <span className="text-zinc-600"> · {typeLabel(set.type)}</span>}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-zinc-300">
+                    {formatFrenchNumber(set.weightKg)} kg × {set.reps}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </BentoBox>
+        ))}
+      </section>
+    </div>
+  )
+}
+
+/** A friend's workout in the shape of my own, for the widgets made for mine. */
+function toLogged(w: FeedWorkout): LoggedWorkout {
+  return {
+    id: w.id,
+    title: w.title,
+    colorId: w.colorId,
+    startedAt: w.startedAt,
+    durationMinutes: w.durationMinutes,
+    entries: w.exercises.map((ex) => ({
+      exerciseId: ex.exerciseId,
+      sets: ex.sets.map((set, i) => ({ id: String(i), weightKg: set.weightKg, reps: set.reps, setType: set.type })),
+    })),
+  }
+}
+
 function Skeleton() {
   return (
     <div className="space-y-3" aria-busy="true" data-testid="friends-skeleton">
@@ -122,7 +253,7 @@ function Skeleton() {
 
 export function FriendsView({ onBack }: FriendsViewProps) {
   const { t, lang } = useI18n()
-  const { authUsername, dataMode } = useAppData()
+  const { authUsername, dataMode, referenceNow, settings } = useAppData()
   const [authOpen, setAuthOpen] = useState(false)
   const canUse = authUsername !== null && dataMode === 'real'
 
@@ -133,6 +264,15 @@ export function FriendsView({ onBack }: FriendsViewProps) {
   const [failed, setFailed] = useState(false)
   const [hasMore, setHasMore] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  /** Sub-pages: a friend's calendar, and a workout's detail opened from it. */
+  const [friendId, setFriendId] = useState<string | null>(null)
+  const [workout, setWorkout] = useState<FeedWorkout | null>(null)
+  const calendar = useFriendCalendar<FeedWorkout>({
+    fetchPage: apiFeed,
+    referenceNow,
+    weekStartsOn: settings.weekStartsOn,
+  })
+  const friendLogs = useMemo(() => calendar.items.map(toLogged), [calendar.items])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -170,6 +310,101 @@ export function FriendsView({ onBack }: FriendsViewProps) {
   }, [canUse, load])
 
   const now = Date.now()
+  const friend = friends.find((f) => f.username === friendId) ?? null
+
+  if (workout) return <FriendWorkoutView w={workout} onBack={() => setWorkout(null)} />
+
+  // A friend's page: their workouts in a week calendar.
+  if (friend) {
+    return (
+      <div className="space-y-4 pb-4">
+        <PageHeader
+          title={nameOf(friend)}
+          subtitle={`@${friend.username}`}
+          onBack={() => setFriendId(null)}
+          actions={
+            <IconButton
+              icon={RefreshCw}
+              label={t('Actualiser', 'Refresh')}
+              onClick={() => {
+                void load()
+                calendar.reload()
+              }}
+              disabled={calendar.loading}
+              iconClassName={cn('h-4 w-4', calendar.loading && 'animate-spin')}
+            />
+          }
+        />
+        <BentoBox span={2} className="flex items-center gap-3 p-4">
+          <Avatar name={nameOf(friend)} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] text-zinc-300">
+              {friend.workouts_last_30d} {t('séances / 30 j', 'workouts / 30 d')}
+            </p>
+            {friend.last_workout_at && (
+              <p className="text-xs text-zinc-500">
+                {t('Dernière séance', 'Last workout')} ·{' '}
+                {formatAgo(new Date(friend.last_workout_at).getTime(), now, lang)}
+              </p>
+            )}
+          </div>
+        </BentoBox>
+        <section className="space-y-2">
+          <SectionTitle variant="overline">{t('Ses séances', 'Their workouts')}</SectionTitle>
+          {/* Months at a glance; tapping a week shows it in the week calendar below. Above
+              it, the month grid does not move when that week changes height. */}
+          <MonthlyDotCalendarCard
+            workouts={calendar.username === friend.username ? friendLogs : []}
+            showGoal={false}
+            selectedWeekKey={dayKey(weekStartAt(calendar.weekOffset, referenceNow, settings.weekStartsOn))}
+            onSelectWeek={(key) =>
+              calendar.setWeekOffset(weekOffsetOf(dayOf(key), referenceNow, settings.weekStartsOn))
+            }
+            onShowMonth={calendar.showFrom}
+          />
+          <BentoBox span={2} className="p-4">
+            <WeekCalendar
+              items={calendar.username === friend.username ? calendar.items : []}
+              referenceNow={referenceNow}
+              weekStartsOn={settings.weekStartsOn}
+              weekOffset={calendar.weekOffset}
+              onWeekOffsetChange={calendar.setWeekOffset}
+              minWeekOffset={calendar.minWeekOffset}
+              selectedKey={calendar.selectedKey}
+              onSelectedKeyChange={calendar.setSelectedKey}
+            >
+              {(day, week) =>
+                day.items.length > 0 ? (
+                  <div className="space-y-2">
+                    {day.items.map((w) => (
+                      <FriendDayCard key={w.id} w={w} onOpen={() => setWorkout(w)} />
+                    ))}
+                  </div>
+                ) : (
+                  // As tall as a workout card: the month grid below does not jump from week to week.
+                  <p className="flex min-h-[62px] items-center justify-center text-center text-[12px] text-zinc-500">
+                    {calendar.weekPending(week[0].date)
+                      ? t('Chargement…', 'Loading…')
+                      : week.every((d) => d.items.length === 0)
+                        ? t('Aucune séance cette semaine', 'No workouts this week')
+                        : t('Pas de séance ce jour-là', 'No workout that day')}
+                  </p>
+                )
+              }
+            </WeekCalendar>
+          </BentoBox>
+          <p className="px-1 text-center text-[11px] text-zinc-600">
+            {t('Glisse pour changer de semaine', 'Swipe to change the week')}
+          </p>
+          {calendar.failed && (
+            <p role="alert" className="px-1 text-center text-[12px] text-amber-300">
+              {t('Connexion perdue, réessaie.', 'Connection lost, try again.')}
+            </p>
+          )}
+        </section>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4 pb-4">
@@ -243,7 +478,16 @@ export function FriendsView({ onBack }: FriendsViewProps) {
               </SectionTitle>
               <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
                 {friends.map((f) => (
-                  <div key={f.username} className="flex items-center gap-3 px-4 py-3" data-testid="friend-row">
+                  <button
+                    key={f.username}
+                    type="button"
+                    onClick={() => {
+                      setFriendId(f.username)
+                      calendar.open(f.username, feed, f.last_workout_at)
+                    }}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-white/[0.04]"
+                    data-testid="friend-row"
+                  >
                     <Avatar name={nameOf(f)} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14px] font-semibold text-white">{nameOf(f)}</p>
@@ -254,7 +498,8 @@ export function FriendsView({ onBack }: FriendsViewProps) {
                         )}
                       </p>
                     </div>
-                  </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-zinc-600" />
+                  </button>
                 ))}
               </BentoBox>
             </section>

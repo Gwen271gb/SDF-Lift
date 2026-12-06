@@ -93,6 +93,7 @@ import { AppUpdateSection } from '@/features/profile/AppUpdateSection'
 import { AppIconPicker } from '@/components/ui/AppIconPicker'
 import { AppLogo } from '../../../../src/components/brand/AppLogo'
 import { applyAppIcon, getAppIconVariant } from '../../../../src/lib/appIcon'
+import { NumberInput } from '../../../../src/components/ui/NumberInput'
 
 export type SettingsSubPage =
   | 'root'
@@ -803,15 +804,15 @@ export function SettingsView({
                   onClick={() => updateStep(idx, { percent: s.percent - 5 })}
                 />
                 <div className="flex items-baseline gap-0.5 px-1">
-                  <input
-                    type="number"
+                  <NumberInput
+                    integer
+                    emptyValue={5}
                     min={5}
                     max={100}
-                    inputMode="numeric"
                     value={s.percent}
-                    onChange={(e) =>
+                    onValueChange={(v) =>
                       updateStep(idx, {
-                        percent: parseInt(e.target.value, 10) || 5,
+                        percent: v,
                       })
                     }
                     className="w-9 bg-transparent text-right text-[13px] font-bold text-white tabular-nums outline-none"
@@ -831,15 +832,15 @@ export function SettingsView({
 
               {/* Répétitions */}
               <label className="flex items-baseline gap-1 rounded-full border border-white/[0.08] bg-black/45 px-2.5 py-1.5">
-                <input
-                  type="number"
+                <NumberInput
+                  integer
+                  emptyValue={1}
                   min={1}
                   max={30}
-                  inputMode="numeric"
                   value={s.reps}
-                  onChange={(e) =>
+                  onValueChange={(v) =>
                     updateStep(idx, {
-                      reps: parseInt(e.target.value, 10) || 1,
+                      reps: v,
                     })
                   }
                   className="w-7 bg-transparent text-right text-[13px] font-bold text-white tabular-nums outline-none"
@@ -879,14 +880,13 @@ export function SettingsView({
               {t('Aperçu pour charge de travail', 'Preview for working weight')}
             </span>
             <label className="flex items-baseline gap-1 rounded-full border border-white/[0.08] bg-black/45 px-3 py-1">
-              <input
-                type="number"
-                step="2.5"
-                inputMode="decimal"
+              <NumberInput
+                min={0}
+                emptyValue={0}
                 value={warmupPreviewKg}
-                onChange={(e) =>
+                onValueChange={(v) =>
                   setWarmupPreviewKg(
-                    Math.max(0, parseFloat(e.target.value) || 0),
+                    v,
                   )
                 }
                 className="w-12 bg-transparent text-right text-[14px] font-bold text-white tabular-nums outline-none"
@@ -981,15 +981,15 @@ export function SettingsView({
             {settings.defaultOverload.mode === 'weight' ? (
               <label className="flex items-center justify-between rounded-2xl bg-black/40 px-3 py-2.5">
                 <span className="text-zinc-400">{t('Incrément (kg)', 'Increment (kg)')}</span>
-                <input
-                  type="number"
-                  step="0.5"
+                <NumberInput
+                  min={0.5}
+                  emptyValue={2.5}
                   value={settings.defaultOverload.weightStepKg}
-                  onChange={(e) =>
+                  onValueChange={(v) =>
                     updateSettings({
                       defaultOverload: {
                         ...settings.defaultOverload,
-                        weightStepKg: parseFloat(e.target.value) || 2.5,
+                        weightStepKg: v,
                       },
                     })
                   }
@@ -999,14 +999,16 @@ export function SettingsView({
             ) : (
               <label className="flex items-center justify-between rounded-2xl bg-black/40 px-3 py-2.5">
                 <span className="text-zinc-400">{t('Incrément (reps)', 'Increment (reps)')}</span>
-                <input
-                  type="number"
+                <NumberInput
+                  min={1}
+                  integer
+                  emptyValue={1}
                   value={settings.defaultOverload.repStep}
-                  onChange={(e) =>
+                  onValueChange={(v) =>
                     updateSettings({
                       defaultOverload: {
                         ...settings.defaultOverload,
-                        repStep: Math.max(1, parseInt(e.target.value, 10) || 1),
+                        repStep: v,
                       },
                     })
                   }
@@ -1016,14 +1018,16 @@ export function SettingsView({
             )}
             <label className="flex items-center justify-between rounded-2xl bg-black/40 px-3 py-2.5">
               <span className="text-zinc-400">{t('Reps cibles', 'Target reps')}</span>
-              <input
-                type="number"
+              <NumberInput
+                min={1}
+                integer
+                emptyValue={10}
                 value={settings.defaultOverload.targetReps}
-                onChange={(e) =>
+                onValueChange={(v) =>
                   updateSettings({
                     defaultOverload: {
                       ...settings.defaultOverload,
-                      targetReps: parseInt(e.target.value, 10) || 10,
+                      targetReps: v,
                     },
                   })
                 }

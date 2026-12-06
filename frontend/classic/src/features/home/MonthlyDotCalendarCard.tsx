@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -37,8 +37,22 @@ const MONTHS_HISTORY = 12
 const COMPACT_MONTHS = 3
 
 interface MonthlyDotCalendarCardProps {
-  onSelectWorkout: (workout: LoggedWorkout) => void
-  onOpenLogbook: () => void
+  /** Opens a workout of the week summary (not used when `onSelectWeek` is given). */
+  onSelectWorkout?: (workout: LoggedWorkout) => void
+  /** Makes the footer open the logbook. */
+  onOpenLogbook?: () => void
+  /** Someone else's workouts (a friend's); default: mine. */
+  workouts?: LoggedWorkout[]
+  /** Shows the monthly goal (from my weekly goal); off for someone else. */
+  showGoal?: boolean
+  /**
+   * Week chosen elsewhere (`YYYY-MM-DD` of its first day): tapping a week calls
+   * `onSelectWeek` instead of opening the week summary here.
+   */
+  selectedWeekKey?: string | null
+  onSelectWeek?: (weekKey: string) => void
+  /** First day of the oldest month on screen, when it changes (to load older workouts). */
+  onShowMonth?: (monthStart: Date) => void
 }
 
 type LabeledMonth = MonthlyDotCalendarData & { label: string; year: number }
@@ -57,6 +71,10 @@ function lightHaptic() {
  * Sélection d'une semaine par appui OU en glissant le doigt sur la grille
  * (la semaine sous le doigt se sélectionne en direct, d'un mois à l'autre).
  * Re-toucher la semaine déjà sélectionnée la désélectionne.
+ *
+ * Only the finger's movement picks the week: if choosing a week moves the grid
+ * (content above changing height, page scroll), the point is shifted with it, so the
+ * grid sliding under a still finger does not pick another week (and so on).
  */
 function useWeekScrub(
   selectedWeekKey: string | null,
@@ -66,6 +84,10 @@ function useWeekScrub(
     lastKey: string
     moved: boolean
     wasSelected: boolean
+    /** The grid, and where it was when the finger went down. */
+    grid: HTMLElement
+    top: number
+    left: number
   } | null>(null)
 
   const weekKeyAt = (x: number, y: number): string | null => {
@@ -78,10 +100,14 @@ function useWeekScrub(
       const key = weekKeyAt(e.clientX, e.clientY)
       if (!key) return
       e.currentTarget.setPointerCapture(e.pointerId)
+      const rect = e.currentTarget.getBoundingClientRect()
       dragRef.current = {
         lastKey: key,
         moved: false,
         wasSelected: key === selectedWeekKey,
+        grid: e.currentTarget,
+        top: rect.top,
+        left: rect.left,
       }
       if (key !== selectedWeekKey) {
         onChange(key)
@@ -91,7 +117,8 @@ function useWeekScrub(
     onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
       const drag = dragRef.current
       if (!drag) return
-      const key = weekKeyAt(e.clientX, e.clientY)
+      const rect = drag.grid.getBoundingClientRect()
+      const key = weekKeyAt(e.clientX + rect.left - drag.left, e.clientY + rect.top - drag.top)
       if (key && key !== drag.lastKey) {
         drag.lastKey = key
         drag.moved = true
@@ -113,11 +140,26 @@ function useWeekScrub(
 export function MonthlyDotCalendarCard({
   onSelectWorkout,
   onOpenLogbook,
+  workouts,
+  showGoal = true,
+  selectedWeekKey: chosenWeekKey,
+  onSelectWeek,
+  onShowMonth,
 }: MonthlyDotCalendarCardProps) {
-  const { logs, settings, referenceNow } = useAppData()
+  const { logs: myLogs, settings, referenceNow } = useAppData()
+  const logs = workouts ?? myLogs
   const { t, locale, isEn } = useI18n()
-  const [selectedWeekKey, setSelectedWeekKey] = useState<string | null>(null)
+  const [ownWeekKey, setOwnWeekKey] = useState<string | null>(null)
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null)
+  /** Weeks chosen by the parent: no summary here, the parent shows the week. */
+  const controlled = Boolean(onSelectWeek)
+  const selectedWeekKey = controlled ? (chosenWeekKey ?? null) : ownWeekKey
+  const setSelectedWeekKey = (key: string | null | ((k: string | null) => string | null)) => {
+    const next = typeof key === 'function' ? key(selectedWeekKey) : key
+    if (controlled) {
+      if (next) onSelectWeek?.(next)
+    } else setOwnWeekKey(next)
+  }
 
   const months = useMemo<LabeledMonth[]>(
     () =>
@@ -136,10 +178,10 @@ export function MonthlyDotCalendarCard({
 
   const currentWeekKey = toDateKey(getWeekStart(referenceNow, settings.weekStartsOn))
   const weekSummary = useMemo(
-    () => (selectedWeekKey ? computeWeekSummary(logs, selectedWeekKey) : null),
-    [logs, selectedWeekKey],
+    () => (selectedWeekKey && !controlled ? computeWeekSummary(logs, selectedWeekKey) : null),
+    [logs, selectedWeekKey, controlled],
   )
-  const prWorkoutIds = useMemo(() => computePrWorkoutIds(logs), [logs])
+  const prWorkoutIds = useMemo(() => (controlled ? new Set<string>() : computePrWorkoutIds(logs)), [logs, controlled])
 
   const weekWorkoutsCount = useMemo(
     () => filterLogsByPeriod(logs, '7d', referenceNow).current.length,
@@ -155,6 +197,38 @@ export function MonthlyDotCalendarCard({
 
   const scrub = useWeekScrub(selectedWeekKey, setSelectedWeekKey)
   const expandedMonth = expandedIndex !== null ? months[expandedIndex] : null
+
+  // Oldest month on screen: the compact view's first, or the expanded one.
+  const oldestShownKey = (expandedMonth ?? compactMonths[0])?.monthKey
+  useEffect(() => {
+    if (!oldestShownKey || !onShowMonth) return
+    const [y, m] = oldestShownKey.split('-').map(Number)
+    onShowMonth(new Date(y, m - 1, 1))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the month changes
+  }, [oldestShownKey])
+
+  const monthCount = currentMonth?.workoutsCount ?? 0
+  const footerContent = (
+    <>
+      <div className="flex items-center gap-3">
+        {showGoal && (
+          <ProgressRing value={monthCount} max={monthlyTarget} label={monthCount} size={40} strokeWidth={2.5} />
+        )}
+        <div>
+          <p className="text-[14px] font-semibold leading-snug text-white">
+            {currentMonth?.label ?? t('Activité', 'Activity')}
+          </p>
+          <p className="mt-0.5 text-[11px] text-zinc-500 tabular-nums">
+            {showGoal
+              ? `${monthCount} / ${monthlyTarget} ${t('ce mois', 'this month')}`
+              : `${monthCount} ${monthCount > 1 ? t('séances', 'workouts') : t('séance', 'workout')} ${t('ce mois', 'this month')}`}{' '}
+            · {weekWorkoutsCount} / {t('7j', '7d')}
+          </p>
+        </div>
+      </div>
+      {onOpenLogbook && <ChevronRight className="h-4 w-4 text-zinc-500" />}
+    </>
+  )
 
   return (
     <BentoBox span={2} className="space-y-4 p-4">
@@ -272,7 +346,7 @@ export function MonthlyDotCalendarCard({
               onPrev={() => setSelectedWeekKey((k) => (k ? shiftWeekKey(k, -1) : k))}
               onNext={() => setSelectedWeekKey((k) => (k ? shiftWeekKey(k, 1) : k))}
               onClose={() => setSelectedWeekKey(null)}
-              onSelectWorkout={onSelectWorkout}
+              onSelectWorkout={(w) => onSelectWorkout?.(w)}
               t={t}
             />
           </motion.div>
@@ -280,31 +354,19 @@ export function MonthlyDotCalendarCard({
       </AnimatePresence>
 
       {/* Pied de carte : anneau = objectif mensuel dérivé de l'objectif hebdo */}
-      <button
-        type="button"
-        onClick={onOpenLogbook}
-        className="flex w-full items-center justify-between gap-3 border-t border-white/[0.06] pt-3 text-left transition-opacity active:opacity-80"
-      >
-        <div className="flex items-center gap-3">
-          <ProgressRing
-            value={currentMonth?.workoutsCount ?? 0}
-            max={monthlyTarget}
-            label={currentMonth?.workoutsCount ?? 0}
-            size={40}
-            strokeWidth={2.5}
-          />
-          <div>
-            <p className="text-[14px] font-semibold leading-snug text-white">
-              {currentMonth?.label ?? t('Activité', 'Activity')}
-            </p>
-            <p className="mt-0.5 text-[11px] text-zinc-500 tabular-nums">
-              {currentMonth?.workoutsCount ?? 0} / {monthlyTarget}{' '}
-              {t('ce mois', 'this month')} · {weekWorkoutsCount} / {t('7j', '7d')}
-            </p>
-          </div>
+      {onOpenLogbook ? (
+        <button
+          type="button"
+          onClick={onOpenLogbook}
+          className="flex w-full items-center justify-between gap-3 border-t border-white/[0.06] pt-3 text-left transition-opacity active:opacity-80"
+        >
+          {footerContent}
+        </button>
+      ) : (
+        <div className="flex w-full items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
+          {footerContent}
         </div>
-        <ChevronRight className="h-4 w-4 text-zinc-500" />
-      </button>
+      )}
     </BentoBox>
   )
 }

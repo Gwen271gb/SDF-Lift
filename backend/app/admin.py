@@ -74,6 +74,13 @@ def _target(db: Session, user_id: int, admin: User, *, allow_self: bool = False)
     return user
 
 
+def _not_admin(user: User) -> None:
+    """Another admin is managed on the server (cli remove-admin first): no admin can take
+    over another one (temporary password) or lock them out from the app."""
+    if user.is_admin:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "target_is_admin")
+
+
 @router.post("/unlock", response_model=AdminUnlockOut, dependencies=[Depends(rate_limit_auth)])
 def unlock(
     body: AdminUnlockIn,
@@ -125,6 +132,7 @@ def list_users(admin: Admin, db: DB) -> list[AdminUserOut]:
 @router.post("/users/{user_id}/reset-password", response_model=AdminTempPassword)
 def reset_password(user_id: int, request: Request, admin: Admin, db: DB) -> AdminTempPassword:
     user = _target(db, user_id, admin)
+    _not_admin(user)
     temp = secrets.token_urlsafe(9)
     user.password_hash = hash_password(temp)
     user.token_version = (user.token_version or 0) + 1  # signs the account out everywhere
@@ -136,6 +144,7 @@ def reset_password(user_id: int, request: Request, admin: Admin, db: DB) -> Admi
 @router.post("/users/{user_id}/disable", status_code=status.HTTP_204_NO_CONTENT)
 def set_disabled(user_id: int, body: AdminDisable, request: Request, admin: Admin, db: DB) -> None:
     user = _target(db, user_id, admin)
+    _not_admin(user)
     if user.disabled == body.disabled:
         return
     user.disabled = body.disabled
@@ -150,9 +159,7 @@ def delete_user(user_id: int, body: AdminDelete, request: Request, admin: Admin,
     user = _target(db, user_id, admin)
     if body.confirm_username.strip().lower() != user.username:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "confirm_username_mismatch")
-    if user.is_admin:
-        # Removing an admin is done on the server (cli remove-admin first): no lockout by mistake.
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "target_is_admin")
+    _not_admin(user)
     _log(db, request, admin, "delete", user.username)
     db.delete(user)
     db.commit()

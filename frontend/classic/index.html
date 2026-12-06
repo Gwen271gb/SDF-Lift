@@ -13,9 +13,32 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Motion</title>
+    <style>
+      /*
+        Portrait only. The Android app is locked (AndroidManifest) and the installed PWA
+        too (manifest); a phone browser cannot be locked, so in landscape the app is
+        hidden behind this message instead of being shown squeezed.
+      */
+      #rotate-hint { display: none; }
+      @media (orientation: landscape) and (pointer: coarse) and (max-height: 540px) {
+        #rotate-hint {
+          position: fixed; inset: 0; z-index: 2147483647;
+          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+          background: #131317; color: #e5e1e9; text-align: center; padding: 24px;
+          font: 500 16px/1.4 system-ui, sans-serif;
+        }
+        #rotate-hint small { color: #938f99; font-size: 13px; }
+        #root { visibility: hidden; }
+      }
+    </style>
   </head>
   <body class="bg-black text-white antialiased selection:bg-white/20">
     <div id="root"></div>
+    <div id="rotate-hint" role="alert">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+      <span>Tourne ton téléphone en mode portrait</span>
+      <small>Rotate your phone to portrait</small>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

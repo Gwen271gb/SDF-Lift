@@ -36,12 +36,21 @@ export function RestTimerKeypadDrawer({
   const { t } = useI18n()
   const [seconds, setSeconds] = useState(initialSeconds)
   const [rawDigits, setRawDigits] = useState<string | null>(null)
+  /**
+   * Typed or adjusted since the keypad opened. Until then it follows the running timer;
+   * after, the timer ticking every second must not erase what is being typed.
+   */
+  const [edited, setEdited] = useState(false)
 
   useEffect(() => {
     if (!open) return
-    setSeconds(Math.max(5, initialSeconds))
     setRawDigits(null)
-  }, [open, initialSeconds])
+    setEdited(false)
+  }, [open])
+
+  useEffect(() => {
+    if (open && !edited) setSeconds(Math.max(5, initialSeconds))
+  }, [open, edited, initialSeconds])
 
   const display =
     rawDigits !== null
@@ -53,11 +62,13 @@ export function RestTimerKeypadDrawer({
 
   const handleDigit = (digit: string) => {
     const nextDigits = ((rawDigits ?? '') + digit).slice(-4)
+    setEdited(true)
     setRawDigits(nextDigits)
     setSeconds(parseKeypadDigitsToSeconds(nextDigits))
   }
 
   const handleBackspace = () => {
+    setEdited(true)
     if (rawDigits !== null) {
       const trimmed = rawDigits.slice(0, -1)
       setRawDigits(trimmed)
@@ -75,6 +86,7 @@ export function RestTimerKeypadDrawer({
     const base =
       rawDigits !== null ? parseKeypadDigitsToSeconds(rawDigits) : seconds
     const next = Math.max(5, Math.min(5999, base + delta))
+    setEdited(true)
     setRawDigits(null)
     setSeconds(next)
   }

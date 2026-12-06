@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronRight, Clock, Dumbbell, RefreshCw, UserRoundPlus, UsersRound, WifiOff } from 'lucide-react'
 import { AuthDrawer } from '@/features/auth/AuthDrawer'
+import { WeekCalendar } from '@/components/workout/WeekCalendar'
 import { getExerciseById } from '@/data/exerciseCatalog'
 import { apiFeed, apiFriends, type FeedWorkout, type FriendOut } from '@/lib/api.account'
 import { useI18n } from '@/lib/i18n'
 import { formatDurationMinutes } from '@/lib/statsEngine'
 import { formatAgo } from '@/lib/sync'
+import { dayKey, dayOf, useFriendCalendar, weekOffsetOf, weekStartAt } from '@/lib/weekNavigation'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import { MonthlyDotCalendarCard } from '@/features/home/MonthlyDotCalendarCard'
+import type { LoggedWorkout } from '@/types/workout'
 import { Badge } from '@/components/ui/Badge'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { Button } from '@/components/ui/Button'
@@ -47,6 +51,7 @@ function bestSet(sets: FeedSet[]) {
 function exerciseName(id: string) {
   return getExerciseById(id)?.name ?? id
 }
+
 
 function totalsOf(w: FeedWorkout) {
   let sets = 0
@@ -127,6 +132,43 @@ function FeedCard({ w, showName, onOpen }: { w: FeedWorkout; showName: boolean; 
   )
 }
 
+/** A workout of the selected day in a friend's calendar, like the home week card. */
+/** A friend's workout in the shape of my own, for the widgets made for mine. */
+function toLogged(w: FeedWorkout): LoggedWorkout {
+  return {
+    id: w.id,
+    title: w.title,
+    colorId: w.colorId,
+    startedAt: w.startedAt,
+    durationMinutes: w.durationMinutes,
+    entries: w.exercises.map((ex) => ({
+      exerciseId: ex.exerciseId,
+      sets: ex.sets.map((set, i) => ({ id: String(i), weightKg: set.weightKg, reps: set.reps, setType: set.type })),
+    })),
+  }
+}
+
+function FriendDayCard({ w, onOpen }: { w: FeedWorkout; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      data-testid="friend-day-workout"
+      className="state-layer flex w-full items-center gap-3 rounded-[28px] bg-surface-container-high py-3 pr-3 pl-3 text-left"
+    >
+      <WorkoutAvatar shapeKey={w.title} name={w.title} colorId={w.colorId} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-title-medium-emphasized text-on-surface">{w.title}</span>
+        <span className="block truncate text-body-medium text-on-surface-variant">
+          {w.exercises.map((ex) => exerciseName(ex.exerciseId)).join(', ')}
+        </span>
+      </span>
+      <Badge icon={Clock}>{formatDurationMinutes(w.durationMinutes)}</Badge>
+      <ChevronRight className="h-5 w-5 shrink-0 text-on-surface-variant" />
+    </button>
+  )
+}
+
 /** Full detail of a friend's workout: key figures, then every exercise with its sets. */
 function FriendWorkoutView({ w, onBack }: { w: FeedWorkout; onBack: () => void }) {
   const { t } = useI18n()
@@ -203,7 +245,8 @@ function Skeleton() {
 
 export function FriendsView({ onBack }: FriendsViewProps) {
   const { t, lang } = useI18n()
-  const { authUsername, dataMode } = useAppData()
+  const { authUsername, dataMode, referenceNow, settings } = useAppData()
+  const weekStartsOn = settings.weekStartsOn
   const [authOpen, setAuthOpen] = useState(false)
   const canUse = authUsername !== null && dataMode === 'real'
 
@@ -253,11 +296,17 @@ export function FriendsView({ onBack }: FriendsViewProps) {
     if (canUse) void load()
   }, [canUse, load])
 
+
+  /** A friend's calendar: kept while a workout detail is open (back returns to the same week). */
+  const calendar = useFriendCalendar<FeedWorkout>({ fetchPage: apiFeed, referenceNow, weekStartsOn })
+  const friendLogs = useMemo(() => calendar.items.map(toLogged), [calendar.items])
+  const openFriend = (f: FriendOut) => {
+    setFriendId(f.username)
+    calendar.open(f.username, feed, f.last_workout_at)
+  }
+
   const friend = friends.find((f) => f.username === friendId) ?? null
-  const shownFeed = useMemo(
-    () => (friendId ? feed.filter((w) => w.username === friendId) : feed),
-    [feed, friendId],
-  )
+
 
   if (workout) return <FriendWorkoutView w={workout} onBack={() => setWorkout(null)} />
 
@@ -270,32 +319,27 @@ export function FriendsView({ onBack }: FriendsViewProps) {
       icon={RefreshCw}
       variant="tonal"
       label={t('Actualiser', 'Refresh')}
-      onClick={() => void load()}
-      disabled={loading}
-      iconClassName={cn(loading && 'animate-spin')}
+      onClick={() => {
+        void load()
+        if (friend) calendar.reload()
+      }}
+      disabled={loading || (Boolean(friend) && calendar.loading)}
+      iconClassName={cn((loading || (Boolean(friend) && calendar.loading)) && 'animate-spin')}
     />
   )
 
   const feedSection = (
     <section className="space-y-3">
-      <SectionHeader
-        title={friend ? t('Ses séances', 'Their workouts') : t('Séances récentes', 'Recent workouts')}
-      />
-      {shownFeed.length === 0 ? (
+      <SectionHeader title={t('Séances récentes', 'Recent workouts')} />
+      {feed.length === 0 ? (
         <EmptyState
           compact
           icon={Dumbbell}
           title={t('Aucune séance partagée', 'No shared workouts')}
-          description={
-            friend
-              ? t('Ses séances apparaîtront ici.', 'Their workouts will show up here.')
-              : t('Les séances de tes amis apparaîtront ici.', 'Your friends’ workouts will show up here.')
-          }
+          description={t('Les séances de tes amis apparaîtront ici.', 'Your friends’ workouts will show up here.')}
         />
       ) : (
-        shownFeed.map((w) => (
-          <FeedCard key={`${w.username}:${w.id}`} w={w} showName={!friend} onOpen={() => setWorkout(w)} />
-        ))
+        feed.map((w) => <FeedCard key={`${w.username}:${w.id}`} w={w} showName onOpen={() => setWorkout(w)} />)
       )}
       {failed && loaded && (
         <p role="alert" className="px-4 text-center text-body-medium text-error">
@@ -310,7 +354,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
     </section>
   )
 
-  // A friend's page: big avatar, key figures, their workouts.
+  // A friend's page: big avatar, key figures, their workouts in a week calendar.
   if (friend) {
     const last = lastLabel(friend)
     return (
@@ -332,7 +376,62 @@ export function FriendsView({ onBack }: FriendsViewProps) {
             ]}
           />
         </BentoBox>
-        {feedSection}
+
+        <section className="space-y-3">
+          <SectionHeader
+            title={t('Ses séances', 'Their workouts')}
+            subtitle={t('Glisse pour changer de semaine', 'Swipe to change the week')}
+          />
+          {/* Months at a glance; tapping a week shows it in the week calendar below. Above
+              it, the month grid does not move when that week changes height. */}
+          <MonthlyDotCalendarCard
+            workouts={calendar.username === friend.username ? friendLogs : []}
+            showGoal={false}
+            selectedWeekKey={dayKey(weekStartAt(calendar.weekOffset, referenceNow, weekStartsOn))}
+            onSelectWeek={(key) => calendar.setWeekOffset(weekOffsetOf(dayOf(key), referenceNow, weekStartsOn))}
+            onShowMonth={calendar.showFrom}
+          />
+          <div className="rounded-[32px] bg-surface-container p-4">
+            <WeekCalendar
+              items={calendar.username === friend.username ? calendar.items : []}
+              referenceNow={referenceNow}
+              weekStartsOn={weekStartsOn}
+              weekOffset={calendar.weekOffset}
+              onWeekOffsetChange={calendar.setWeekOffset}
+              minWeekOffset={calendar.minWeekOffset}
+              selectedKey={calendar.selectedKey}
+              onSelectedKeyChange={calendar.setSelectedKey}
+            >
+              {(day, week) => {
+                if (day.items.length > 0) {
+                  return (
+                    <div className="space-y-2">
+                      {day.items.map((w) => (
+                        <FriendDayCard key={w.id} w={w} onOpen={() => setWorkout(w)} />
+                      ))}
+                    </div>
+                  )
+                }
+                const weekEmpty = week.every((d) => d.items.length === 0)
+                return (
+                  // As tall as a workout card: the month grid below does not jump from week to week.
+                  <p className="flex min-h-[72px] items-center justify-center px-1 text-center text-body-medium text-on-surface-variant">
+                    {calendar.weekPending(week[0].date)
+                      ? t('Chargement…', 'Loading…')
+                      : weekEmpty
+                        ? t('Aucune séance cette semaine', 'No workouts this week')
+                        : t('Pas de séance ce jour-là', 'No workout that day')}
+                  </p>
+                )
+              }}
+            </WeekCalendar>
+          </div>
+          {calendar.failed && (
+            <p role="alert" className="px-4 text-center text-body-medium text-error">
+              {t('Connexion perdue, réessaie.', 'Connection lost, try again.')}
+            </p>
+          )}
+        </section>
       </div>
     )
   }
@@ -419,7 +518,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
                           </span>
                         }
                         trailing={<ChevronRight className="h-5 w-5 text-on-surface-variant" />}
-                        onClick={() => setFriendId(f.username)}
+                        onClick={() => openFriend(f)}
                       />
                     </div>
                   )

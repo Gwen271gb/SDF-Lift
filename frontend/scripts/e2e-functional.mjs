@@ -303,6 +303,37 @@ async function runE2E() {
       'Superset can be created and removed from the exercise menu',
       groupLinked && (await page.locator('[data-superset-group]').count()) === 0,
     )
+    // Set fields can be emptied while typing (no 0 forced in front), empty = 0 once left
+    const weightInput = page.getByRole('textbox', { name: 'Charge (kg)' }).first()
+    const weightBefore = await weightInput.inputValue()
+    await weightInput.click()
+    await page.keyboard.press('Control+A')
+    await page.keyboard.press('Backspace')
+    const emptiedValue = await weightInput.inputValue()
+    await page.keyboard.type('75')
+    const typedValue = await weightInput.inputValue()
+    await page.keyboard.press('Tab')
+    const keptValue = await weightInput.inputValue()
+    await weightInput.click()
+    await page.keyboard.press('Control+A')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.press('Tab')
+    const emptyLeftValue = await weightInput.inputValue()
+    await weightInput.click()
+    await page.keyboard.press('Control+A')
+    await page.keyboard.type('62,5')
+    await page.keyboard.press('Tab')
+    const commaValue = await weightInput.inputValue()
+    record(
+      'Set weight can be emptied and retyped, empty becomes 0 when left, comma accepted',
+      emptiedValue === '' && typedValue === '75' && keptValue === '75' && emptyLeftValue === '0' && commaValue === '62.5',
+      `emptied="${emptiedValue}" typed="${typedValue}" kept="${keptValue}" emptyLeft="${emptyLeftValue}" comma="${commaValue}"`,
+    )
+    await weightInput.click()
+    await page.keyboard.press('Control+A')
+    await page.keyboard.type(weightBefore)
+    await page.keyboard.press('Tab')
+
     // Check first set -> auto-starts rest timer
     const firstCheckBtn = page.getByRole('button', { name: /Valider la série/i }).first()
     await firstCheckBtn.click()
@@ -328,6 +359,22 @@ async function runE2E() {
       'RestTimerKeypadDrawer sets custom 02:30 duration',
       /^02:(2\d|30)$/.test(timerAfterKeypad),
       `timer=${timerAfterKeypad}`,
+    )
+
+    // Slow typing while the countdown runs: each tick used to erase the typed digits.
+    await restPill.click()
+    await waitSettle(page, 600)
+    for (const digit of ['1', '4', '5']) {
+      await page.getByRole('button', { name: digit, exact: true }).click()
+      await page.waitForTimeout(1100)
+    }
+    await page.getByRole('button', { name: /Valider la durée/i }).click()
+    await waitSettle(page, 350)
+    const timerAfterSlowTyping = ((await restPill.textContent()) || '').trim()
+    record(
+      'Keypad keeps digits typed slowly while the timer runs (01:45)',
+      /^01:(3\d|4[0-5])$/.test(timerAfterSlowTyping),
+      `timer=${timerAfterSlowTyping}`,
     )
 
     // Tap timer again -> click ⚙ deep-link into Timer Settings
@@ -545,7 +592,7 @@ async function runE2E() {
     const logsBeforeEdit = await readLogs()
     await page.getByRole('button', { name: 'Modifier', exact: true }).click()
     await waitSettle(page, 400)
-    const durationInput = page.locator('input[type="number"][max="600"]')
+    const durationInput = page.getByRole('textbox', { name: 'Durée en minutes' })
     record('Edit mode opens with date & duration fields', await durationInput.isVisible())
     await durationInput.fill('77')
     await page.getByRole('button', { name: 'Enregistrer les modifications' }).click()

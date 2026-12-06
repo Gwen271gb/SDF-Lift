@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Clock3, Dumbbell, Flame, Play, RotateCcw } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Button } from '@/components/ui/Button'
+import { FitText } from '@/components/ui/FitText'
 import { IconButton } from '@/components/ui/IconButton'
 import { MaterialShape } from '@/components/ui/MaterialShape'
 import { filterLogsByPeriod, formatDurationMinutes, sumPeriodKpis } from '@/lib/statsEngine'
@@ -70,8 +71,8 @@ export function HomeHero({ onStartWorkout, onTrainAgain, onSelectLoggedWorkout }
           : t(`il y a ${data.lastAgo} j`, `${data.lastAgo} d ago`)
 
   const tonnage = data.kpis.liftedKg >= 10000
-    ? `${formatFrenchNumber(Math.round(data.kpis.liftedKg / 100) / 10)} t`
-    : `${formatFrenchNumber(Math.round(data.kpis.liftedKg))} kg`
+    ? { value: formatFrenchNumber(Math.round(data.kpis.liftedKg / 100) / 10), unit: 't' }
+    : { value: formatFrenchNumber(Math.round(data.kpis.liftedKg)), unit: 'kg' }
 
   return (
     <div className="space-y-3">
@@ -167,7 +168,8 @@ export function HomeHero({ onStartWorkout, onTrainAgain, onSelectLoggedWorkout }
           fill="fill-tertiary-container"
           iconClass="text-on-tertiary-container"
           icon={Dumbbell}
-          value={tonnage}
+          value={tonnage.value}
+          unit={tonnage.unit}
           label={t('Soulevés · 7 j', 'Lifted · 7 d')}
         />
         <StatTile
@@ -197,6 +199,7 @@ function StatTile({
   iconClass,
   icon: Icon,
   value,
+  unit,
   label,
 }: {
   shape: 'cookie9' | 'clover4' | 'sunny'
@@ -204,6 +207,8 @@ function StatTile({
   iconClass: string
   icon: typeof Dumbbell
   value: string
+  /** Shown smaller after the value. */
+  unit?: string
   label: string
 }) {
   return (
@@ -211,8 +216,12 @@ function StatTile({
       <MaterialShape shape={shape} fill={fill} className="h-12 w-12">
         <Icon className={`h-5 w-5 ${iconClass}`} strokeWidth={2.2} />
       </MaterialShape>
-      <div className="min-w-0">
-        <p className="truncate text-title-large-emphasized tabular-nums text-on-surface">{value}</p>
+      {/* Full width so the value shrinks to fit the tile (e.g. "9.400 kg" on a narrow phone). */}
+      <div className="w-full min-w-0">
+        <FitText className="text-title-large-emphasized tabular-nums text-on-surface">
+          {value}
+          {unit && <span className="ml-[0.12em] text-[0.64em] text-on-surface-variant">{unit}</span>}
+        </FitText>
         <p className="line-clamp-2 text-label-medium text-on-surface-variant">{label}</p>
       </div>
     </div>

@@ -11,6 +11,7 @@ import { useAppData } from '@/store/AppDataContext'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { IconButton } from '@/components/ui/IconButton'
 import { SearchField } from '@/components/ui/SearchField'
+import { NumberInput } from '../../../../src/components/ui/NumberInput'
 
 interface My1RMsViewProps {
   onBack: () => void
@@ -119,18 +120,10 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
                         {t('1RM manuel (prioritaire)', 'Manual 1RM (takes priority)')}
                       </span>
                       <div className="flex items-center gap-1.5">
-                        <input
-                          type="number"
-                          step="0.5"
+                        <NumberInput
                           placeholder={`${row.estimated1RM}`}
-                          value={row.manual1RM ?? ''}
-                          onChange={(e) => {
-                            const v = parseFloat(e.target.value)
-                            setManual1RM(
-                              row.ex.id,
-                              Number.isFinite(v) && v > 0 ? v : null,
-                            )
-                          }}
+                          value={row.manual1RM}
+                          onValueChange={(v) => setManual1RM(row.ex.id, v ? v : null)}
                           className="w-16 rounded-lg bg-white/[0.06] px-2 py-1 text-right font-bold text-white tabular-nums outline-none"
                         />
                         <span className="text-zinc-500">kg</span>

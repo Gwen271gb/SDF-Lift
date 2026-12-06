@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { motion } from 'motion/react'
+import { FitText } from '@/components/ui/FitText'
 import { cn } from '@/lib/utils'
 import { springs } from '@/theme'
 
@@ -89,7 +90,7 @@ export function StatGrid({
               {item.leading}
               <span className="truncate">{item.label}</span>
             </span>
-            <span className="truncate text-title-large-emphasized tabular-nums">{item.value}</span>
+            <FitText className="text-title-large-emphasized tabular-nums">{item.value}</FitText>
             {item.footer}
           </Comp>
         )

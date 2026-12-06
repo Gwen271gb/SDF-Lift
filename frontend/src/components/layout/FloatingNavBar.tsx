@@ -24,6 +24,7 @@ export function FloatingNavBar({
 }: FloatingNavBarProps) {
   const { t, isEn } = useI18n()
   const slide = useSlideToSwitch(activeTab, onTabChange)
+  const activeIndex = NAV_TABS.findIndex((tab) => tab.id === activeTab)
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md bg-gradient-to-t from-surface via-surface/95 to-transparent px-4 pt-7 pb-safe">
       <div className="pointer-events-auto flex flex-col gap-2 pb-1">
@@ -35,8 +36,25 @@ export function FloatingNavBar({
           <nav
             aria-label={t('Navigation principale', 'Main navigation')}
             {...slide}
-            className="flex h-[72px] flex-1 touch-none items-center rounded-full bg-surface-container-high px-1.5 shadow-[0_4px_12px_rgb(0_0_0/0.35)]"
+            className="relative flex h-[72px] flex-1 touch-none items-center rounded-full bg-surface-container-high px-1.5 shadow-[0_4px_12px_rgb(0_0_0/0.35)]"
           >
+            {/* One indicator moved with a transform inside the bar (one slot per
+                destination). A shared-layout animation (layoutId) measured it on the
+                whole screen: when the page scrolled or the screen was resized
+                (keyboard) at the wrong time, it flew in from the bottom of the screen. */}
+            {activeIndex >= 0 && (
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-1.5 inset-y-2">
+                <motion.div
+                  initial={false}
+                  animate={{ x: `${activeIndex * 100}%` }}
+                  transition={springs.defaultSpatial}
+                  className="h-full px-1"
+                  style={{ width: `${100 / NAV_TABS.length}%` }}
+                >
+                  <div className="h-full rounded-full bg-primary" />
+                </motion.div>
+              </div>
+            )}
             {NAV_TABS.map(({ id, label: labelFr, labelEn, icon: Icon }) => {
               const label = isEn ? labelEn : labelFr
               const isActive = activeTab === id
@@ -57,13 +75,6 @@ export function FloatingNavBar({
                     isActive ? 'text-on-primary' : 'text-on-surface-variant',
                   )}
                 >
-                  {isActive && (
-                    <motion.span
-                      layoutId="floating-nav-pill"
-                      transition={springs.defaultSpatial}
-                      className="absolute inset-x-1 inset-y-0 rounded-full bg-primary"
-                    />
-                  )}
                   <Icon
                     className="relative z-10 h-6 w-6 shrink-0"
                     strokeWidth={isActive ? 2.4 : 1.9}

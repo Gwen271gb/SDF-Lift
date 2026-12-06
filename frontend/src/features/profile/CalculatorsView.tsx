@@ -30,6 +30,7 @@ import {
 } from '@/lib/workoutTools'
 import { useAppData } from '@/store/AppDataContext'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { NumberInput } from '@/components/ui/NumberInput'
 
 interface CalculatorsViewProps {
   onBack: () => void
@@ -668,18 +669,15 @@ function NumberStepper({
       </p>
       <div className="mt-1 flex items-center gap-1.5">
         <IconButton icon={Minus} variant="tonal" size={large ? 'lg' : 'sm'} label={`${label} −`} onClick={() => onChange(clamp(value - step))} />
-        <input
-          type="number"
-          inputMode="decimal"
-          step={step}
+        <NumberInput
+          min={min}
+          max={max}
+          emptyValue={min}
           value={value}
           aria-label={label}
-          onChange={(e) => {
-            const parsed = parseFloat(e.target.value)
-            onChange(Number.isFinite(parsed) ? clamp(parsed) : min)
-          }}
+          onValueChange={(v) => onChange(clamp(v))}
           className={cn(
-            'min-w-0 flex-1 bg-transparent text-center text-on-surface tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
+            'min-w-0 flex-1 bg-transparent text-center text-on-surface tabular-nums outline-none',
             large ? 'text-display-small-emphasized' : 'text-headline-small-emphasized',
           )}
         />
