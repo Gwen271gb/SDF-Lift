@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import { registerSW } from 'virtual:pwa-register'
 import App from '@/App'
+import { AppErrorBoundary } from '@/components/AppErrorBoundary'
 import '@/index.css'
 import { applyStoredTheme } from '@/theme'
 import { applyStoredAppIcon } from '@/lib/appIcon'
@@ -25,7 +26,9 @@ if (!redirectToChosenUi('material')) {
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <AppErrorBoundary>
+        <App />
+      </AppErrorBoundary>
     </StrictMode>,
   )
 }

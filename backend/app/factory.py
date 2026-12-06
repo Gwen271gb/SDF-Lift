@@ -1,12 +1,15 @@
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import sessionmaker
 
 from .config import Settings
 from .db import make_engine
 from .deps import SERVER_KEY_HEADER
+from .limits import BodySizeLimitMiddleware
 from .rate_limit import SlidingWindowRateLimiter
 from .routes import router
 from .security import server_key_fingerprint
@@ -37,5 +40,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
             allow_headers=["Authorization", "Content-Type", SERVER_KEY_HEADER],
         )
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_body_bytes)
+    app.add_exception_handler(RequestValidationError, _validation_error)
     app.include_router(router)
     return app
+
+
+async def _validation_error(_request: Request, exc: Exception) -> JSONResponse:
+    """422 without echoing the request data back (FastAPI's default includes it: a NaN in it
+    made the error response itself crash, and a large body was sent back whole)."""
+    errors = exc.errors() if isinstance(exc, RequestValidationError) else []
+    return JSONResponse(
+        {"detail": [{"loc": list(e.get("loc", ())), "msg": e.get("msg", ""), "type": e.get("type", "")} for e in errors]},
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+    )

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass, field
 
@@ -54,6 +55,8 @@ class Settings:
     token_ttl_seconds: int = 30 * 24 * 3600
     max_doc_bytes: int = 256 * 1024
     max_batch_docs: int = 500
+    # Largest request body (sync batches from the app stay under ~8 MB).
+    max_body_bytes: int = 32 * 1024 * 1024
     enable_docs: bool = False
     rate_limit_enabled: bool = True
     rate_limit_per_minute: int = 5
@@ -69,6 +72,11 @@ class Settings:
             raise ConfigError("JWT_SECRET must not be an obvious placeholder")
         if server_key.lower() in _FORBIDDEN_INVITES:
             raise ConfigError("SERVER_KEY env var is required and must not be 'change-me'")
+        if len(server_key) < 16:
+            # Not refused (it would break existing servers on update), but easy to guess.
+            logging.getLogger(__name__).warning(
+                "SERVER_KEY is shorter than 16 characters: use a longer random key"
+            )
         origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
         enable_docs = os.environ.get("ENABLE_DOCS", "").strip().lower() == "true"
         rate_limit_enabled = (

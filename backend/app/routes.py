@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import json
 import time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import Text, case, cast, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -14,6 +15,7 @@ from .deps import current_user, get_key_fingerprint, get_settings, rate_limit_au
 from .friends import days_ago, parse_iso, summarize_workout
 from .models import Doc, User
 from .schemas import (
+    MAX_TIMESTAMP_MS,
     DocOut,
     DocRef,
     FeedItem,
@@ -41,6 +43,11 @@ KeyFingerprint = Annotated[str, Depends(get_key_fingerprint)]
 
 # Bumped when the app <-> server contract changes in a breaking way.
 API_VERSION = 2
+
+# Per-account storage quota (live docs and their JSON size). Years of daily training stay far
+# below it; it stops one account from filling the server's disk.
+MAX_DOCS_PER_USER = 20_000
+MAX_BYTES_PER_USER = 64 * 1024 * 1024
 
 # Pre-computed hash so login timing does not reveal whether a username exists.
 _DUMMY_HASH = hash_password("dummy-password")
@@ -206,7 +213,9 @@ def friends_feed(
     ]
 
 @router.get("/sync", response_model=SyncPullOut)
-def sync_pull(user: CurrentUser, db: DB, since: Annotated[int, Query(ge=0)] = 0) -> SyncPullOut:
+def sync_pull(
+    user: CurrentUser, db: DB, since: Annotated[int, Query(ge=0, le=MAX_TIMESTAMP_MS)] = 0
+) -> SyncPullOut:
     # Cursor is the SERVER time of the last write (synced_at), not the client's updated_at,
     # so docs pushed late from an offline device are never missed. ">=" is intentional
     # (same-millisecond writes); re-receiving a doc is harmless because apply is idempotent.
@@ -223,15 +232,45 @@ def sync_pull(user: CurrentUser, db: DB, since: Annotated[int, Query(ge=0)] = 0)
     )
 
 
+def _size(data: dict | None) -> int:
+    """Stored size of a doc: same encoding as the JSON column (json.dumps defaults)."""
+    return 0 if data is None else len(json.dumps(data))
+
+
+def _usage(db: Session, user: User) -> tuple[int, int]:
+    """Live docs and stored JSON size (characters, as _size) of an account."""
+    docs, size = db.execute(
+        select(
+            func.coalesce(func.sum(case((Doc.deleted.is_(False), 1), else_=0)), 0),
+            func.coalesce(func.sum(func.length(cast(Doc.data, Text))), 0),
+        ).where(Doc.user_id == user.id)
+    ).one()
+    return int(docs), int(size)
+
+
 @router.post("/sync", response_model=SyncPushOut)
 def sync_push(body: SyncPush, user: CurrentUser, db: DB) -> SyncPushOut:
     server_time = _now_ms()
     accepted: list[DocRef] = []
     rejected: list[Rejected] = []
+    used_docs, used_bytes = _usage(db, user)
     for d in body.docs:
         key = (user.id, d.kind.value, d.id)
         row = db.get(Doc, key)
         data = None if d.deleted else d.data
+        if row is not None and d.updated_at < row.updated_at:
+            rejected.append(Rejected(kind=d.kind, id=d.id, reason="stale"))
+            continue
+        live_before = row is not None and not row.deleted
+        add_docs = (0 if d.deleted else 1) - (1 if live_before else 0)
+        add_bytes = _size(data) - (_size(row.data) if row is not None else 0)
+        if (add_docs > 0 and used_docs + add_docs > MAX_DOCS_PER_USER) or (
+            add_bytes > 0 and used_bytes + add_bytes > MAX_BYTES_PER_USER
+        ):
+            rejected.append(Rejected(kind=d.kind, id=d.id, reason="quota"))
+            continue
+        used_docs += add_docs
+        used_bytes += add_bytes
         if row is None:
             db.add(
                 Doc(
@@ -244,14 +283,11 @@ def sync_push(body: SyncPush, user: CurrentUser, db: DB) -> SyncPushOut:
                     data=data,
                 )
             )
-        elif d.updated_at >= row.updated_at:  # last-write-wins (ties accepted: idempotent retries)
+        else:  # last-write-wins (ties accepted: idempotent retries)
             row.updated_at = d.updated_at
             row.synced_at = server_time
             row.deleted = d.deleted
             row.data = data
-        else:
-            rejected.append(Rejected(kind=d.kind, id=d.id, reason="stale"))
-            continue
         accepted.append(DocRef(kind=d.kind, id=d.id))
         db.flush()
     db.commit()

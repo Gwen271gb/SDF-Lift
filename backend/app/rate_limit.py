@@ -24,21 +24,37 @@ def _is_trusted_proxy(host: str) -> bool:
         return False
 
 
+def _is_loopback(host: str) -> bool:
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _first(value: str) -> str:
+    return value.split(",")[0].strip()
+
+
 def extract_client_ip(request: Request) -> str:
-    """Return client IP, honoring CF-Connecting-IP / X-Forwarded-For only as first hop from a local proxy."""
+    """Return the client IP used for rate limiting.
+
+    Chain: client -> [cloudflared on the Pi] -> Caddy -> API (Docker, private peer).
+    - X-Forwarded-For is honored only from a local proxy: Caddy sets it to the address that
+      connected to it and ignores the value sent by the client, so it cannot be forged.
+    - CF-Connecting-IP is honored only when that address is loopback, i.e. the request came
+      through cloudflared running on the same machine (Cloudflare overwrites the header).
+      Sent by anyone else (LAN, open ports), it is ignored: otherwise a client could pick a
+      new fake IP for every attempt and never be rate-limited.
+    """
     peer = request.client.host if request.client else ""
-    if _is_trusted_proxy(peer):
-        cf_ip = request.headers.get("cf-connecting-ip", "").strip()
+    if not _is_trusted_proxy(peer):
+        return peer or "unknown"
+    hop = _first(request.headers.get("x-forwarded-for", "")) or peer
+    if _is_loopback(hop):
+        cf_ip = _first(request.headers.get("cf-connecting-ip", ""))
         if cf_ip:
-            first = cf_ip.split(",")[0].strip()
-            if first:
-                return first
-        xff = request.headers.get("x-forwarded-for", "").strip()
-        if xff:
-            first = xff.split(",")[0].strip()
-            if first:
-                return first
-    return peer or "unknown"
+            return cf_ip
+    return hop or "unknown"
 
 
 class SlidingWindowRateLimiter:

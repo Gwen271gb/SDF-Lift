@@ -1,0 +1,12 @@
+# Keeps the GitHub Actions pinned to commit SHAs in .github/workflows up to date
+# (weekly PRs bumping the SHA and its version comment).
+# Security updates for npm / pip are enabled in Settings > Advanced Security.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

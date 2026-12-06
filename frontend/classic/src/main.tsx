@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from '@/App'
+import { AppErrorBoundary } from '../../src/components/AppErrorBoundary'
 import '@/index.css'
 import { redirectToChosenUi } from '@/lib/uiVariant'
 import { installNativeBackButton } from '@/lib/backStack'
@@ -16,7 +17,9 @@ if (!redirectToChosenUi('classic')) {
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <AppErrorBoundary>
+        <App />
+      </AppErrorBoundary>
     </StrictMode>,
   )
 }

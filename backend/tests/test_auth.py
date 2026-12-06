@@ -137,7 +137,8 @@ def test_rate_limit_auth_endpoints_and_headers(tmp_path):
     Base.metadata.create_all(app.state.engine)
     with TestClient(app) as c:
         ip1 = {"X-Forwarded-For": "203.0.113.10, 10.0.0.1"}
-        ip2 = {"CF-Connecting-IP": "203.0.113.20"}
+        # Through cloudflared on the Pi: Caddy sees a loopback client.
+        ip2 = {"X-Forwarded-For": "127.0.0.1", "CF-Connecting-IP": "203.0.113.20"}
 
         # 5 attempts allowed from ip1, 6th rejected with 429 + Retry-After
         # Wrong server keys count too: the key cannot be brute-forced.
@@ -167,6 +168,40 @@ def test_rate_limit_auth_endpoints_and_headers(tmp_path):
         pw_blocked = c.post("/api/me/password", json={"current_password": "wrong", "new_password": "newpassword1"}, headers=pw_headers)
         assert pw_blocked.status_code == 429
         assert int(pw_blocked.headers["retry-after"]) >= 1
+    app.state.engine.dispose()
+
+
+def test_rate_limit_ignores_forged_cf_connecting_ip(tmp_path):
+    """A client reaching Caddy directly (LAN, open ports) cannot dodge the limit with a fake CF header."""
+    settings = Settings(
+        jwt_secret=TEST_JWT_SECRET,
+        server_key=KEY,
+        database_url=f"sqlite:///{tmp_path / 'rl.db'}",
+        rate_limit_enabled=True,
+        rate_limit_per_minute=5,
+        rate_limit_per_hour=30,
+    )
+    app = create_app(settings)
+    Base.metadata.create_all(app.state.engine)
+    with TestClient(app) as c:
+        codes = [
+            c.post(
+                "/api/server/unlock",
+                headers=key_header(
+                    f"guess-{i}",
+                    **{"X-Forwarded-For": "203.0.113.50", "CF-Connecting-IP": f"198.51.100.{i}"},
+                ),
+            ).status_code
+            for i in range(8)
+        ]
+        assert codes[:5] == [403] * 5
+        assert set(codes[5:]) == {429}
+        # Without X-Forwarded-For (not through Caddy), the CF header is ignored too.
+        codes = [
+            login(c, password=f"guess-{i}", headers={"CF-Connecting-IP": f"198.51.100.{i}"}).status_code
+            for i in range(8)
+        ]
+        assert set(codes[5:]) == {429}
     app.state.engine.dispose()
 
 
