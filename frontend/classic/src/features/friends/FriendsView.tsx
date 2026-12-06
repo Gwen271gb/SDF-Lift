@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, RefreshCw, UsersRound, WifiOff } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { WeekCalendar } from '@/components/workout/WeekCalendar'
@@ -15,7 +15,15 @@ import { useI18n } from '@/lib/i18n'
 import { formatAgo } from '@/lib/sync'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
-import { useFriendCalendar } from '../../../../src/lib/weekNavigation'
+import { MonthlyDotCalendarCard } from '@/features/home/MonthlyDotCalendarCard'
+import type { LoggedWorkout } from '@/types/workout'
+import {
+  dayKey,
+  dayOf,
+  useFriendCalendar,
+  weekOffsetOf,
+  weekStartAt,
+} from '../../../../src/lib/weekNavigation'
 import { IconButton } from '@/components/ui/IconButton'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -218,6 +226,21 @@ function FriendWorkoutView({ w, onBack }: { w: FeedWorkout; onBack: () => void }
   )
 }
 
+/** A friend's workout in the shape of my own, for the widgets made for mine. */
+function toLogged(w: FeedWorkout): LoggedWorkout {
+  return {
+    id: w.id,
+    title: w.title,
+    colorId: w.colorId,
+    startedAt: w.startedAt,
+    durationMinutes: w.durationMinutes,
+    entries: w.exercises.map((ex) => ({
+      exerciseId: ex.exerciseId,
+      sets: ex.sets.map((set, i) => ({ id: String(i), weightKg: set.weightKg, reps: set.reps, setType: set.type })),
+    })),
+  }
+}
+
 function Skeleton() {
   return (
     <div className="space-y-3" aria-busy="true" data-testid="friends-skeleton">
@@ -249,6 +272,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
     referenceNow,
     weekStartsOn: settings.weekStartsOn,
   })
+  const friendLogs = useMemo(() => calendar.items.map(toLogged), [calendar.items])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -360,6 +384,16 @@ export function FriendsView({ onBack }: FriendsViewProps) {
           <p className="px-1 text-center text-[11px] text-zinc-600">
             {t('Glisse pour changer de semaine', 'Swipe to change the week')}
           </p>
+          {/* Months at a glance; tapping a week shows it in the calendar above. */}
+          <MonthlyDotCalendarCard
+            workouts={calendar.username === friend.username ? friendLogs : []}
+            showGoal={false}
+            selectedWeekKey={dayKey(weekStartAt(calendar.weekOffset, referenceNow, settings.weekStartsOn))}
+            onSelectWeek={(key) =>
+              calendar.setWeekOffset(weekOffsetOf(dayOf(key), referenceNow, settings.weekStartsOn))
+            }
+            onShowMonth={calendar.showFrom}
+          />
           {calendar.failed && (
             <p role="alert" className="px-1 text-center text-[12px] text-amber-300">
               {t('Connexion perdue, réessaie.', 'Connection lost, try again.')}

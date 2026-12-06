@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion, type PanInfo } from 'motion/react'
+import { AnimatePresence, animate, motion, useMotionValue, type PanInfo } from 'motion/react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { IconButton } from '@/components/ui/IconButton'
 import { MaterialShape } from '@/components/ui/MaterialShape'
@@ -29,6 +29,8 @@ const WEEKDAYS_FR = ['LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM', 'DIM']
 const WEEKDAYS_EN = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 /** Colored marks under a day with several workouts. */
 const MAX_DOTS = 3
+/** Most the days follow the finger during a swipe (px), less than the clip margin below. */
+const MAX_PULL = 12
 
 export interface WeekCalendarProps<T extends WeekCalendarItem> {
   items: readonly T[]
@@ -69,6 +71,8 @@ export function WeekCalendar<T extends WeekCalendarItem>({
   const [direction, setDirection] = useState(0)
   /** A drag happened since the finger went down: its click must not select a day. */
   const dragged = useRef(false)
+  /** How far the days follow the finger (a little, and always back to 0). */
+  const pullX = useMotionValue(0)
 
   const days = useMemo(
     () => buildWeek(items, weekOffset, referenceNow, weekStartsOn),
@@ -195,29 +199,32 @@ export function WeekCalendar<T extends WeekCalendarItem>({
       )}
 
       {navigable ? (
-        // Swipe right for the previous week, left for the next one; the days follow the
-        // finger a little and spring back. Vertical scrolling stays with the page.
+        // Swipe right for the previous week, left for the next one. The days only follow
+        // the finger a little (never out of the card) and come back; vertical scrolling
+        // stays with the page. A pan, not a drag: nothing is left shifted after it.
         <motion.div
-          drag="x"
-          dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.25}
-          dragMomentum={false}
           onPointerDownCapture={() => {
             dragged.current = false
           }}
-          onDragStart={() => {
+          onPanStart={() => {
             dragged.current = true
           }}
-          onDragEnd={(_: unknown, info: PanInfo) => {
+          onPan={(_: unknown, info: PanInfo) => {
+            pullX.set(Math.max(-MAX_PULL, Math.min(MAX_PULL, info.offset.x * 0.3)))
+          }}
+          onPanEnd={(_: unknown, info: PanInfo) => {
+            void animate(pullX, 0, { type: 'spring', stiffness: 500, damping: 40 })
             const delta = swipeToWeek(info.offset.x, info.velocity.x)
             if (delta !== 0) go(delta)
           }}
           style={{ touchAction: 'pan-y' }}
-          className="relative"
+          className="relative -mx-3 overflow-x-clip px-3"
         >
-          <AnimatePresence initial={false} mode="popLayout" custom={direction}>
-            {grid}
-          </AnimatePresence>
+          <motion.div style={{ x: pullX }}>
+            <AnimatePresence initial={false} mode="popLayout" custom={direction}>
+              {grid}
+            </AnimatePresence>
+          </motion.div>
         </motion.div>
       ) : (
         grid

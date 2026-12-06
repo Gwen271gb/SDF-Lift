@@ -168,6 +168,8 @@ export function useFriendCalendar<T extends FriendItem>({
   const [failed, setFailed] = useState(false)
   const [weekOffset, setWeekOffset] = useState(0)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  /** Oldest day shown elsewhere (a month view), loaded like the week shown. */
+  const [coverFrom, setCoverFrom] = useState(Number.POSITIVE_INFINITY)
 
   const loadPage = useCallback(
     async (username: string, before: string | null) => {
@@ -205,6 +207,7 @@ export function useFriendCalendar<T extends FriendItem>({
       const offset = lastWorkoutAt ? weekOffsetOf(dayOf(lastWorkoutAt), referenceNow, weekStartsOn) : 0
       setWeekOffset(Number.isFinite(offset) ? Math.min(0, offset) : 0)
       setSelectedKey(null)
+      setCoverFrom(Number.POSITIVE_INFINITY)
       setData({ username, items: seed.filter((w) => w.username === username), cursor: null, hasMore: true })
       void loadPage(username, null)
     },
@@ -218,11 +221,13 @@ export function useFriendCalendar<T extends FriendItem>({
 
   const shownWeekStart = weekStartAt(weekOffset, referenceNow, weekStartsOn).getTime()
 
-  // Going back in time: load older pages until the week shown is covered.
+  // Going back in time: load older pages until the week (and month) shown is covered.
   useEffect(() => {
     if (!data?.hasMore || !data.cursor || loading || failed) return
-    if (dayOf(data.cursor).getTime() > shownWeekStart) void loadPage(data.username, data.cursor)
-  }, [data, loading, failed, shownWeekStart, loadPage])
+    if (dayOf(data.cursor).getTime() > Math.min(shownWeekStart, coverFrom)) {
+      void loadPage(data.username, data.cursor)
+    }
+  }, [data, loading, failed, shownWeekStart, coverFrom, loadPage])
 
   /** Oldest reachable week: the first workout's once everything is loaded. */
   const minWeekOffset = useMemo(() => {
@@ -250,6 +255,8 @@ export function useFriendCalendar<T extends FriendItem>({
     selectedKey,
     setSelectedKey,
     weekPending,
+    /** Also loads the workouts from `date` on (a month view showing older days). */
+    showFrom: useCallback((date: Date) => setCoverFrom(date.getTime()), []),
     open,
     reload,
   }

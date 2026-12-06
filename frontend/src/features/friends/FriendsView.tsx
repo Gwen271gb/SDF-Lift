@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronRight, Clock, Dumbbell, RefreshCw, UserRoundPlus, UsersRound, WifiOff } from 'lucide-react'
 import { AuthDrawer } from '@/features/auth/AuthDrawer'
 import { WeekCalendar } from '@/components/workout/WeekCalendar'
@@ -7,9 +7,11 @@ import { apiFeed, apiFriends, type FeedWorkout, type FriendOut } from '@/lib/api
 import { useI18n } from '@/lib/i18n'
 import { formatDurationMinutes } from '@/lib/statsEngine'
 import { formatAgo } from '@/lib/sync'
-import { useFriendCalendar } from '@/lib/weekNavigation'
+import { dayKey, dayOf, useFriendCalendar, weekOffsetOf, weekStartAt } from '@/lib/weekNavigation'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import { MonthlyDotCalendarCard } from '@/features/home/MonthlyDotCalendarCard'
+import type { LoggedWorkout } from '@/types/workout'
 import { Badge } from '@/components/ui/Badge'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { Button } from '@/components/ui/Button'
@@ -131,6 +133,21 @@ function FeedCard({ w, showName, onOpen }: { w: FeedWorkout; showName: boolean; 
 }
 
 /** A workout of the selected day in a friend's calendar, like the home week card. */
+/** A friend's workout in the shape of my own, for the widgets made for mine. */
+function toLogged(w: FeedWorkout): LoggedWorkout {
+  return {
+    id: w.id,
+    title: w.title,
+    colorId: w.colorId,
+    startedAt: w.startedAt,
+    durationMinutes: w.durationMinutes,
+    entries: w.exercises.map((ex) => ({
+      exerciseId: ex.exerciseId,
+      sets: ex.sets.map((set, i) => ({ id: String(i), weightKg: set.weightKg, reps: set.reps, setType: set.type })),
+    })),
+  }
+}
+
 function FriendDayCard({ w, onOpen }: { w: FeedWorkout; onOpen: () => void }) {
   return (
     <button
@@ -282,6 +299,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
 
   /** A friend's calendar: kept while a workout detail is open (back returns to the same week). */
   const calendar = useFriendCalendar<FeedWorkout>({ fetchPage: apiFeed, referenceNow, weekStartsOn })
+  const friendLogs = useMemo(() => calendar.items.map(toLogged), [calendar.items])
   const openFriend = (f: FriendOut) => {
     setFriendId(f.username)
     calendar.open(f.username, feed, f.last_workout_at)
@@ -398,6 +416,14 @@ export function FriendsView({ onBack }: FriendsViewProps) {
               }}
             </WeekCalendar>
           </div>
+          {/* Months at a glance; tapping a week shows it in the calendar above. */}
+          <MonthlyDotCalendarCard
+            workouts={calendar.username === friend.username ? friendLogs : []}
+            showGoal={false}
+            selectedWeekKey={dayKey(weekStartAt(calendar.weekOffset, referenceNow, weekStartsOn))}
+            onSelectWeek={(key) => calendar.setWeekOffset(weekOffsetOf(dayOf(key), referenceNow, weekStartsOn))}
+            onShowMonth={calendar.showFrom}
+          />
           {calendar.failed && (
             <p role="alert" className="px-4 text-center text-body-medium text-error">
               {t('Connexion perdue, réessaie.', 'Connection lost, try again.')}
