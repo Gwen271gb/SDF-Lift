@@ -53,6 +53,8 @@ interface MonthlyDotCalendarCardProps {
   onSelectWeek?: (weekKey: string) => void
   /** First day of the oldest month on screen, when it changes (to load older workouts). */
   onShowMonth?: (monthStart: Date) => void
+  /** `embedded`: no card around it (home top panel). */
+  variant?: 'card' | 'embedded'
 }
 
 type LabeledMonth = MonthlyDotCalendarData & { label: string; year: number }
@@ -145,6 +147,7 @@ export function MonthlyDotCalendarCard({
   selectedWeekKey: chosenWeekKey,
   onSelectWeek,
   onShowMonth,
+  variant = 'card',
 }: MonthlyDotCalendarCardProps) {
   const { logs: myLogs, settings, referenceNow } = useAppData()
   const logs = workouts ?? myLogs
@@ -230,8 +233,12 @@ export function MonthlyDotCalendarCard({
     </>
   )
 
-  return (
-    <BentoBox span={2} className="space-y-4 p-4">
+  // The gap around today's dot takes the color of what is behind the grid.
+  const todayRingOffset =
+    variant === 'embedded' ? 'ring-offset-[#101013]' : 'ring-offset-[#141416]'
+
+  const content = (
+    <>
       <AnimatePresence mode="wait" initial={false}>
         {expandedMonth ? (
           <motion.div
@@ -311,7 +318,7 @@ export function MonthlyDotCalendarCard({
                                   'bg-white shadow-[0_0_8px_rgba(255,255,255,0.65)]',
                                 cell.isToday &&
                                   !isTrained &&
-                                  'ring-1 ring-white/45 ring-offset-1 ring-offset-[#141416]',
+                                  cn('ring-1 ring-white/45 ring-offset-1', todayRingOffset),
                               )}
                             />
                           )
@@ -367,6 +374,16 @@ export function MonthlyDotCalendarCard({
           {footerContent}
         </div>
       )}
+    </>
+  )
+
+  if (variant === 'embedded') {
+    return <div className="space-y-4">{content}</div>
+  }
+
+  return (
+    <BentoBox span={2} className="space-y-4 p-4">
+      {content}
     </BentoBox>
   )
 }

@@ -116,19 +116,22 @@ export function HomeView({
     saveWidgets(next)
   }
 
-  // The week strip sits in the top panel while it is the first shown widget;
-  // moved further down, it becomes a card at its place in the order.
+  // A calendar (week strip or monthly dots) sits in the top panel while it is
+  // the first shown widget; further down the order, it is a card at its place.
   const visibleWidgets = orderedWidgets.filter((w) => w.visible)
-  const weekStripInTopPanel = visibleWidgets[0]?.id === 'week-strip'
-  const bodyWidgets = weekStripInTopPanel ? visibleWidgets.slice(1) : visibleWidgets
+  const firstWidget = visibleWidgets[0]
+  const topPanelWidget =
+    firstWidget?.id === 'week-strip' || firstWidget?.id === 'monthly-dots' ? firstWidget : null
+  const bodyWidgets = topPanelWidget ? visibleWidgets.slice(1) : visibleWidgets
 
-  const renderWidget = (w: HomeWidgetConfig) => {
+  const renderWidget = (w: HomeWidgetConfig, variant: 'card' | 'embedded' = 'card') => {
     if (!w.visible) return null
     switch (w.id) {
       case 'week-strip':
         return (
           <WeekStrip
             key={w.id}
+            variant={variant}
             onSelectLoggedWorkout={onSelectLoggedWorkout}
             onTrainAgain={onTrainAgain}
           />
@@ -137,6 +140,7 @@ export function HomeView({
         return (
           <MonthlyDotCalendarCard
             key={w.id}
+            variant={variant}
             onSelectWorkout={onSelectLoggedWorkout}
             onOpenLogbook={onOpenLogbook}
           />
@@ -191,13 +195,7 @@ export function HomeView({
           </div>
         </header>
 
-        {weekStripInTopPanel && (
-          <WeekStrip
-            variant="embedded"
-            onSelectLoggedWorkout={onSelectLoggedWorkout}
-            onTrainAgain={onTrainAgain}
-          />
-        )}
+        {topPanelWidget && renderWidget(topPanelWidget, 'embedded')}
 
         <div
           aria-hidden="true"
@@ -233,7 +231,7 @@ export function HomeView({
         </section>
       )}
 
-      {bodyWidgets.map(renderWidget)}
+      {bodyWidgets.map((w) => renderWidget(w))}
 
       {orderedWidgets.every((w) => !w.visible) && (
         <div className="rounded-[24px] border border-dashed border-white/[0.12] bg-[#101012] px-4 py-8 text-center">
