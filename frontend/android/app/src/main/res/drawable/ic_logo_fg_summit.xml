@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Motion "summit" icon (same shapes as SUMMIT_SHAPES in src/lib/appIcon.ts). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M28.8 74L50.4 38L54.9 45.5L37.8 74Z" android:fillColor="#FFFFFFFF"/>
+    <path android:pathData="M41.8 74L65.2 35L69.7 42.5L50.8 74Z" android:fillColor="#FF2F86FF"/>
+    <path android:pathData="M67.6 53.1L71.8 46L79.3 58.5L70.8 58.5Z" android:fillColor="#FF2F86FF"/>
+</vector>

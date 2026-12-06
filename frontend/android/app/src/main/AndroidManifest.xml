@@ -77,8 +77,21 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".LauncherLegacy"
+            android:name=".LauncherSummit"
             android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_summit"
+            android:roundIcon="@mipmap/ic_launcher_summit"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherLegacy"            android:targetActivity=".MainActivity"
             android:icon="@mipmap/ic_launcher_legacy"
             android:roundIcon="@mipmap/ic_launcher_legacy"
             android:label="@string/app_name"

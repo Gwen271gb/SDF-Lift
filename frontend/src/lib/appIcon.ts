@@ -1,7 +1,8 @@
 /**
  * App icon choices (Settings > App icon), shared by the Material and classic
- * interfaces. Every variant draws the same Motion mark (two stacked
- * chevrons) with its own colors, except the legacy "SL" monogram.
+ * interfaces. Most variants draw the same Motion mark (two stacked chevrons)
+ * with their own colors; "summit" is its own drawing and "legacy" is the old
+ * "SL" monogram.
  *
  * The choice is stored in `settings.appIcon` (same localStorage for both
  * interfaces) and applied to the page favicon and, in the Android app, to the
@@ -15,7 +16,7 @@ interface AppIconPlugin {
 
 const NativeAppIcon = registerPlugin<AppIconPlugin>('AppIcon')
 
-export type AppIconId = 'original' | 'midnight' | 'blue' | 'mono' | 'legacy'
+export type AppIconId = 'original' | 'midnight' | 'blue' | 'mono' | 'summit' | 'legacy'
 
 export const DEFAULT_APP_ICON: AppIconId = 'original'
 
@@ -37,12 +38,30 @@ export interface AppIconMarkColors {
   bottom: string
 }
 
+/** A drawing of its own: solid shapes on a background (108×108 canvas). */
+export interface AppIconShapes {
+  background: string
+  paths: ReadonlyArray<{ d: string; fill: string }>
+}
+
 export interface AppIconVariant {
   id: AppIconId
   label: string
   labelEn: string
-  /** Colors of the chevron mark; absent for the legacy monogram. */
+  /** Colors of the chevron mark. */
   mark?: AppIconMarkColors
+  /** Own drawing instead of the chevron mark. Neither = legacy monogram. */
+  shapes?: AppIconShapes
+}
+
+/** "Élan Sommet": two parallel slopes and a small peak (fits the adaptive icon safe zone). */
+export const SUMMIT_SHAPES: AppIconShapes = {
+  background: '#0D0D10',
+  paths: [
+    { d: 'M28.8 74L50.4 38L54.9 45.5L37.8 74Z', fill: '#FFFFFF' },
+    { d: 'M41.8 74L65.2 35L69.7 42.5L50.8 74Z', fill: '#2F86FF' },
+    { d: 'M67.6 53.1L71.8 46L79.3 58.5L70.8 58.5Z', fill: '#2F86FF' },
+  ],
 }
 
 export const APP_ICON_VARIANTS: readonly AppIconVariant[] = [
@@ -70,6 +89,7 @@ export const APP_ICON_VARIANTS: readonly AppIconVariant[] = [
     labelEn: 'Mono',
     mark: { background: '#000000', top: '#FFFFFF', topOpacity: 0.55, bottom: '#FFFFFF' },
   },
+  { id: 'summit', label: 'Sommet', labelEn: 'Summit', shapes: SUMMIT_SHAPES },
   { id: 'legacy', label: 'Historique', labelEn: 'Legacy' },
 ]
 
@@ -86,6 +106,14 @@ export function appIconSvg(id: AppIconId, { rounded = false }: { rounded?: boole
   const radius = rounded ? 24 : 0
   const variant = getAppIconVariant(id)
   const open = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">'
+  if (variant.shapes) {
+    return (
+      open +
+      `<rect width="108" height="108" rx="${radius}" fill="${variant.shapes.background}"/>` +
+      variant.shapes.paths.map((p) => `<path d="${p.d}" fill="${p.fill}"/>`).join('') +
+      '</svg>'
+    )
+  }
   if (!variant.mark) {
     return (
       open +

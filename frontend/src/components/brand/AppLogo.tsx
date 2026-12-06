@@ -29,6 +29,17 @@ export function AppLogo({ icon, className, style, title }: AppLogoProps) {
     ? { role: 'img' as const, 'aria-label': title }
     : { 'aria-hidden': true as const }
 
+  if (variant.shapes) {
+    return (
+      <svg viewBox="0 0 108 108" className={className} style={style} {...a11y}>
+        <rect width="108" height="108" fill={variant.shapes.background} />
+        {variant.shapes.paths.map((p) => (
+          <path key={p.d} d={p.d} fill={p.fill} />
+        ))}
+      </svg>
+    )
+  }
+
   if (!variant.mark) {
     return (
       <svg viewBox="0 0 108 108" className={className} style={style} {...a11y}>

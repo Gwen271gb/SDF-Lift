@@ -21,12 +21,13 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class AppIconPlugin extends Plugin {
 
     /** Ids shared with src/lib/appIcon.ts, in the same order as the aliases. */
-    private static final String[] IDS = { "original", "midnight", "blue", "mono", "legacy" };
+    private static final String[] IDS = { "original", "midnight", "blue", "mono", "summit", "legacy" };
     private static final String[] ALIASES = {
         ".LauncherOriginal",
         ".LauncherMidnight",
         ".LauncherBlue",
         ".LauncherMono",
+        ".LauncherSummit",
         ".LauncherLegacy",
     };
 
