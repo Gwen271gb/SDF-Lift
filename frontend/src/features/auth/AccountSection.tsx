@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
-import { KeyRound, Loader2 } from 'lucide-react'
+import { CircleAlert, KeyRound, Loader2, Lock, UsersRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError, loadAuth, saveAuth } from '@/lib/api'
 import { apiChangePassword, apiGetMe, apiPatchMe } from '@/lib/api.account'
 import { useI18n } from '@/lib/i18n'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
+import { ListRow } from '@/components/ui/ListRow'
+import { SwitchRow } from '@/components/ui/SettingRow'
+import { Sheet, SheetActions, SheetHeader } from '@/components/ui/Sheet'
+import { TextField } from '@/components/ui/TextField'
 
-const inputClass =
-  'h-11 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/40 px-4 text-[14px] text-on-surface outline-none placeholder:text-outline-variant focus:border-outline'
-
-/** Sharing toggle + password change. Rendered only when logged in (real mode). */
+/** Sharing switch + password change (in a sheet). Rendered only when logged in (real mode). */
 export function AccountSection() {
   const { t } = useI18n()
   const [share, setShare] = useState<boolean | null>(null)
@@ -61,10 +61,7 @@ export function AccountSection() {
         })
       }
       toast.success(t('Mot de passe modifié', 'Password changed'))
-      setPwOpen(false)
-      setCurrent('')
-      setNext('')
-      setConfirm('')
+      closePassword(false)
     } catch (err) {
       if (err instanceof ApiError && err.status === 400)
         setError(t('Mot de passe actuel incorrect', 'Current password is wrong'))
@@ -78,99 +75,102 @@ export function AccountSection() {
     }
   }
 
+  const closePassword = (open: boolean) => {
+    setPwOpen(open)
+    if (!open) {
+      setCurrent('')
+      setNext('')
+      setConfirm('')
+      setError(null)
+    }
+  }
+
   return (
-    <div className="space-y-3 border-t border-outline-variant/50 pt-3">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={share === true}
-        disabled={share === null}
-        onClick={() => void toggleShare()}
-        className="flex w-full items-center justify-between gap-3 text-left disabled:opacity-50"
-      >
-        <span className="text-[13px] text-on-surface-variant">
-          {t('Partager mes séances avec mes amis', 'Share my workouts with friends')}
-        </span>
-        <span
-          className={cn(
-            'relative h-6 w-11 shrink-0 rounded-full transition-colors',
-            share ? 'bg-success' : 'bg-on-surface/15',
+    <>
+      <div className="m3-list m3-list-high">
+        <SwitchRow
+          icon={UsersRound}
+          label={t('Partager mes séances', 'Share my workouts')}
+          description={t('Tes amis voient tes séances', 'Your friends see your workouts')}
+          ariaLabel={t('Partager mes séances avec mes amis', 'Share my workouts with friends')}
+          checked={share === true}
+          disabled={share === null}
+          onChange={() => void toggleShare()}
+        />
+        <ListRow
+          icon={KeyRound}
+          label={t('Changer le mot de passe', 'Change password')}
+          onClick={() => setPwOpen(true)}
+        />
+      </div>
+
+      <Sheet open={pwOpen} onOpenChange={closePassword} maxHeight="92dvh">
+        <SheetHeader
+          icon={KeyRound}
+          title={t('Mot de passe', 'Password')}
+          description={t(
+            'Tes autres appareils seront déconnectés.',
+            'Your other devices will be signed out.',
           )}
-        >
-          <span
-            className={cn(
-              'absolute top-0.5 h-5 w-5 rounded-full bg-primary transition-all',
-              share ? 'left-[22px]' : 'left-0.5',
-            )}
-          />
-        </span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => setPwOpen((v) => !v)}
-        className="flex items-center gap-2 text-[13px] text-on-surface-variant active:opacity-70"
-      >
-        <KeyRound className="h-3.5 w-3.5" />
-        {t('Changer le mot de passe', 'Change password')}
-      </button>
-
-      {pwOpen && (
+          showDescription
+        />
         <form
-          className="space-y-2"
+          className="no-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto pb-5"
           onSubmit={(e) => {
             e.preventDefault()
             void submit()
           }}
         >
-          <input
-            type="password"
+          <TextField
+            label={t('Mot de passe actuel', 'Current password')}
+            leadingIcon={Lock}
+            revealable
             value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-            placeholder={t('Mot de passe actuel', 'Current password')}
-            aria-label={t('Mot de passe actuel', 'Current password')}
+            onChange={(v) => {
+              setCurrent(v)
+              setError(null)
+            }}
             autoComplete="current-password"
-            className={inputClass}
           />
-          <input
-            type="password"
+          <TextField
+            label={t('Nouveau mot de passe', 'New password')}
+            leadingIcon={KeyRound}
+            revealable
             value={next}
-            onChange={(e) => setNext(e.target.value)}
-            placeholder={t('Nouveau mot de passe (8 min.)', 'New password (8 min.)')}
-            aria-label={t('Nouveau mot de passe', 'New password')}
+            onChange={setNext}
+            supportingText={t('8 caractères minimum', '8 characters minimum')}
+            error={next.length > 0 && next.length < 8}
             autoComplete="new-password"
-            className={inputClass}
           />
-          <input
-            type="password"
+          <TextField
+            label={t('Confirmer le mot de passe', 'Confirm password')}
+            leadingIcon={KeyRound}
+            revealable
             value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            placeholder={t('Confirmer le nouveau mot de passe', 'Confirm new password')}
-            aria-label={t('Confirmer le mot de passe', 'Confirm password')}
+            onChange={setConfirm}
+            error={mismatch ? t('Les mots de passe ne correspondent pas', 'Passwords do not match') : undefined}
             autoComplete="new-password"
-            className={inputClass}
           />
-          {mismatch && (
-            <p className="px-1 text-[12px] text-warning">
-              {t('Les mots de passe ne correspondent pas', 'Passwords do not match')}
-            </p>
-          )}
           {error && (
-            <p role="alert" className="px-1 text-[12px] text-error">
-              {error}
-            </p>
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-m3-large bg-error-container px-4 py-3 text-on-error-container"
+            >
+              <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+              <p className="text-body-medium">{error}</p>
+            </div>
           )}
-          <Button
-            size="sm"
-            fullWidth
-            type="submit"
-            disabled={!canSubmit}
-          >
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            {t('Valider le changement', 'Save password')}
-          </Button>
+          <SheetActions className="mt-4">
+            <Button variant="outlined" size="md" onClick={() => closePassword(false)}>
+              {t('Annuler', 'Cancel')}
+            </Button>
+            <Button size="md" type="submit" disabled={!canSubmit}>
+              {busy && <Loader2 className="h-5 w-5 animate-spin" />}
+              {t('Valider', 'Save')}
+            </Button>
+          </SheetActions>
         </form>
-      )}
-    </div>
+      </Sheet>
+    </>
   )
 }

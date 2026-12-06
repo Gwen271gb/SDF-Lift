@@ -308,14 +308,14 @@ export function ProfileView({
             </p>
             {authUsername ? (
               <p
-                className="flex items-center gap-1.5 truncate text-body-small text-outline"
+                className="flex items-center gap-1.5 truncate text-body-medium text-on-surface-variant"
                 data-testid="sync-status"
               >
                 <span
                   className={cn(
-                    'h-1.5 w-1.5 shrink-0 rounded-full',
+                    'h-2 w-2 shrink-0 rounded-full',
                     syncStatus === 'idle' && 'bg-success',
-                    syncStatus === 'syncing' && 'animate-pulse bg-sky-400',
+                    syncStatus === 'syncing' && 'animate-pulse bg-primary',
                     syncStatus === 'offline' && 'bg-warning',
                     (syncStatus === 'error' || syncStatus === 'off') && 'bg-error',
                   )}
@@ -336,7 +336,7 @@ export function ProfileView({
                 </span>
               </p>
             ) : (
-              <p className="text-body-small text-outline">
+              <p className="text-body-medium text-on-surface-variant">
                 {t(
                   'Sauvegarde et retrouve tes séances sur tous tes appareils.',
                   'Back up your workouts and access them on all your devices.',
@@ -348,16 +348,16 @@ export function ProfileView({
         {authUsername ? (
           <div className="grid grid-cols-2 gap-2">
             <Button
-              size="sm"
-              className="flex"
+              icon={RefreshCw}
+              iconClassName={cn(syncStatus === 'syncing' && 'animate-spin')}
               onClick={() => syncNow()}
               disabled={syncStatus === 'syncing' || dataMode !== 'real'}
             >
-              <RefreshCw className={cn('h-3.5 w-3.5', syncStatus === 'syncing' && 'animate-spin')} />
               {t('Synchroniser', 'Sync now')}
             </Button>
-            <button
-              type="button"
+            <Button
+              variant={confirmLogout ? 'error' : 'tonal'}
+              icon={LogOut}
               onClick={() => {
                 if (!confirmLogout) {
                   setConfirmLogout(true)
@@ -379,23 +379,12 @@ export function ProfileView({
                   }
                 })
               }}
-              className={cn(
-                'flex h-11 items-center justify-center gap-2 rounded-full border text-body-medium font-medium transition-colors',
-                confirmLogout
-                  ? 'border-error/50 bg-error/15 text-error'
-                  : 'border-outline-variant text-on-surface-variant',
-              )}
             >
-              <LogOut className="h-3.5 w-3.5" />
               {confirmLogout ? t('Confirmer ?', 'Confirm?') : t('Se déconnecter', 'Sign out')}
-            </button>
+            </Button>
           </div>
         ) : (
-          <Button
-            size="sm"
-            fullWidth
-            onClick={() => setAuthOpen(true)}
-          >
+          <Button size="md" icon={Cloud} fullWidth onClick={() => setAuthOpen(true)}>
             {t('Se connecter', 'Sign in')}
           </Button>
         )}
@@ -409,11 +398,7 @@ export function ProfileView({
       />
 
       {sections.map((group, idx) => (
-        <BentoBox
-          key={idx}
-          span={2}
-          className="divide-y divide-outline-variant/50 p-0"
-        >
+        <div key={idx} className="m3-list">
           {group.map((item) => (
             <ListRow
               key={item.id}
@@ -423,7 +408,7 @@ export function ProfileView({
               onClick={item.onClick}
             />
           ))}
-        </BentoBox>
+        </div>
       ))}
 
       <div className="space-y-2 pt-2">
@@ -431,8 +416,9 @@ export function ProfileView({
           {t('Données', 'Data')}
         </SectionTitle>
         <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
+          <Button
+            variant={pendingAction === 'demo' ? 'tertiary' : 'outlined'}
+            icon={RotateCcw}
             onClick={() => {
               if (pendingAction !== 'demo') {
                 setPendingAction('demo')
@@ -442,20 +428,12 @@ export function ProfileView({
               loadDemoData()
               toast.success(t('Données de démo chargées', 'Demo data loaded'))
             }}
-            className={cn(
-              'flex items-center justify-center gap-2 rounded-2xl border py-3 text-body-small font-medium transition-colors',
-              pendingAction === 'demo'
-                ? 'border-warning/40 bg-warning/10 text-warning'
-                : 'border-outline-variant/50 bg-surface-container-lowest/40 text-outline',
-            )}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            {pendingAction === 'demo'
-              ? t('Confirmer ?', 'Confirm?')
-              : t('Charger la démo', 'Load demo')}
-          </button>
-          <button
-            type="button"
+            {pendingAction === 'demo' ? t('Confirmer ?', 'Confirm?') : t('Charger la démo', 'Load demo')}
+          </Button>
+          <Button
+            variant={pendingAction === 'erase' ? 'error' : 'outlined'}
+            icon={Trash2}
             onClick={() => {
               if (pendingAction !== 'erase') {
                 setPendingAction('erase')
@@ -464,21 +442,12 @@ export function ProfileView({
               setPendingAction(null)
               eraseAllData()
             }}
-            className={cn(
-              'flex items-center justify-center gap-2 rounded-2xl border py-3 text-body-small font-medium transition-colors',
-              pendingAction === 'erase'
-                ? 'border-error/50 bg-error/15 text-error'
-                : 'border-outline-variant/50 bg-surface-container-lowest/40 text-outline',
-            )}
           >
-            <Trash2 className="h-3.5 w-3.5" />
-            {pendingAction === 'erase'
-              ? t('Tout effacer ?', 'Erase all?')
-              : t('Tout effacer', 'Erase all')}
-          </button>
+            {pendingAction === 'erase' ? t('Tout effacer ?', 'Erase all?') : t('Tout effacer', 'Erase all')}
+          </Button>
         </div>
         {pendingAction && (
-          <p className="px-1 text-center text-label-small text-outline">
+          <p className="px-4 text-center text-body-small text-on-surface-variant">
             {pendingAction === 'erase'
               ? t(
                   'Séances, modèles et réglages seront supprimés. Exporte d’abord tes données si besoin (Paramètres).',

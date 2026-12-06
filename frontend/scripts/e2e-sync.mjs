@@ -190,16 +190,16 @@ async function main() {
     )
     await pageA.locator('#auth-key').fill('test')
     await pageA.getByRole('button', { name: 'Valider la clé' }).click()
-    await pageA.getByRole('button', { name: 'Créer un compte', exact: true }).click()
+    await pageA.getByRole('tab', { name: 'Créer un compte', exact: true }).click()
     await pageA.locator('input[autocomplete="username"]').fill('e2euser')
-    await pageA.getByPlaceholder('Mot de passe (8 caractères min.)').fill('password123')
-    await pageA.getByPlaceholder('Confirme le mot de passe').fill('password124')
+    await pageA.getByLabel('Mot de passe', { exact: true }).fill('password123')
+    await pageA.getByLabel('Confirme le mot de passe', { exact: true }).fill('password124')
     record(
       'Register: different confirmation is flagged and blocks the button',
       (await pageA.getByText('Les deux mots de passe sont différents.').count()) > 0 &&
         (await pageA.getByRole('button', { name: 'Créer mon compte' }).isDisabled()),
     )
-    await pageA.getByPlaceholder('Confirme le mot de passe').fill('password123')
+    await pageA.getByLabel('Confirme le mot de passe', { exact: true }).fill('password123')
     await pageA.getByRole('button', { name: 'Créer mon compte' }).click()
     const synced = await pollUntil(async () =>
       /Synchronisé/.test((await pageA.getByTestId('sync-status').textContent().catch(() => '')) || ''),
@@ -376,11 +376,16 @@ async function main() {
       'Friends list shows B with display name',
       (await pageA.getByTestId('friend-row').filter({ hasText: 'Bobby' }).count()) === 1,
     )
-    await pageA.getByTestId('feed-card').first().click()
     record(
       'Feed card shows best set (82,5 kg × 8)',
       (await pageA.getByText(/82,5 kg × 8/).count()) > 0,
     )
+    await pageA.getByTestId('feed-card').first().click()
+    record(
+      'Feed card opens the workout detail',
+      Boolean(await pollUntil(async () => (await pageA.getByText('Détail des séries').count()) > 0, 5000)),
+    )
+    await pageA.getByRole('button', { name: 'Retour' }).click()
     await pageA.getByRole('button', { name: 'Retour' }).click()
 
     // ---------- Password change through the UI, token rotation + re-login ----------
@@ -389,7 +394,7 @@ async function main() {
     await pageA.getByLabel('Mot de passe actuel').fill('password123')
     await pageA.getByLabel('Nouveau mot de passe', { exact: true }).fill('newpassword456')
     await pageA.getByLabel('Confirmer le mot de passe').fill('newpassword456')
-    await pageA.getByRole('button', { name: 'Valider le changement' }).click()
+    await pageA.getByRole('button', { name: 'Valider', exact: true }).click()
     const newTokenOnA = await pollUntil(async () => {
       const tok = await pageA.evaluate(() => JSON.parse(localStorage.getItem('sdf_lift_auth_v1') || '{}').token)
       return tok && tok !== oldTokenOnA ? tok : null
