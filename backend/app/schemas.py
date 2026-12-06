@@ -8,6 +8,27 @@ from pydantic import BaseModel, Field, field_validator
 
 MAX_DOC_BYTES = 256 * 1024
 MAX_BATCH_DOCS = 500
+# Nesting of a doc's data (real docs need < 10 levels). Deeper data was accepted but then
+# broke the owner's GET /api/sync.
+MAX_DOC_DEPTH = 32
+# Client timestamps are JS milliseconds: anything above Number.MAX_SAFE_INTEGER is bogus
+# (and above 2**63 it overflowed the database column: HTTP 500).
+MAX_TIMESTAMP_MS = 2**53 - 1
+
+
+def json_depth(value: Any) -> int:
+    """Nesting depth of a JSON value (iterative: safe on hostile input)."""
+    depth = 0
+    stack: list[tuple[Any, int]] = [(value, 1)]
+    while stack:
+        v, d = stack.pop()
+        if isinstance(v, dict):
+            depth = max(depth, d)
+            stack.extend((x, d + 1) for x in v.values())
+        elif isinstance(v, list):
+            depth = max(depth, d)
+            stack.extend((x, d + 1) for x in v)
+    return depth
 
 
 class Kind(str, Enum):
@@ -88,14 +109,24 @@ class FeedItem(BaseModel):
 class DocIn(BaseModel):
     kind: Kind
     id: str = Field(min_length=1, max_length=128)
-    updated_at: int = Field(ge=0)  # client ms timestamp
+    updated_at: int = Field(ge=0, le=MAX_TIMESTAMP_MS)  # client ms timestamp
     deleted: bool = False
     data: dict[str, Any] | None = None
 
     @field_validator("data")
     @classmethod
-    def _cap_size(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
-        if v is not None and len(json.dumps(v, separators=(",", ":")).encode()) > MAX_DOC_BYTES:
+    def _check_data(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
+        if v is None:
+            return v
+        if json_depth(v) > MAX_DOC_DEPTH:
+            raise ValueError(f"data is nested deeper than {MAX_DOC_DEPTH} levels")
+        try:
+            # allow_nan=False: NaN / Infinity are not JSON (the app never sends them) and
+            # one stored NaN broke the friends feed of every user.
+            encoded = json.dumps(v, separators=(",", ":"), allow_nan=False).encode()
+        except ValueError:
+            raise ValueError("data must not contain NaN or Infinity") from None
+        if len(encoded) > MAX_DOC_BYTES:
             raise ValueError(f"data exceeds {MAX_DOC_BYTES} bytes")
         return v
 
@@ -118,7 +149,8 @@ class DocRef(BaseModel):
 
 
 class Rejected(DocRef):
-    reason: str  # "stale": server has a newer version (pull it)
+    # "stale": the server has a newer version (pull it). "quota": the account is full (retry later).
+    reason: str
 
 
 class SyncPushOut(BaseModel):
