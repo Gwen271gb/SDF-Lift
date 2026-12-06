@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "sandbox": "node scripts/dev-sandbox.mjs",
     "build": "npm run build:classic && tsc -b && vite build",
     "build:classic": "tsc -p classic/tsconfig.json --noEmit && vite build -c classic/vite.config.ts",
     "preview": "vite preview",

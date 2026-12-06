@@ -9,14 +9,14 @@ import { ListRow } from '@/components/ui/ListRow'
 import { SwitchRow } from '@/components/ui/SettingRow'
 import { Sheet, SheetActions, SheetHeader } from '@/components/ui/Sheet'
 import { TextField } from '@/components/ui/TextField'
-import { AdminPanelSheet } from '@/features/admin/AdminPanel'
-
-/** Sharing switch + password change (in a sheet). Rendered only when logged in (real mode). */
-export function AccountSection() {
+/**
+ * Sharing switch + password change (in a sheet). Rendered only when logged in (real mode).
+ * `onOpenAdmin` opens the admin panel page (row shown only to admin accounts).
+ */
+export function AccountSection({ onOpenAdmin }: { onOpenAdmin: () => void }) {
   const { t } = useI18n()
   const [share, setShare] = useState<boolean | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
-  const [adminOpen, setAdminOpen] = useState(false)
   const [pwOpen, setPwOpen] = useState(false)
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -115,12 +115,10 @@ export function AccountSection() {
             label={t('Administration', 'Administration')}
             description={t('Comptes, journal, clé du serveur', 'Accounts, log, server key')}
             chevron
-            onClick={() => setAdminOpen(true)}
+            onClick={onOpenAdmin}
           />
         )}
       </div>
-
-      {isAdmin && <AdminPanelSheet open={adminOpen} onOpenChange={setAdminOpen} />}
 
       <Sheet open={pwOpen} onOpenChange={closePassword} maxHeight="92dvh">
         <SheetHeader

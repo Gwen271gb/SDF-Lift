@@ -27,6 +27,7 @@ import { SettingsView, type SettingsSubPage } from '@/features/profile/SettingsV
 import { ExerciseDetailView } from '@/features/stats/ExerciseDetailView'
 import { AuthDrawer } from '@/features/auth/AuthDrawer'
 import { AccountSection } from '@/features/auth/AccountSection'
+import { AdminPanelView } from '@/features/admin/AdminPanel'
 import { FriendsView } from '@/features/friends/FriendsView'
 import { useI18n } from '@/lib/i18n'
 import { formatAgo } from '@/lib/sync'
@@ -45,6 +46,7 @@ export type ProfileSubView =
   | 'settings'
   | 'friends'
   | 'exercise-detail'
+  | 'admin'
 
 interface ProfileViewProps {
   initialSubView?: ProfileSubView
@@ -125,6 +127,10 @@ export function ProfileView({
 
   if (subView === 'my-exercises') {
     return <MyExercisesView onBack={() => setSubView('root')} />
+  }
+
+  if (subView === 'admin') {
+    return <AdminPanelView onBack={() => setSubView('root')} />
   }
 
   if (subView === 'calculators') {
@@ -388,7 +394,7 @@ export function ProfileView({
             {t('Se connecter', 'Sign in')}
           </Button>
         )}
-        {authUsername && dataMode === 'real' && <AccountSection />}
+        {authUsername && dataMode === 'real' && <AccountSection onOpenAdmin={() => setSubView('admin')} />}
       </BentoBox>
 
       <AuthDrawer

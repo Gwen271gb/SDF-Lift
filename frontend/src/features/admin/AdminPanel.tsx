@@ -8,14 +8,13 @@ import {
   Lock,
   RefreshCw,
   ServerCog,
-  ShieldCheck,
   Trash2,
   UserCheck,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
-import { Sheet, SheetHeader } from '@/components/ui/Sheet'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { TextField } from '@/components/ui/TextField'
 import { ApiError, loadAuth, saveAuth, saveServerKey } from '@/lib/api'
 import {
@@ -38,17 +37,13 @@ import { cn } from '@/lib/utils'
 type Tab = 'users' | 'log' | 'server'
 
 /**
- * Admin panel (Profile > Administration), shown only to admin accounts. The password is asked
- * again before anything is shown (10-minute unlock, kept in memory only).
+ * Admin panel (Profile > Administration), a full page shown only to admin accounts. The password
+ * is asked again before anything is shown (10-minute unlock, kept in memory only).
  */
-export function AdminPanelSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function AdminPanelView({ onBack }: { onBack: () => void }) {
   const { t } = useI18n()
   const [unlocked, setUnlocked] = useState(isAdminUnlocked)
   const [tab, setTab] = useState<Tab>('users')
-
-  useEffect(() => {
-    if (open) setUnlocked(isAdminUnlocked())
-  }, [open])
 
   /** Every request error goes through here: an expired unlock brings the password back. */
   const handleError = useCallback(
@@ -72,14 +67,13 @@ export function AdminPanelSheet({ open, onOpenChange }: { open: boolean; onOpenC
   )
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} maxHeight="94dvh">
-      <SheetHeader
-        icon={ShieldCheck}
+    <div className="space-y-4 pb-4">
+      <PageHeader
         title={t('Administration', 'Administration')}
-        description={t('Comptes de ce serveur Motion', 'Accounts on this Motion server')}
-        showDescription
+        subtitle={t('Comptes de ce serveur Motion', 'Accounts on this Motion server')}
+        onBack={onBack}
       />
-      <div className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto pb-6">
+      <div className="space-y-4">
         {!unlocked ? (
           <UnlockForm onUnlocked={() => setUnlocked(true)} />
         ) : (
@@ -112,7 +106,7 @@ export function AdminPanelSheet({ open, onOpenChange }: { open: boolean; onOpenC
           </>
         )}
       </div>
-    </Sheet>
+    </div>
   )
 }
 

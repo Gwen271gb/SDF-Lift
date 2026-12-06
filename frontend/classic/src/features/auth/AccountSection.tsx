@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { KeyRound, Loader2 } from 'lucide-react'
+import { ChevronRight, KeyRound, Loader2, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError, loadAuth, saveAuth } from '@/lib/api'
 import { apiChangePassword, apiGetMe, apiPatchMe } from '@/lib/api.account'
@@ -10,10 +10,14 @@ import { Button } from '@/components/ui/Button'
 const inputClass =
   'h-11 w-full rounded-2xl border border-white/[0.08] bg-black/40 px-4 text-[14px] text-white outline-none placeholder:text-zinc-600 focus:border-white/30'
 
-/** Sharing toggle + password change. Rendered only when logged in (real mode). */
-export function AccountSection() {
+/**
+ * Sharing toggle + password change. Rendered only when logged in (real mode).
+ * `onOpenAdmin` opens the admin panel page (link shown only to admin accounts).
+ */
+export function AccountSection({ onOpenAdmin }: { onOpenAdmin: () => void }) {
   const { t } = useI18n()
   const [share, setShare] = useState<boolean | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [pwOpen, setPwOpen] = useState(false)
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -24,7 +28,11 @@ export function AccountSection() {
   useEffect(() => {
     let cancelled = false
     apiGetMe()
-      .then((me) => !cancelled && setShare(me.share_with_friends))
+      .then((me) => {
+        if (cancelled) return
+        setShare(me.share_with_friends)
+        setIsAdmin(me.is_admin === true)
+      })
       .catch(() => {})
     return () => {
       cancelled = true
@@ -114,6 +122,18 @@ export function AccountSection() {
         <KeyRound className="h-3.5 w-3.5" />
         {t('Changer le mot de passe', 'Change password')}
       </button>
+
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={onOpenAdmin}
+          className="flex w-full items-center gap-2 text-left text-[13px] text-zinc-400 active:opacity-70"
+        >
+          <ShieldCheck className="h-3.5 w-3.5" />
+          <span className="flex-1">{t('Administration', 'Administration')}</span>
+          <ChevronRight className="h-4 w-4 text-zinc-600" />
+        </button>
+      )}
 
       {pwOpen && (
         <form
