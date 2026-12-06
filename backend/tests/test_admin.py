@@ -170,3 +170,31 @@ def test_cli_make_admin_and_disable(client, auth, monkeypatch, capsys):
         assert dave.is_admin and dave.disabled
         actions = [r.action for r in db.scalars(select(AdminLog).order_by(AdminLog.id))]
     assert actions == ["make_admin", "disable"]
+
+
+def test_an_admin_cannot_take_over_another_admin(client, auth):
+    admin, _ = _setup(client, auth)
+    auth("other")
+    _make_admin(client, "other")
+    unlocked = _unlock(client, admin)
+    other_id = _user_id(client, unlocked, "other")
+    for path, body in (("reset-password", None), ("disable", {"disabled": True})):
+        r = client.post(f"/api/admin/users/{other_id}/{path}", json=body, headers=unlocked)
+        assert r.status_code == 400 and r.json()["detail"] == "target_is_admin", path
+    assert login(client, "other").status_code == 200
+
+
+def test_suspended_account_is_hidden_from_friends(client, auth):
+    from .test_profile_friends import workout
+
+    admin, bob = _setup(client, auth)
+    client.post("/api/sync", json={"docs": [workout("w1", 1)]}, headers=bob)
+    carol = auth("carol")
+    assert [f["username"] for f in client.get("/api/friends", headers=carol).json()] == ["admin", "bob"]
+    assert len(client.get("/api/friends/feed", headers=carol).json()) == 1
+
+    unlocked = _unlock(client, admin)
+    client.post(f"/api/admin/users/{_user_id(client, unlocked, 'bob')}/disable", json={"disabled": True}, headers=unlocked)
+    assert [f["username"] for f in client.get("/api/friends", headers=carol).json()] == ["admin"]
+    assert client.get("/api/friends/feed", headers=carol).json() == []
+    assert client.get("/api/friends/feed?user=bob", headers=carol).json() == []

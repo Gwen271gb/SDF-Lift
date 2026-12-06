@@ -161,7 +161,13 @@ def _sharing_workouts(db: Session, me: User, username: str | None = None) -> lis
     query = (
         select(User, Doc)
         .join(Doc, Doc.user_id == User.id)
-        .where(User.share_with_friends.is_(True), User.id != me.id, Doc.kind == "workout_log", Doc.deleted.is_(False))
+        .where(
+            User.share_with_friends.is_(True),
+            User.disabled.is_(False),  # suspended: hidden from friends
+            User.id != me.id,
+            Doc.kind == "workout_log",
+            Doc.deleted.is_(False),
+        )
     )
     if username is not None:
         query = query.where(User.username == username)
@@ -177,7 +183,9 @@ def _sharing_workouts(db: Session, me: User, username: str | None = None) -> lis
 @router.get("/friends", response_model=list[FriendOut])
 def friends(user: CurrentUser, db: DB) -> list[FriendOut]:
     others = db.scalars(
-        select(User).where(User.share_with_friends.is_(True), User.id != user.id).order_by(User.username)
+        select(User)
+        .where(User.share_with_friends.is_(True), User.disabled.is_(False), User.id != user.id)
+        .order_by(User.username)
     ).all()
     stats: dict[int, list] = {u.id: [] for u in others}
     for u, item in _sharing_workouts(db, user):
