@@ -229,11 +229,13 @@ export function PhonePreviewShell({
 
           <div className="rounded-[54px] bg-gradient-to-b from-surface-container-highest via-surface-container-high to-surface-container-highest p-[3px] shadow-[0_32px_90px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.07)]">
             <div className="rounded-[51px] bg-surface-container-lowest p-[9px]">
-              {/* Écran OLED (conteneur CSS de référence pour les overlays fixed) */}
+              {/* Écran OLED (conteneur CSS de référence pour les overlays fixed). overflow-clip et
+                  non hidden : le cadre ne doit jamais défiler, même quand le navigateur
+                  amène un champ focalisé à l’écran (le tiroir finissait au-dessus de l’écran). */}
               <div
                 data-phone-frame="true"
                 className={cn(
-                  'relative flex flex-col overflow-hidden rounded-[42px] bg-surface-container-lowest text-on-surface ring-1 ring-outline-variant/50 [transform:translateZ(0)]',
+                  'relative flex flex-col overflow-clip rounded-[42px] bg-surface-container-lowest text-on-surface ring-1 ring-outline-variant/50 [transform:translateZ(0)]',
                   prefs.preset === 'compact'
                     ? 'h-[min(852px,calc(100dvh-2.75rem))] w-[393px]'
                     : 'h-[min(900px,calc(100dvh-2.75rem))] w-[430px]',
