@@ -44,7 +44,13 @@ export const apiChangePassword = (current_password: string, new_password: string
 
 export const apiFriends = () => call<FriendOut[]>('/friends')
 
-export const apiFeed = (limit: number, before?: string) =>
-  call<FeedWorkout[]>(
-    `/friends/feed?limit=${limit}${before ? `&before=${encodeURIComponent(before)}` : ''}`,
-  )
+/**
+ * Friends' workouts, newest first. `user` keeps one friend's; older servers ignore it,
+ * so callers filter by username too.
+ */
+export const apiFeed = (limit: number, before?: string, user?: string) => {
+  const params = new URLSearchParams({ limit: String(limit) })
+  if (before) params.set('before', before)
+  if (user) params.set('user', user)
+  return call<FeedWorkout[]>(`/friends/feed?${params}`)
+}

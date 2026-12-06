@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ChevronRight, Clock, Dumbbell, RefreshCw, UserRoundPlus, UsersRound, WifiOff } from 'lucide-react'
 import { AuthDrawer } from '@/features/auth/AuthDrawer'
-import { WeekCalendar, weekOffsetOf, weekStartAt } from '@/components/workout/WeekCalendar'
+import { WeekCalendar } from '@/components/workout/WeekCalendar'
 import { getExerciseById } from '@/data/exerciseCatalog'
 import { apiFeed, apiFriends, type FeedWorkout, type FriendOut } from '@/lib/api.account'
 import { useI18n } from '@/lib/i18n'
 import { formatDurationMinutes } from '@/lib/statsEngine'
 import { formatAgo } from '@/lib/sync'
+import { useFriendCalendar } from '@/lib/weekNavigation'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import { Badge } from '@/components/ui/Badge'
@@ -23,8 +24,6 @@ import { SetRow } from '@/components/workout/SetRow'
 import { WorkoutAvatar } from '@/components/workout/WorkoutAvatar'
 
 const PAGE = 20
-/** Workouts asked at a time for a friend's calendar (the most the server gives). */
-const FRIEND_PAGE = 100
 /** Exercises shown on a feed card before "+N more". */
 const PREVIEW = 3
 
@@ -51,21 +50,6 @@ function exerciseName(id: string) {
   return getExerciseById(id)?.name ?? id
 }
 
-/** Local midnight of the day written in an ISO date-time (its first 10 characters). */
-function dayOf(iso: string): Date {
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
-  return new Date(y, (m || 1) - 1, d || 1)
-}
-
-/** What was loaded of a friend's workouts, for their calendar. */
-interface FriendWorkouts {
-  username: string
-  /** Newest first. */
-  items: FeedWorkout[]
-  /** Date of the oldest workout received: the next page starts there. */
-  cursor: string | null
-  hasMore: boolean
-}
 
 function totalsOf(w: FeedWorkout) {
   let sets = 0
@@ -259,14 +243,6 @@ export function FriendsView({ onBack }: FriendsViewProps) {
   /** Sub-pages: a friend's page, and a workout's detail (opened from the feed or a friend's page). */
   const [friendId, setFriendId] = useState<string | null>(null)
   const [workout, setWorkout] = useState<FeedWorkout | null>(null)
-  /** The friend's calendar: kept while a workout detail is open, so back returns to the same week. */
-  const [calendar, setCalendar] = useState<{ offset: number; selectedKey: string | null }>({
-    offset: 0,
-    selectedKey: null,
-  })
-  const [friendData, setFriendData] = useState<FriendWorkouts | null>(null)
-  const [friendLoading, setFriendLoading] = useState(false)
-  const [friendFailed, setFriendFailed] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -303,60 +279,16 @@ export function FriendsView({ onBack }: FriendsViewProps) {
     if (canUse) void load()
   }, [canUse, load])
 
-  /** One page of a friend's workouts, older than `before` (null: the newest). */
-  const loadFriend = useCallback(async (username: string, before: string | null) => {
-    setFriendLoading(true)
-    setFriendFailed(false)
-    try {
-      const raw = await apiFeed(FRIEND_PAGE, before ?? undefined, username)
-      setFriendData((prev) => {
-        if (!prev || prev.username !== username) return prev
-        // An older server ignores `user` and mixes every friend: keep this one's.
-        const known = new Set(prev.items.map((w) => w.id))
-        const added = raw.filter((w) => w.username === username && !known.has(w.id))
-        return {
-          username,
-          items: [...prev.items, ...added].sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
-          cursor: raw.length > 0 ? raw[raw.length - 1].startedAt : prev.cursor,
-          hasMore: raw.length >= FRIEND_PAGE,
-        }
-      })
-    } catch {
-      setFriendFailed(true)
-    } finally {
-      setFriendLoading(false)
-    }
-  }, [])
 
+  /** A friend's calendar: kept while a workout detail is open (back returns to the same week). */
+  const calendar = useFriendCalendar<FeedWorkout>({ fetchPage: apiFeed, referenceNow, weekStartsOn })
   const openFriend = (f: FriendOut) => {
     setFriendId(f.username)
-    // Opens on the week of their last workout, so it is visible right away.
-    const offset = f.last_workout_at ? Math.min(0, weekOffsetOf(dayOf(f.last_workout_at), referenceNow, weekStartsOn)) : 0
-    setCalendar({ offset: Number.isFinite(offset) ? offset : 0, selectedKey: null })
-    setFriendData({
-      username: f.username,
-      items: feed.filter((w) => w.username === f.username),
-      cursor: null,
-      hasMore: true,
-    })
-    void loadFriend(f.username, null)
+    calendar.open(f.username, feed, f.last_workout_at)
   }
 
   const friend = friends.find((f) => f.username === friendId) ?? null
-  const shownWeekStart = weekStartAt(calendar.offset, referenceNow, weekStartsOn).getTime()
 
-  // Going back in time: load older pages until the week shown is covered.
-  useEffect(() => {
-    if (!friendData?.hasMore || !friendData.cursor || friendLoading || friendFailed) return
-    if (dayOf(friendData.cursor).getTime() > shownWeekStart) void loadFriend(friendData.username, friendData.cursor)
-  }, [friendData, friendLoading, friendFailed, shownWeekStart, loadFriend])
-
-  /** Oldest reachable week: the first workout's once everything is loaded. */
-  const minWeekOffset = useMemo(() => {
-    if (!friendData || friendData.hasMore) return undefined
-    const oldest = friendData.items[friendData.items.length - 1]
-    return oldest ? Math.min(0, weekOffsetOf(dayOf(oldest.startedAt), referenceNow, weekStartsOn)) : 0
-  }, [friendData, referenceNow, weekStartsOn])
 
   if (workout) return <FriendWorkoutView w={workout} onBack={() => setWorkout(null)} />
 
@@ -371,10 +303,10 @@ export function FriendsView({ onBack }: FriendsViewProps) {
       label={t('Actualiser', 'Refresh')}
       onClick={() => {
         void load()
-        if (friend) void loadFriend(friend.username, null)
+        if (friend) calendar.reload()
       }}
-      disabled={loading || (Boolean(friend) && friendLoading)}
-      iconClassName={cn((loading || (Boolean(friend) && friendLoading)) && 'animate-spin')}
+      disabled={loading || (Boolean(friend) && calendar.loading)}
+      iconClassName={cn((loading || (Boolean(friend) && calendar.loading)) && 'animate-spin')}
     />
   )
 
@@ -407,10 +339,6 @@ export function FriendsView({ onBack }: FriendsViewProps) {
   // A friend's page: big avatar, key figures, their workouts in a week calendar.
   if (friend) {
     const last = lastLabel(friend)
-    const items = friendData?.username === friend.username ? friendData.items : []
-    /** Older pages are still needed for this week. */
-    const weekPending = (weekStart: Date) =>
-      friendLoading && (!friendData?.cursor || dayOf(friendData.cursor).getTime() > weekStart.getTime())
     return (
       <div className="space-y-4 pb-4">
         <PageHeader title={nameOf(friend)} onBack={() => setFriendId(null)} actions={refresh} />
@@ -438,14 +366,14 @@ export function FriendsView({ onBack }: FriendsViewProps) {
           />
           <div className="rounded-[32px] bg-surface-container p-4">
             <WeekCalendar
-              items={items}
+              items={calendar.username === friend.username ? calendar.items : []}
               referenceNow={referenceNow}
               weekStartsOn={weekStartsOn}
-              weekOffset={calendar.offset}
-              onWeekOffsetChange={(offset) => setCalendar({ offset, selectedKey: null })}
-              minWeekOffset={minWeekOffset}
+              weekOffset={calendar.weekOffset}
+              onWeekOffsetChange={calendar.setWeekOffset}
+              minWeekOffset={calendar.minWeekOffset}
               selectedKey={calendar.selectedKey}
-              onSelectedKeyChange={(key) => setCalendar((c) => ({ ...c, selectedKey: key }))}
+              onSelectedKeyChange={calendar.setSelectedKey}
             >
               {(day, week) => {
                 if (day.items.length > 0) {
@@ -460,7 +388,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
                 const weekEmpty = week.every((d) => d.items.length === 0)
                 return (
                   <p className="px-1 py-3 text-center text-body-medium text-on-surface-variant">
-                    {weekPending(week[0].date)
+                    {calendar.weekPending(week[0].date)
                       ? t('Chargement…', 'Loading…')
                       : weekEmpty
                         ? t('Aucune séance cette semaine', 'No workouts this week')
@@ -470,7 +398,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
               }}
             </WeekCalendar>
           </div>
-          {friendFailed && (
+          {calendar.failed && (
             <p role="alert" className="px-4 text-center text-body-medium text-error">
               {t('Connexion perdue, réessaie.', 'Connection lost, try again.')}
             </p>
