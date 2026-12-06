@@ -405,7 +405,8 @@ export function FriendsView({ onBack }: FriendsViewProps) {
                 }
                 const weekEmpty = week.every((d) => d.items.length === 0)
                 return (
-                  <p className="px-1 py-3 text-center text-body-medium text-on-surface-variant">
+                  // As tall as a workout card: the month grid below does not jump from week to week.
+                  <p className="flex min-h-[72px] items-center justify-center px-1 text-center text-body-medium text-on-surface-variant">
                     {calendar.weekPending(week[0].date)
                       ? t('Chargement…', 'Loading…')
                       : weekEmpty

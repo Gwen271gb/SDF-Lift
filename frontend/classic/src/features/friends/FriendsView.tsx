@@ -370,7 +370,8 @@ export function FriendsView({ onBack }: FriendsViewProps) {
                     ))}
                   </div>
                 ) : (
-                  <p className="py-2 text-center text-[12px] text-zinc-500">
+                  // As tall as a workout card: the month grid below does not jump from week to week.
+                  <p className="flex min-h-[62px] items-center justify-center text-center text-[12px] text-zinc-500">
                     {calendar.weekPending(week[0].date)
                       ? t('Chargement…', 'Loading…')
                       : week.every((d) => d.items.length === 0)

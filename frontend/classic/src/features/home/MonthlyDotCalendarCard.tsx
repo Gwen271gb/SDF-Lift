@@ -71,6 +71,10 @@ function lightHaptic() {
  * Sélection d'une semaine par appui OU en glissant le doigt sur la grille
  * (la semaine sous le doigt se sélectionne en direct, d'un mois à l'autre).
  * Re-toucher la semaine déjà sélectionnée la désélectionne.
+ *
+ * Only the finger's movement picks the week: if choosing a week moves the grid
+ * (content above changing height, page scroll), the point is shifted with it, so the
+ * grid sliding under a still finger does not pick another week (and so on).
  */
 function useWeekScrub(
   selectedWeekKey: string | null,
@@ -80,6 +84,10 @@ function useWeekScrub(
     lastKey: string
     moved: boolean
     wasSelected: boolean
+    /** The grid, and where it was when the finger went down. */
+    grid: HTMLElement
+    top: number
+    left: number
   } | null>(null)
 
   const weekKeyAt = (x: number, y: number): string | null => {
@@ -92,10 +100,14 @@ function useWeekScrub(
       const key = weekKeyAt(e.clientX, e.clientY)
       if (!key) return
       e.currentTarget.setPointerCapture(e.pointerId)
+      const rect = e.currentTarget.getBoundingClientRect()
       dragRef.current = {
         lastKey: key,
         moved: false,
         wasSelected: key === selectedWeekKey,
+        grid: e.currentTarget,
+        top: rect.top,
+        left: rect.left,
       }
       if (key !== selectedWeekKey) {
         onChange(key)
@@ -105,7 +117,8 @@ function useWeekScrub(
     onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
       const drag = dragRef.current
       if (!drag) return
-      const key = weekKeyAt(e.clientX, e.clientY)
+      const rect = drag.grid.getBoundingClientRect()
+      const key = weekKeyAt(e.clientX + rect.left - drag.left, e.clientY + rect.top - drag.top)
       if (key && key !== drag.lastKey) {
         drag.lastKey = key
         drag.moved = true
