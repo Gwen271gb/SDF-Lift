@@ -6,11 +6,14 @@
 # Installs Docker + Caddy if missing, the code in /opt/motion, the API (Docker, 127.0.0.1:8000),
 # the web app in /srv/motion, the Caddy site (port 8080), a nightly backup and `motion-update`.
 # Safe to re-run: .env, the database and your Caddy edits are kept.
-# Options (env): MOTION_SERVER_KEY=<key> to skip the prompt, MOTION_BRANCH=main.
+# The code is the latest *published* release (drafts and unreleased commits are never installed).
+# Options (env): MOTION_SERVER_KEY=<key> to skip the prompt, MOTION_BRANCH=<branch> to install a
+# branch instead of the latest release (testing only).
 set -euo pipefail
 
 REPO_URL="${MOTION_REPO:-https://github.com/Gwen271gb/SDF-Lift.git}"
-BRANCH="${MOTION_BRANCH:-main}"
+GITHUB_REPO="${MOTION_GITHUB_REPO:-Gwen271gb/SDF-Lift}"
+BRANCH="${MOTION_BRANCH:-}"
 DIR="/opt/motion"
 HTTP_PORT=8080
 
@@ -56,12 +59,20 @@ caddy version
 
 say "Code de Motion ($DIR)"
 if [ -d "$DIR/.git" ]; then
-  git -C "$DIR" fetch -q --depth 1 origin "$BRANCH"
-  git -C "$DIR" reset -q --hard FETCH_HEAD
+  # Already installed: same rules as motion-update (latest release, never an older version).
+  MOTION_BRANCH="$BRANCH" MOTION_GITHUB_REPO="$GITHUB_REPO" bash "$DIR/deploy/motion-update.sh" --code-only
 elif [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then
   die "$DIR existe déjà et n'est pas une installation Motion."
 else
-  git clone -q --depth 1 --branch "$BRANCH" "$REPO_URL" "$DIR"
+  ref="$BRANCH"
+  if [ -z "$ref" ]; then
+    ref="$(curl -fsSL --max-time 15 "https://api.github.com/repos/$GITHUB_REPO/releases/latest" 2>/dev/null \
+      | grep -o '"tag_name": *"[^"]*"' | head -n1 | sed 's/.*"\([^"]*\)"$/\1/' \
+      | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)"
+    [ -n "$ref" ] || die "Dernière version publiée introuvable sur GitHub : réessaie dans quelques minutes."
+  fi
+  echo "Version : $ref"
+  git clone -q --depth 1 --branch "$ref" "$REPO_URL" "$DIR"
 fi
 cd "$DIR"
 git log -1 --format='%h %s'
@@ -75,14 +86,14 @@ else
     while :; do
       printf 'Clé secrète du serveur (à donner à tes amis ; Entrée = en générer une) : ' >/dev/tty
       IFS= read -r key </dev/tty || key=""
-      if [ -z "$key" ] || [[ "$key" =~ ^[A-Za-z0-9._@%+:,!-]{6,128}$ ]]; then break; fi
-      echo "  6 caractères minimum, sans espace ni guillemet ni # ni \$." >/dev/tty
+      if [ -z "$key" ] || [[ "$key" =~ ^[A-Za-z0-9._@%+:,!-]{16,128}$ ]]; then break; fi
+      echo "  16 caractères minimum, sans espace ni guillemet ni # ni \$." >/dev/tty
     done
   fi
   if [ -z "$key" ]; then
     key="$(openssl rand -base64 24 | tr -d '\n=/+' | cut -c1-20)"
   fi
-  [[ "$key" =~ ^[A-Za-z0-9._@%+:,!-]{6,128}$ ]] || die "Clé invalide (6 caractères min., sans espace, guillemet, # ni \$)."
+  [[ "$key" =~ ^[A-Za-z0-9._@%+:,!-]{16,128}$ ]] || die "Clé invalide (16 caractères min., sans espace, guillemet, # ni \$)."
   case "$(printf '%s' "$key" | tr '[:upper:]' '[:lower:]')" in
     change-me|changeme) die "Choisis une autre clé que change-me." ;;
   esac

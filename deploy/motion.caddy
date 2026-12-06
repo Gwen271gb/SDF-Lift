@@ -15,6 +15,10 @@
 
 	# API (Docker container, bound to localhost only)
 	handle /api/* {
+		# Sync batches stay under ~8 MB; the API refuses more than 32 MB too.
+		request_body {
+			max_size 32MB
+		}
 		reverse_proxy 127.0.0.1:8000
 	}
 

@@ -16,8 +16,8 @@ curl -fsSL https://raw.githubusercontent.com/Gwen271gb/SDF-Lift/main/deploy/inst
 ```
 Le script :
 1. installe Docker et Caddy s'ils manquent ;
-2. télécharge le code dans `/opt/motion` ;
-3. crée `/opt/motion/.env` : `JWT_SECRET` généré, et te **demande la clé du serveur** (Entrée = clé générée) ;
+2. télécharge le code de la **dernière version publiée** dans `/opt/motion` (jamais une draft) ;
+3. crée `/opt/motion/.env` : `JWT_SECRET` généré, et te **demande la clé du serveur** (16 caractères min. ; Entrée = clé générée) ;
 4. compile et lance l'API (premier lancement : quelques minutes sur le Pi) ;
 5. installe la version web dans `/srv/motion` (dernière release GitHub) ;
 6. ajoute le site Caddy `/etc/caddy/conf.d/motion.caddy` (port 8080) et l'importe depuis `/etc/caddy/Caddyfile` sans toucher au reste ;
@@ -34,13 +34,15 @@ Profil › Compte & synchro :
 ## 3. Au quotidien
 | Action | Commande |
 |---|---|
-| Mettre à jour (sauvegarde, code, API, version web) | `sudo motion-update` |
+| Mettre à jour (sauvegarde, dernière version publiée : API + version web) | `sudo motion-update` |
 | Changer la clé (déconnecte tout le monde) | `sudo nano /opt/motion/.env` (ligne `SERVER_KEY=`), puis `sudo motion-update` |
 | Voir les logs de l'API | `cd /opt/motion && docker compose logs -f` |
 | Logs de Caddy | `sudo journalctl -u caddy -f` |
 | Lister les comptes | `cd /opt/motion && docker compose exec api python -m app.cli list-users` |
 | Réinitialiser un mot de passe | `docker compose exec api python -m app.cli reset-password <utilisateur>` (affiche un mot de passe temporaire) |
 | Supprimer un compte et ses données | `docker compose exec api python -m app.cli delete-user <utilisateur> --yes` |
+
+`motion-update` installe la dernière release **publiée** sur GitHub : les drafts et les commits pas encore publiés de `main` ne partent jamais sur le serveur, et il ne revient jamais à une version plus ancienne. Pour tester une branche : `sudo MOTION_BRANCH=<branche> motion-update`.
 
 Changer la clé : les téléphones connectés reviennent à l'écran « clé du serveur » ; leurs données locales sont conservées et renvoyées après reconnexion.
 
@@ -79,7 +81,7 @@ Pas de domaine ? Un sous-domaine gratuit (ex. DuckDNS) fonctionne aussi ; si ton
 ### Option B : Cloudflare Tunnel (aucun port à ouvrir)
 1. Compte Cloudflare gratuit + domaine géré par Cloudflare.
 2. Zero Trust › Networks › Tunnels › Create a tunnel (Cloudflared). Choisis Debian / arm64 et lance sur le Pi la commande d'installation affichée (`sudo cloudflared service install <token>`).
-3. Public Hostname : `lift.mondomaine.fr`, service **HTTP**, URL `localhost:8080`.
+3. Public Hostname : `lift.mondomaine.fr`, service **HTTP**, URL `localhost:8080`. `cloudflared` doit tourner **sur le Pi** : l'API ne croit l'adresse du visiteur envoyée par Cloudflare (`CF-Connecting-IP`, utilisée pour limiter les essais de connexion) que pour les requêtes arrivées par `localhost`.
 4. Dans l'app : `https://lift.mondomaine.fr`.
 
 ## 6. Dépannage
