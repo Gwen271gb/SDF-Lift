@@ -113,13 +113,25 @@ export function HomeView({
     saveWidgets(next)
   }
 
-  const weekStripConfig = orderedWidgets.find((w) => w.id === 'week-strip')
-  const weekStripVisible = weekStripConfig?.visible ?? true
-  const bodyWidgets = orderedWidgets.filter((w) => w.id !== 'week-strip')
-
   const renderWidget = (w: HomeWidgetConfig) => {
     if (!w.visible) return null
     switch (w.id) {
+      case 'week-strip':
+        return (
+          <section key={w.id} className="space-y-3 pt-2">
+            <SectionHeader
+              title={t('Ta semaine', 'Your week')}
+              subtitle={t('Touche un jour pour voir la séance', 'Tap a day to see the workout')}
+            />
+            <div className="rounded-[32px] bg-surface-container p-4">
+              <WeekStrip
+                variant="embedded"
+                onSelectLoggedWorkout={onSelectLoggedWorkout}
+                onTrainAgain={onTrainAgain}
+              />
+            </div>
+          </section>
+        )
       case 'monthly-dots':
         return (
           <MonthlyDotCalendarCard
@@ -189,23 +201,7 @@ export function HomeView({
         onSelectLoggedWorkout={onSelectLoggedWorkout}
       />
 
-      {weekStripVisible && (
-        <section className="space-y-3 pt-2">
-          <SectionHeader
-            title={t('Ta semaine', 'Your week')}
-            subtitle={t('Touche un jour pour voir la séance', 'Tap a day to see the workout')}
-          />
-          <div className="rounded-[32px] bg-surface-container p-4">
-            <WeekStrip
-              variant="embedded"
-              onSelectLoggedWorkout={onSelectLoggedWorkout}
-              onTrainAgain={onTrainAgain}
-            />
-          </div>
-        </section>
-      )}
-
-      {bodyWidgets.map(renderWidget)}
+      {orderedWidgets.map(renderWidget)}
 
       {orderedWidgets.every((w) => !w.visible) && (
         <div className="rounded-[24px] border border-dashed border-outline-variant bg-surface-container-low px-4 py-8 text-center">
