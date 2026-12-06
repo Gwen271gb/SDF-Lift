@@ -153,12 +153,15 @@ def change_password(
     return _token(user, cfg, fp)
 
 
-def _sharing_workouts(db: Session, me: User) -> list[tuple[User, dict]]:
-    rows = db.execute(
+def _sharing_workouts(db: Session, me: User, username: str | None = None) -> list[tuple[User, dict]]:
+    query = (
         select(User, Doc)
         .join(Doc, Doc.user_id == User.id)
         .where(User.share_with_friends.is_(True), User.id != me.id, Doc.kind == "workout_log", Doc.deleted.is_(False))
-    ).all()
+    )
+    if username is not None:
+        query = query.where(User.username == username)
+    rows = db.execute(query).all()
     out = []
     for u, d in rows:
         item = summarize_workout(d.id, d.data)
@@ -197,14 +200,16 @@ def friends_feed(
     db: DB,
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
     before: str | None = None,
+    user_filter: Annotated[str | None, Query(alias="user", max_length=64)] = None,
 ) -> list[FeedItem]:
+    """Friends' workouts, newest first; `user` keeps one friend's (their calendar)."""
     before_dt = None
     if before is not None:
         before_dt = parse_iso(before)
         if before_dt is None:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "before must be an ISO timestamp")
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "before must be an ISO timestamp")
     items = [
-        (u, i) for u, i in _sharing_workouts(db, user) if before_dt is None or i["_dt"] < before_dt
+        (u, i) for u, i in _sharing_workouts(db, user, user_filter) if before_dt is None or i["_dt"] < before_dt
     ]
     items.sort(key=lambda p: p[1]["_dt"], reverse=True)
     return [

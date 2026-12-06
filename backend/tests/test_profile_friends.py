@@ -70,6 +70,22 @@ def test_friends_and_feed(client, auth):
     assert client.get("/api/friends").status_code == 401
 
 
+def test_feed_of_one_friend(client, auth):
+    a, b, c, d = auth("alice"), auth("bob"), auth("carol"), auth("dave")
+    client.post("/api/sync", headers=b, json={"docs": [workout("b1", 1), workout("b2", 20), workout("b3", 60)]})
+    client.post("/api/sync", headers=c, json={"docs": [workout("c1", 2)]})
+    client.post("/api/sync", headers=d, json={"docs": [workout("d1", 3)]})
+    client.patch("/api/me", headers=d, json={"share_with_friends": False})
+    bob = client.get("/api/friends/feed", headers=a, params={"user": "bob"}).json()
+    assert [i["id"] for i in bob] == ["b1", "b2", "b3"] and {i["username"] for i in bob} == {"bob"}
+    older = client.get("/api/friends/feed", headers=a, params={"user": "bob", "limit": 1, "before": bob[0]["startedAt"]})
+    assert [i["id"] for i in older.json()] == ["b2"]
+    # Not sharing, unknown, or yourself: nothing.
+    for name in ("dave", "ghost", "alice"):
+        assert client.get("/api/friends/feed", headers=a, params={"user": name}).json() == []
+    assert client.get("/api/friends/feed", headers=a, params={"user": "x" * 65}).status_code == 422
+
+
 def test_cli(client, auth, tmp_path, monkeypatch, capsys):
     alice_h = auth("alice"); auth("bob")
     monkeypatch.setenv("DATABASE_URL", client.app.state.settings.database_url)

@@ -386,6 +386,24 @@ async function main() {
       Boolean(await pollUntil(async () => (await pageA.getByText('Détail des séries').count()) > 0, 5000)),
     )
     await pageA.getByRole('button', { name: 'Retour' }).click()
+    // A friend's page: week calendar on the week of their last workout (server filter ?user=).
+    await pageA.getByTestId('friend-row').filter({ hasText: 'Bobby' }).click()
+    const dayCard = pageA.getByTestId('friend-day-workout').filter({ hasText: 'Bobby Pull Day' })
+    record(
+      'Friend page calendar shows the workout of their last week',
+      Boolean(await pollUntil(async () => (await dayCard.count()) === 1, 8000)),
+    )
+    await dayCard.click()
+    record(
+      'Calendar day opens the workout detail',
+      Boolean(await pollUntil(async () => (await pageA.getByText('Détail des séries').count()) > 0, 5000)),
+    )
+    await pageA.getByRole('button', { name: 'Retour' }).click()
+    record(
+      'Back from the detail returns to the friend calendar',
+      Boolean(await pollUntil(async () => (await pageA.getByText('Ses séances').count()) > 0, 5000)),
+    )
+    await pageA.getByRole('button', { name: 'Retour' }).click()
     await pageA.getByRole('button', { name: 'Retour' }).click()
 
     // ---------- Password change through the UI, token rotation + re-login ----------
