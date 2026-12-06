@@ -349,6 +349,13 @@ function UsersTab({ onError }: { onError: (err: unknown) => void }) {
                         'Your own account: change your password from Profile.',
                       )}
                     </p>
+                  ) : u.is_admin ? (
+                    <p className="text-xs text-zinc-500">
+                      {t(
+                        'Un autre admin se gère sur le serveur : retire d’abord son rôle (remove-admin).',
+                        'Another admin is managed on the server: remove their role first (remove-admin).',
+                      )}
+                    </p>
                   ) : (
                     <>
                       <div className="flex flex-wrap gap-2">
@@ -386,14 +393,6 @@ function UsersTab({ onError }: { onError: (err: unknown) => void }) {
                           {u.disabled ? t('Réactiver', 'Reactivate') : t('Suspendre', 'Suspend')}
                         </Button>
                       </div>
-                      {u.is_admin ? (
-                        <p className="text-xs text-zinc-500">
-                          {t(
-                            'Un admin ne se supprime pas d’ici : retire d’abord son rôle sur le serveur (remove-admin).',
-                            'Admins cannot be deleted here: remove their role on the server first (remove-admin).',
-                          )}
-                        </p>
-                      ) : (
                         <div className="space-y-2 rounded-2xl border border-rose-500/25 bg-rose-500/[0.06] p-3">
                           <p className="text-xs text-zinc-300">
                             {t(
@@ -426,7 +425,6 @@ function UsersTab({ onError }: { onError: (err: unknown) => void }) {
                             {t('Supprimer définitivement', 'Delete permanently')}
                           </Button>
                         </div>
-                      )}
                     </>
                   )}
                 </div>
