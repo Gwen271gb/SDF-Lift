@@ -13,6 +13,7 @@ import { PlateCalculatorPanel } from '@/components/tools/PlateCalculatorDrawer'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { estimateOneRepMax } from '@/lib/statsEngine'
+import { usePageMotionKey } from '@/lib/pageMotion'
 import { useI18n } from '@/lib/i18n'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import {
@@ -160,6 +161,7 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
   const { settings, bodyweightKg } = useAppData()
   const { t, isEn } = useI18n()
   const [page, setPage] = useState<CalcPage>('hub')
+  usePageMotionKey(page)
   const [openHelpId, setOpenHelpId] = useState<string | null>(null)
 
   // 1RM Calc

@@ -7,6 +7,7 @@ import {
   matchesExerciseQuery,
 } from '@/data/exerciseCatalog'
 import { useI18n } from '@/lib/i18n'
+import { markPageMotion, usePageMotionOnMount } from '@/lib/pageMotion'
 import { computeMostTrainedExercises } from '@/lib/statsEngine'
 import { useAppData } from '@/store/AppDataContext'
 import type { ExerciseDefinition } from '@/types/workout'
@@ -27,6 +28,7 @@ export function ExercisePickerView({
 }: ExercisePickerViewProps) {
   const { logs, customExercises } = useAppData()
   const { t, lang } = useI18n()
+  usePageMotionOnMount()
   const [tab, setTab] = useState<PickerTab>('most-used')
   const [query, setQuery] = useState('')
   const [infoId, setInfoId] = useState<string | null>(null)
@@ -57,7 +59,14 @@ export function ExercisePickerView({
     <div className="space-y-4">
       {/* Header fidèle à pasted-image-14-17-17 */}
       <header className="flex items-center gap-2.5 pt-2">
-        <IconButton icon={ArrowLeft} label={t('Retour', 'Back')} onClick={onBack} />
+        <IconButton
+          icon={ArrowLeft}
+          label={t('Retour', 'Back')}
+          onClick={() => {
+            markPageMotion('back')
+            onBack()
+          }}
+        />
 
         <SearchField
           value={query}

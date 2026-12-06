@@ -76,6 +76,7 @@ import {
   REST_NOTIFICATION_SOUNDS,
   WARMUP_RAMP_PRESETS,
 } from '@/lib/workoutTools'
+import { usePageMotionKey } from '@/lib/pageMotion'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
@@ -188,6 +189,7 @@ export function SettingsView({
   const { t, lang } = useI18n()
 
   const [subPage, setSubPage] = useState<SettingsSubPage>(initialSubPage)
+  usePageMotionKey(subPage)
   const [warmupPreviewKg, setWarmupPreviewKg] = useState(100)
   const [timerKeypadTarget, setTimerKeypadTarget] = useState<
     | { mode: 'default'; seconds: number }

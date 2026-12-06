@@ -1,5 +1,13 @@
 import { BackPriority, useBackHandler } from '@/lib/backStack'
-import { lazy, Suspense, useState } from 'react'
+import {
+  lazy,
+  startTransition,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from 'react'
 import { Toaster, toast } from 'sonner'
 import { openUpdateDownload, useAutoUpdateCheck } from '../../src/lib/appUpdate'
 import { FloatingNavBar } from '@/components/layout/FloatingNavBar'
@@ -13,6 +21,7 @@ import { ActiveWorkoutView } from '@/features/workout-launcher/ActiveWorkoutView
 import { WorkoutBuilderDrawer } from '@/features/workout-launcher/WorkoutBuilderDrawer'
 import { WorkoutLauncherDrawer } from '@/features/workout-launcher/WorkoutLauncherDrawer'
 import { useI18n } from '@/lib/i18n'
+import { markPageMotion, usePageMotionHost, usePageMotionKey } from '@/lib/pageMotion'
 import { cn } from '@/lib/utils'
 import { AppDataProvider, useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, WorkoutTemplate } from '@/types/workout'
@@ -20,24 +29,42 @@ import type { LoggedWorkout, WorkoutTemplate } from '@/types/workout'
 // Secondary tabs are code-split to keep the initial mobile bundle small.
 // Home + active workout stay eager: they must open instantly in the gym.
 // All chunks are precached by the service worker, so this works offline too.
-const StatsView = lazy(() =>
-  import('@/features/stats/StatsView').then((m) => ({ default: m.StatsView })),
+// They are also loaded in the background right after startup: opening a tab
+// for the first time must not show an empty (black) screen while its code loads.
+function lazyWithPreload<P extends object>(load: () => Promise<ComponentType<P>>) {
+  let loaded: Promise<ComponentType<P>> | null = null
+  const preload = () => (loaded ??= load())
+  return Object.assign(lazy(() => preload().then((c) => ({ default: c }))), { preload })
+}
+
+const StatsView = lazyWithPreload(() =>
+  import('@/features/stats/StatsView').then((m) => m.StatsView),
 )
-const ProgramsView = lazy(() =>
-  import('@/features/programs/ProgramsView').then((m) => ({
-    default: m.ProgramsView,
-  })),
+const ProgramsView = lazyWithPreload(() =>
+  import('@/features/programs/ProgramsView').then((m) => m.ProgramsView),
 )
-const ProfileView = lazy(() =>
-  import('@/features/profile/ProfileView').then((m) => ({
-    default: m.ProfileView,
-  })),
+const ProfileView = lazyWithPreload(() =>
+  import('@/features/profile/ProfileView').then((m) => m.ProfileView),
 )
-const TrainingLogView = lazy(() =>
-  import('@/features/logbook/TrainingLogView').then((m) => ({
-    default: m.TrainingLogView,
-  })),
+const TrainingLogView = lazyWithPreload(() =>
+  import('@/features/logbook/TrainingLogView').then((m) => m.TrainingLogView),
 )
+
+function usePreloadViews() {
+  useEffect(() => {
+    const run = () => {
+      for (const view of [StatsView, ProgramsView, ProfileView, TrainingLogView]) {
+        void view.preload()
+      }
+    }
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(run, { timeout: 1500 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(run, 300)
+    return () => window.clearTimeout(id)
+  }, [])
+}
 
 function ViewFallback() {
   return <div className="min-h-[60vh]" aria-busy="true" />
@@ -51,6 +78,9 @@ function AppShell() {
     startActiveSession,
   } = useAppData()
   const { lang } = useI18n()
+  usePreloadViews()
+  const mainRef = useRef<HTMLElement>(null)
+  usePageMotionHost(mainRef)
 
   // Android app: new GitHub release -> one snackbar per version.
   useAutoUpdateCheck((release) => {
@@ -85,15 +115,20 @@ function AppShell() {
     useState<WorkoutTemplate | null>(null)
 
   const handleTabChange = (tab: AppTabId) => {
-    setActiveSessionOpen(false)
-    setLogbookOpen(false)
-    setLogbookSelectedId(null)
-    if (tab === 'profile') {
-      setProfileSubView('root')
-      setSettingsSubPage('root')
-      setProfileKey((k) => k + 1)
-    }
-    setActiveTab(tab)
+    markPageMotion('tab')
+    // A transition keeps the current tab on screen until the next one is ready
+    // instead of falling back to an empty (black) page.
+    startTransition(() => {
+      setActiveSessionOpen(false)
+      setLogbookOpen(false)
+      setLogbookSelectedId(null)
+      if (tab === 'profile') {
+        setProfileSubView('root')
+        setSettingsSubPage('root')
+        setProfileKey((k) => k + 1)
+      }
+      setActiveTab(tab)
+    })
   }
 
   const startFromTemplate = (template: WorkoutTemplate) => {
@@ -142,13 +177,17 @@ function AppShell() {
   useBackHandler(Boolean(activeSession && activeSessionOpen), () => setActiveSessionOpen(false), BackPriority.workout)
   useBackHandler(activeTab !== 'home', () => handleTabChange('home'), BackPriority.tab)
 
-  const scrollResetKey = `${activeTab}-${logbookOpen}-${logbookSelectedId ?? ''}-${Boolean(activeSession && activeSessionOpen)}-${profileSubView}`
+  const pageKey = `${activeTab}-${logbookOpen}-${logbookSelectedId ?? ''}-${Boolean(activeSession && activeSessionOpen)}-${profileSubView}`
+  // Top-level pages (logbook, workout, profile page) slide in; a new tab fades
+  // in instead (it wins when both change in the same update).
+  usePageMotionKey(pageKey)
+  usePageMotionKey(activeTab, 'tab')
+
   const isHomeHero =
     activeTab === 'home' && !logbookOpen && !(activeSession && activeSessionOpen)
 
   return (
     <PhonePreviewShell
-      scrollResetKey={scrollResetKey}
       statusBarTone={isHomeHero ? 'home-hero' : 'default'}
       fixedOverlay={
         <>
@@ -182,6 +221,7 @@ function AppShell() {
       }
     >
       <main
+        ref={mainRef}
         className={cn(
           'mx-auto min-h-full max-w-md px-4',
           !isHomeHero && 'pt-safe',
@@ -272,7 +312,7 @@ function AppGate() {
   const { dataMode } = useAppData()
   if (dataMode === null) {
     return (
-      <PhonePreviewShell scrollResetKey="onboarding" statusBarTone="default" fixedOverlay={renderToaster(96)}>
+      <PhonePreviewShell statusBarTone="default" fixedOverlay={renderToaster(96)}>
         <OnboardingView />
       </PhonePreviewShell>
     )

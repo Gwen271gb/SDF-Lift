@@ -13,6 +13,7 @@
 import { useEffect, useRef } from 'react'
 import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
+import { markPageMotion } from '@/lib/pageMotion'
 
 /** Higher closes first. */
 export const BackPriority = {
@@ -63,6 +64,7 @@ function onPopState() {
   }
   guarded = false
   if (stack.length === 0) return
+  markPageMotion('back')
   let top = stack[0]
   for (const entry of stack) {
     if (entry.priority > top.priority || (entry.priority === top.priority && entry.id > top.id)) top = entry
