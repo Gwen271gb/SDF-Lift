@@ -27,6 +27,7 @@ import { useAppData } from '@/store/AppDataContext'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Chip } from '@/components/ui/Chip'
 import { SectionTitle } from '@/components/ui/SectionTitle'
+import { NumberInput } from '../../../../src/components/ui/NumberInput'
 
 interface CalculatorsViewProps {
   onBack: () => void
@@ -342,25 +343,25 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
             <div className="grid grid-cols-2 gap-3">
               <label className="rounded-2xl bg-black/45 p-3">
                 <span className="text-[11px] text-zinc-500">{t('Charge (kg)', 'Weight (kg)')}</span>
-                <input
-                  type="number"
-                  step="0.5"
-                  inputMode="decimal"
+                <NumberInput
+                  min={0}
+                  emptyValue={0}
                   value={calcWeight}
-                  onChange={(e) =>
-                    setCalcWeight(Math.max(0, parseFloat(e.target.value) || 0))
+                  onValueChange={(v) =>
+                    setCalcWeight(v)
                   }
                   className="mt-1 w-full bg-transparent text-2xl font-bold text-white tabular-nums outline-none"
                 />
               </label>
               <label className="rounded-2xl bg-black/45 p-3">
                 <span className="text-[11px] text-zinc-500">{t('Répétitions', 'Reps')}</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
+                <NumberInput
+                  min={1}
+                  integer
+                  emptyValue={1}
                   value={calcReps}
-                  onChange={(e) =>
-                    setCalcReps(Math.max(1, parseInt(e.target.value, 10) || 1))
+                  onValueChange={(v) =>
+                    setCalcReps(v)
                   }
                   className="mt-1 w-full bg-transparent text-2xl font-bold text-white tabular-nums outline-none"
                 />
@@ -400,26 +401,27 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
             <div className="grid grid-cols-2 gap-3">
               <label className="rounded-2xl bg-black/45 p-3">
                 <span className="text-[11px] text-zinc-500">{t('Charge (kg)', 'Weight (kg)')}</span>
-                <input
-                  type="number"
-                  step="2.5"
-                  inputMode="decimal"
+                <NumberInput
+                  min={0}
+                  emptyValue={0}
                   value={rpeWeight}
-                  onChange={(e) =>
-                    setRpeWeight(Math.max(0, parseFloat(e.target.value) || 0))
+                  onValueChange={(v) =>
+                    setRpeWeight(v)
                   }
                   className="mt-1 w-full bg-transparent text-2xl font-bold text-white tabular-nums outline-none"
                 />
               </label>
               <label className="rounded-2xl bg-black/45 p-3">
                 <span className="text-[11px] text-zinc-500">{t('Répétitions', 'Reps')}</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
+                <NumberInput
+                  min={1}
+                  max={12}
+                  integer
+                  emptyValue={1}
                   value={rpeReps}
-                  onChange={(e) =>
+                  onValueChange={(v) =>
                     setRpeReps(
-                      Math.min(12, Math.max(1, parseInt(e.target.value, 10) || 1)),
+                      v,
                     )
                   }
                   className="mt-1 w-full bg-transparent text-2xl font-bold text-white tabular-nums outline-none"
@@ -516,13 +518,12 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
                   ? t('Barre maximale visée (kg)', 'Target max weight (kg)')
                   : t('Charge de travail visée (kg)', 'Target working weight (kg)')}
               </span>
-              <input
-                type="number"
-                step="2.5"
-                inputMode="decimal"
+              <NumberInput
+                min={0}
+                emptyValue={0}
                 value={warmupTarget}
-                onChange={(e) =>
-                  setWarmupTarget(Math.max(0, parseFloat(e.target.value) || 0))
+                onValueChange={(v) =>
+                  setWarmupTarget(v)
                 }
                 className="mt-1 w-full bg-transparent text-3xl font-bold text-white tabular-nums outline-none"
               />
@@ -602,12 +603,12 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
               <span className="text-[11px] text-zinc-500">
                 {t('Poids de corps (kg)', 'Bodyweight (kg)')}
               </span>
-              <input
-                type="number"
-                step="0.5"
+              <NumberInput
+                min={35}
+                emptyValue={75}
                 value={scoreBw}
-                onChange={(e) =>
-                  setScoreBw(Math.max(35, parseFloat(e.target.value) || 75))
+                onValueChange={(v) =>
+                  setScoreBw(v)
                 }
                 className="mt-1 w-full bg-transparent text-2xl font-bold text-white tabular-nums outline-none"
               />
@@ -616,12 +617,12 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
               <span className="text-[11px] text-zinc-500">
                 {t('Total SBD ou barre (kg)', 'SBD total or bar (kg)')}
               </span>
-              <input
-                type="number"
-                step="2.5"
+              <NumberInput
+                min={0}
+                emptyValue={0}
                 value={scoreTotal}
-                onChange={(e) =>
-                  setScoreTotal(Math.max(0, parseFloat(e.target.value) || 0))
+                onValueChange={(v) =>
+                  setScoreTotal(v)
                 }
                 className="mt-1 w-full bg-transparent text-2xl font-bold text-white tabular-nums outline-none"
               />
@@ -667,13 +668,13 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
             <div className="grid grid-cols-3 gap-2">
               <label className="rounded-2xl bg-black/45 p-2.5">
                 <span className="text-[10px] text-zinc-500">{t('Poids (kg)', 'Weight (kg)')}</span>
-                <input
-                  type="number"
-                  step="0.5"
+                <NumberInput
+                  min={35}
+                  emptyValue={75}
                   value={nutriWeight}
-                  onChange={(e) =>
+                  onValueChange={(v) =>
                     setNutriWeight(
-                      Math.max(35, parseFloat(e.target.value) || 75),
+                      v,
                     )
                   }
                   className="mt-0.5 w-full bg-transparent text-lg font-bold text-white tabular-nums outline-none"
@@ -681,12 +682,14 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
               </label>
               <label className="rounded-2xl bg-black/45 p-2.5">
                 <span className="text-[10px] text-zinc-500">{t('Taille (cm)', 'Height (cm)')}</span>
-                <input
-                  type="number"
+                <NumberInput
+                  min={120}
+                  integer
+                  emptyValue={175}
                   value={nutriHeight}
-                  onChange={(e) =>
+                  onValueChange={(v) =>
                     setNutriHeight(
-                      Math.max(120, parseInt(e.target.value, 10) || 175),
+                      v,
                     )
                   }
                   className="mt-0.5 w-full bg-transparent text-lg font-bold text-white tabular-nums outline-none"
@@ -694,12 +697,14 @@ export function CalculatorsView({ onBack }: CalculatorsViewProps) {
               </label>
               <label className="rounded-2xl bg-black/45 p-2.5">
                 <span className="text-[10px] text-zinc-500">{t('Âge (ans)', 'Age (years)')}</span>
-                <input
-                  type="number"
+                <NumberInput
+                  min={14}
+                  integer
+                  emptyValue={25}
                   value={nutriAge}
-                  onChange={(e) =>
+                  onValueChange={(v) =>
                     setNutriAge(
-                      Math.max(14, parseInt(e.target.value, 10) || 25),
+                      v,
                     )
                   }
                   className="mt-0.5 w-full bg-transparent text-lg font-bold text-white tabular-nums outline-none"

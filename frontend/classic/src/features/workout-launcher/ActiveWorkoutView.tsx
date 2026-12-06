@@ -59,6 +59,7 @@ import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { MenuItem } from '@/components/ui/MenuItem'
 import { SearchField } from '@/components/ui/SearchField'
+import { NumberInput } from '../../../../src/components/ui/NumberInput'
 
 function formatHHMMSS(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec))
@@ -524,17 +525,14 @@ export function ActiveWorkoutView({
                   {/* Zone centrale aérée Charge (kg) + Reps */}
                   <div className="flex flex-1 items-center justify-center gap-8 pl-2">
                     <div className="flex items-baseline justify-end gap-1">
-                      <input
-                        type="number"
-                        step="0.5"
-                        inputMode="decimal"
+                      <NumberInput
+                        min={0}
+                        emptyValue={0}
                         value={s.weightKg}
-                        onChange={(e) =>
+                        aria-label={t('Charge (kg)', 'Weight (kg)')}
+                        onValueChange={(v) =>
                           updateActiveSet(entry.exerciseId, s.id, {
-                            weightKg: Math.max(
-                              0,
-                              parseFloat(e.target.value) || 0,
-                            ),
+                            weightKg: v,
                           })
                         }
                         className="w-12 bg-transparent text-right text-[14px] font-semibold text-white tabular-nums outline-none"
@@ -543,13 +541,15 @@ export function ActiveWorkoutView({
                     </div>
 
                     <div className="flex items-baseline justify-end gap-1">
-                      <input
-                        type="number"
-                        inputMode="numeric"
+                      <NumberInput
+                        min={0}
+                        integer
+                        emptyValue={0}
                         value={s.reps}
-                        onChange={(e) =>
+                        aria-label={t('Répétitions', 'Reps')}
+                        onValueChange={(v) =>
                           updateActiveSet(entry.exerciseId, s.id, {
-                            reps: Math.max(0, parseInt(e.target.value, 10) || 0),
+                            reps: v,
                           })
                         }
                         className="w-9 bg-transparent text-right text-[14px] font-semibold text-white tabular-nums outline-none"
@@ -764,15 +764,16 @@ export function ActiveWorkoutView({
           <label className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-4 py-3">
             <span className="text-zinc-400">{t('Durée', 'Duration')}</span>
             <span className="flex items-center gap-1">
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberInput
                 min={1}
                 max={600}
-                value={activeSession.editDurationMinutes ?? ''}
-                onChange={(e) =>
+                integer
+                emptyValue={1}
+                value={activeSession.editDurationMinutes}
+                aria-label={t('Durée en minutes', 'Duration in minutes')}
+                onValueChange={(v) =>
                   updateActiveSessionMeta({
-                    editDurationMinutes: Math.min(600, Math.max(1, Number(e.target.value) || 1)),
+                    editDurationMinutes: v,
                   })
                 }
                 className="w-14 bg-transparent text-right font-semibold text-white tabular-nums outline-none"
@@ -1532,18 +1533,12 @@ export function ActiveWorkoutView({
 
                 <label className="flex items-center justify-between rounded-xl bg-black/45 px-3 py-2.5 text-zinc-300">
                   <span>{t('Repos spécifique (sec)', 'Specific rest (sec)')}</span>
-                  <input
-                    type="number"
+                  <NumberInput
+                    integer
+                    min={15}
                     placeholder={`${settings.defaultRestSeconds}`}
-                    value={exMenuObj.restSecondsOverride ?? ''}
-                    onChange={(e) =>
-                      updateActiveExerciseRest(
-                        exMenuTarget.exerciseId,
-                        e.target.value
-                          ? Math.max(15, parseInt(e.target.value, 10))
-                          : undefined,
-                      )
-                    }
+                    value={exMenuObj.restSecondsOverride}
+                    onValueChange={(v) => updateActiveExerciseRest(exMenuTarget.exerciseId, v)}
                     className="w-16 bg-transparent text-right font-semibold text-white tabular-nums outline-none"
                   />
                 </label>
@@ -1572,16 +1567,16 @@ export function ActiveWorkoutView({
                   <div className="grid grid-cols-2 gap-2">
                     <label className="flex items-center justify-between text-zinc-400">
                       <span>+kg</span>
-                      <input
-                        type="number"
-                        step="0.5"
+                      <NumberInput
+                        min={0.5}
+                        emptyValue={2.5}
                         value={
                           (
                             exMenuObj.overloadOverride ??
                             settings.defaultOverload
                           ).weightStepKg
                         }
-                        onChange={(e) => {
+                        onValueChange={(v) => {
                           const cur =
                             exMenuObj.overloadOverride ??
                             settings.defaultOverload
@@ -1590,7 +1585,7 @@ export function ActiveWorkoutView({
                             {
                               ...cur,
                               weightStepKg:
-                                parseFloat(e.target.value) || 2.5,
+                                v,
                             },
                           )
                         }}
@@ -1599,15 +1594,17 @@ export function ActiveWorkoutView({
                     </label>
                     <label className="flex items-center justify-between text-zinc-400">
                       <span>{t('Reps cible', 'Target reps')}</span>
-                      <input
-                        type="number"
+                      <NumberInput
+                        min={1}
+                        integer
+                        emptyValue={10}
                         value={
                           (
                             exMenuObj.overloadOverride ??
                             settings.defaultOverload
                           ).targetReps
                         }
-                        onChange={(e) => {
+                        onValueChange={(v) => {
                           const cur =
                             exMenuObj.overloadOverride ??
                             settings.defaultOverload
@@ -1615,7 +1612,7 @@ export function ActiveWorkoutView({
                             exMenuTarget.exerciseId,
                             {
                               ...cur,
-                              targetReps: parseInt(e.target.value, 10) || 10,
+                              targetReps: v,
                             },
                           )
                         }}

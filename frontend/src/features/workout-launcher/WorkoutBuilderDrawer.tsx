@@ -43,6 +43,7 @@ import { Button } from '@/components/ui/Button'
 import { SearchField } from '@/components/ui/SearchField'
 import { Chip } from '@/components/ui/Chip'
 import { SectionTitle } from '@/components/ui/SectionTitle'
+import { NumberInput } from '@/components/ui/NumberInput'
 
 interface WorkoutBuilderDrawerProps {
   open: boolean
@@ -483,17 +484,17 @@ export function WorkoutBuilderDrawer({
                         </div>
                         <label className="flex items-center justify-between text-on-surface-variant">
                           <span>+kg</span>
-                          <input
-                            type="number"
-                            step="0.5"
+                          <NumberInput
+                            min={0.5}
+                            emptyValue={2.5}
                             value={rule.weightStepKg}
-                            onChange={(e) =>
+                            onValueChange={(v) =>
                               setOverloadByEx((prev) => ({
                                 ...prev,
                                 [exId]: {
                                   ...rule,
                                   weightStepKg:
-                                    parseFloat(e.target.value) || 2.5,
+                                    v,
                                 },
                               }))
                             }
@@ -502,16 +503,18 @@ export function WorkoutBuilderDrawer({
                         </label>
                         <label className="flex items-center justify-between text-on-surface-variant">
                           <span>Reps</span>
-                          <input
-                            type="number"
+                          <NumberInput
+                            min={1}
+                            integer
+                            emptyValue={10}
                             value={rule.targetReps}
-                            onChange={(e) =>
+                            onValueChange={(v) =>
                               setOverloadByEx((prev) => ({
                                 ...prev,
                                 [exId]: {
                                   ...rule,
                                   targetReps:
-                                    parseInt(e.target.value, 10) || 10,
+                                    v,
                                 },
                               }))
                             }

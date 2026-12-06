@@ -24,6 +24,7 @@ import { IconButton } from '@/components/ui/IconButton'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { MenuItem } from '@/components/ui/MenuItem'
+import { NumberInput } from '../../../../src/components/ui/NumberInput'
 
 interface ProgramsViewProps {
   onStartTemplate: (tpl: WorkoutTemplate) => void
@@ -605,11 +606,13 @@ export function ProgramsView({
             />
             <label className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-black/45 px-3 py-2.5 text-zinc-400">
               <span>{t('Semaines', 'Weeks')}</span>
-              <input
-                type="number"
+              <NumberInput
+                min={1}
+                integer
+                emptyValue={4}
                 value={folderWeeks}
-                onChange={(e) =>
-                  setFolderWeeks(Math.max(1, parseInt(e.target.value, 10) || 4))
+                onValueChange={(v) =>
+                  setFolderWeeks(v)
                 }
                 className="w-12 bg-transparent text-right font-bold text-white outline-none"
               />

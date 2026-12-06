@@ -7,6 +7,7 @@ import { useAppData } from '@/store/AppDataContext'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
+import { NumberInput } from '@/components/ui/NumberInput'
 
 const PLATE_COLORS: Record<number, string> = {
   25: '#ef4444',
@@ -62,16 +63,15 @@ export function PlateCalculatorPanel({
             onClick={() => setTargetWeight((w) => Math.max(0, w - 2.5))}
           />
           <div className="flex min-w-0 items-baseline justify-center gap-1">
-            <input
-              type="number"
-              step="0.5"
-              inputMode="decimal"
+            <NumberInput
+              min={0}
+              emptyValue={0}
               value={targetWeight}
               aria-label={t('Charge totale cible', 'Target total weight')}
-              onChange={(e) =>
-                setTargetWeight(Math.max(0, parseFloat(e.target.value) || 0))
+              onValueChange={(v) =>
+                setTargetWeight(v)
               }
-              className="w-36 bg-transparent text-center text-display-large-emphasized leading-none tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+              className="w-36 bg-transparent text-center text-display-large-emphasized leading-none tabular-nums outline-none"
             />
             <span className="text-headline-small-emphasized opacity-80">kg</span>
           </div>

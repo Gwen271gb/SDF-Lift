@@ -7,6 +7,7 @@ import { useAppData } from '@/store/AppDataContext'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
+import { NumberInput } from '../../../../src/components/ui/NumberInput'
 
 const PLATE_COLORS: Record<number, string> = {
   25: '#ef4444',
@@ -61,13 +62,12 @@ export function PlateCalculatorPanel({
         <div className="text-center">
           <p className="text-[11px] text-zinc-500">{t('Charge totale cible', 'Target total weight')}</p>
           <div className="mt-0.5 flex items-baseline justify-center gap-1">
-            <input
-              type="number"
-              step="0.5"
-              inputMode="decimal"
+            <NumberInput
+              min={0}
+              emptyValue={0}
               value={targetWeight}
-              onChange={(e) =>
-                setTargetWeight(Math.max(0, parseFloat(e.target.value) || 0))
+              onValueChange={(v) =>
+                setTargetWeight(v)
               }
               className="w-20 bg-transparent text-center text-[28px] font-bold text-white tabular-nums outline-none"
             />
