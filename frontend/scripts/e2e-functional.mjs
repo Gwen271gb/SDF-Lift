@@ -330,6 +330,22 @@ async function runE2E() {
       `timer=${timerAfterKeypad}`,
     )
 
+    // Slow typing while the countdown runs: each tick used to erase the typed digits.
+    await restPill.click()
+    await waitSettle(page, 600)
+    for (const digit of ['1', '4', '5']) {
+      await page.getByRole('button', { name: digit, exact: true }).click()
+      await page.waitForTimeout(1100)
+    }
+    await page.getByRole('button', { name: /Valider la durée/i }).click()
+    await waitSettle(page, 350)
+    const timerAfterSlowTyping = ((await restPill.textContent()) || '').trim()
+    record(
+      'Keypad keeps digits typed slowly while the timer runs (01:45)',
+      /^01:(3\d|4[0-5])$/.test(timerAfterSlowTyping),
+      `timer=${timerAfterSlowTyping}`,
+    )
+
     // Tap timer again -> click ⚙ deep-link into Timer Settings
     await restPill.click()
     await waitSettle(page, 300)
