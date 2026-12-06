@@ -8,6 +8,8 @@ export interface MeOut {
   username: string
   display_name: string | null
   share_with_friends: boolean
+  /** Admin panel available (role granted on the server only). */
+  is_admin?: boolean
 }
 
 export interface FriendOut {
@@ -28,7 +30,10 @@ export interface FeedWorkout {
   exercises: { exerciseId: string; sets: { weightKg: number; reps: number; type?: SetType }[] }[]
 }
 
-function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export function call<T>(
+  path: string,
+  init: { method?: string; body?: unknown; headers?: Record<string, string> } = {},
+): Promise<T> {
   const auth = loadAuth()
   if (!auth) return Promise.reject(new Error('not-authenticated'))
   return apiRequest<T>(path, { ...init, token: auth.token })

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import JSON, true as sa_true, BigInteger, Boolean, ForeignKey, Index, Integer, String
+from sqlalchemy import JSON, true as sa_true, false as sa_false, BigInteger, Boolean, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -16,6 +16,12 @@ class User(Base):
     display_name: Mapped[str | None] = mapped_column(String(48), nullable=True)
     share_with_friends: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    # Admin role: only granted on the server itself (python -m app.cli make-admin), never by the API.
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false(), nullable=False)
+    # Suspended by an admin: cannot sign in, existing sessions are refused, data is kept.
+    disabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false(), nullable=False)
+    # Last authenticated request (ms), refreshed at most every few minutes.
+    last_seen_at: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
 
 class Doc(Base):
@@ -31,3 +37,25 @@ class Doc(Base):
     synced_at: Mapped[int] = mapped_column(BigInteger)  # server ms timestamp (sync cursor)
     deleted: Mapped[bool] = mapped_column(Boolean, default=False)
     data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
+
+class AdminLog(Base):
+    """Audit trail of admin actions (kept when the admin or the target account is deleted)."""
+
+    __tablename__ = "admin_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[int] = mapped_column(BigInteger, index=True)
+    admin_username: Mapped[str] = mapped_column(String(32))
+    action: Mapped[str] = mapped_column(String(32))
+    target: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class ServerSetting(Base):
+    """Server-wide values changed at runtime (e.g. the server key set from the admin panel)."""
+
+    __tablename__ = "server_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(String(512))
