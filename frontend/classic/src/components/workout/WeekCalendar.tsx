@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, animate, motion, useMotionValue, type PanInfo } from 'motion/react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { animate, motion, useAnimate, useMotionValue, type PanInfo } from 'motion/react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { IconButton } from '@/components/ui/IconButton'
 import { getWorkoutColorHex } from '@/data/workoutColors'
@@ -65,8 +65,9 @@ export function WeekCalendar<T extends WeekCalendarItem>({
 }: WeekCalendarProps<T>) {
   const { t, isEn, locale } = useI18n()
   const navigable = Boolean(onWeekOffsetChange)
-  /** -1 previous week, 1 next week: where the new week slides in from. */
-  const [direction, setDirection] = useState(0)
+  /** The days row: one element that always stays (a week change only nudges it). */
+  const [gridRef, animateGrid] = useAnimate<HTMLDivElement>()
+  const shownOffset = useRef(weekOffset)
   /** A drag happened since the finger went down: its click must not select a day. */
   const dragged = useRef(false)
   /** How far the days follow the finger (a little, and always back to 0). */
@@ -84,7 +85,6 @@ export function WeekCalendar<T extends WeekCalendarItem>({
   const canNext = navigable && weekOffset < 0
   const go = (delta: -1 | 1) => {
     if (delta === -1 ? !canPrev : !canNext) return
-    setDirection(delta)
     onWeekOffsetChange?.(weekOffset + delta)
   }
 
@@ -95,21 +95,18 @@ export function WeekCalendar<T extends WeekCalendarItem>({
     return `${date}, ${n} ${n > 1 ? t('séances', 'workouts') : t('séance', 'workout')}`
   }
 
+  // A new week slides in a little from where it comes from. Always ends fully shown,
+  // even if interrupted: no second copy of the days that could stay invisible.
+  useEffect(() => {
+    const from = shownOffset.current
+    shownOffset.current = weekOffset
+    if (!navigable || from === weekOffset || !gridRef.current) return
+    const dir = weekOffset > from ? 1 : -1
+    void animateGrid(gridRef.current, { x: [dir * 32, 0], opacity: [0.2, 1] }, { duration: 0.22, ease: 'easeOut' })
+  }, [weekOffset, navigable, animateGrid, gridRef])
+
   const grid = (
-    <motion.div
-      key={weekOffset}
-      custom={direction}
-      variants={{
-        enter: (dir: number) => ({ x: dir * 40, opacity: 0 }),
-        center: { x: 0, opacity: 1 },
-        exit: (dir: number) => ({ x: dir * -40, opacity: 0 }),
-      }}
-      initial={navigable ? 'enter' : false}
-      animate="center"
-      exit="exit"
-      transition={{ duration: 0.22, ease: 'easeOut' }}
-      className="grid grid-cols-7 gap-0.5"
-    >
+    <div ref={gridRef} className="grid grid-cols-7 gap-0.5">
       {days.map((day) => {
         const isSelected = day.key === selected.key
         return (
@@ -154,7 +151,7 @@ export function WeekCalendar<T extends WeekCalendarItem>({
           </button>
         )
       })}
-    </motion.div>
+    </div>
   )
 
   return (
@@ -208,9 +205,7 @@ export function WeekCalendar<T extends WeekCalendarItem>({
           className="relative -mx-3 overflow-x-clip px-3"
         >
           <motion.div style={{ x: pullX }}>
-            <AnimatePresence initial={false} mode="popLayout" custom={direction}>
-              {grid}
-            </AnimatePresence>
+            {grid}
           </motion.div>
         </motion.div>
       ) : (

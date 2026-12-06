@@ -382,6 +382,15 @@ export function FriendsView({ onBack }: FriendsViewProps) {
             title={t('Ses séances', 'Their workouts')}
             subtitle={t('Glisse pour changer de semaine', 'Swipe to change the week')}
           />
+          {/* Months at a glance; tapping a week shows it in the week calendar below. Above
+              it, the month grid does not move when that week changes height. */}
+          <MonthlyDotCalendarCard
+            workouts={calendar.username === friend.username ? friendLogs : []}
+            showGoal={false}
+            selectedWeekKey={dayKey(weekStartAt(calendar.weekOffset, referenceNow, weekStartsOn))}
+            onSelectWeek={(key) => calendar.setWeekOffset(weekOffsetOf(dayOf(key), referenceNow, weekStartsOn))}
+            onShowMonth={calendar.showFrom}
+          />
           <div className="rounded-[32px] bg-surface-container p-4">
             <WeekCalendar
               items={calendar.username === friend.username ? calendar.items : []}
@@ -417,14 +426,6 @@ export function FriendsView({ onBack }: FriendsViewProps) {
               }}
             </WeekCalendar>
           </div>
-          {/* Months at a glance; tapping a week shows it in the calendar above. */}
-          <MonthlyDotCalendarCard
-            workouts={calendar.username === friend.username ? friendLogs : []}
-            showGoal={false}
-            selectedWeekKey={dayKey(weekStartAt(calendar.weekOffset, referenceNow, weekStartsOn))}
-            onSelectWeek={(key) => calendar.setWeekOffset(weekOffsetOf(dayOf(key), referenceNow, weekStartsOn))}
-            onShowMonth={calendar.showFrom}
-          />
           {calendar.failed && (
             <p role="alert" className="px-4 text-center text-body-medium text-error">
               {t('Connexion perdue, réessaie.', 'Connection lost, try again.')}

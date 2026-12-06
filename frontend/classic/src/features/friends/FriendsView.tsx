@@ -351,6 +351,17 @@ export function FriendsView({ onBack }: FriendsViewProps) {
         </BentoBox>
         <section className="space-y-2">
           <SectionTitle variant="overline">{t('Ses séances', 'Their workouts')}</SectionTitle>
+          {/* Months at a glance; tapping a week shows it in the week calendar below. Above
+              it, the month grid does not move when that week changes height. */}
+          <MonthlyDotCalendarCard
+            workouts={calendar.username === friend.username ? friendLogs : []}
+            showGoal={false}
+            selectedWeekKey={dayKey(weekStartAt(calendar.weekOffset, referenceNow, settings.weekStartsOn))}
+            onSelectWeek={(key) =>
+              calendar.setWeekOffset(weekOffsetOf(dayOf(key), referenceNow, settings.weekStartsOn))
+            }
+            onShowMonth={calendar.showFrom}
+          />
           <BentoBox span={2} className="p-4">
             <WeekCalendar
               items={calendar.username === friend.username ? calendar.items : []}
@@ -385,16 +396,6 @@ export function FriendsView({ onBack }: FriendsViewProps) {
           <p className="px-1 text-center text-[11px] text-zinc-600">
             {t('Glisse pour changer de semaine', 'Swipe to change the week')}
           </p>
-          {/* Months at a glance; tapping a week shows it in the calendar above. */}
-          <MonthlyDotCalendarCard
-            workouts={calendar.username === friend.username ? friendLogs : []}
-            showGoal={false}
-            selectedWeekKey={dayKey(weekStartAt(calendar.weekOffset, referenceNow, settings.weekStartsOn))}
-            onSelectWeek={(key) =>
-              calendar.setWeekOffset(weekOffsetOf(dayOf(key), referenceNow, settings.weekStartsOn))
-            }
-            onShowMonth={calendar.showFrom}
-          />
           {calendar.failed && (
             <p role="alert" className="px-1 text-center text-[12px] text-amber-300">
               {t('Connexion perdue, réessaie.', 'Connection lost, try again.')}
