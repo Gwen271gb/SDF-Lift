@@ -276,7 +276,7 @@ async function main() {
       (k) => JSON.parse(localStorage.getItem(k)).logs.find((l) => l.notes === 'Sync note'),
       STATE_KEY,
     )
-    record('Workout comment and check-in sync to device B', bNote?.checkIn?.feeling === 2, JSON.stringify(bNote?.checkIn))
+    record('Workout comment and check-in sync to device B', bNote?.checkIn?.feeling === 49, JSON.stringify(bNote?.checkIn))
     const bState = await pageB.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY)
     record(
       'Device B enters the app in real mode with the synced template',

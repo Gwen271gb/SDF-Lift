@@ -121,7 +121,7 @@ export interface LoggedWorkout {
   kcal?: number
   entries: LoggedExerciseEntry[]
   notes?: string
-  /** Sliders of the finish page, 1 (poor / deficit) to 5 (good / surplus); only the ones moved. */
+  /** Sliders of the finish page, continuous 0 (poor / deficit) to 100 (good / surplus); only the ones moved. */
   checkIn?: { feeling?: number; sleep?: number; calories?: number }
 }
 

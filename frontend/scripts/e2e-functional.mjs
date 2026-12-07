@@ -437,7 +437,7 @@ async function runE2E() {
       finishPageShown &&
         /min|h/.test(durationShown) &&
         savedLog?.notes === 'Bonne séance test' &&
-        savedLog?.checkIn?.feeling === 4 &&
+        savedLog?.checkIn?.feeling === 51 &&
         savedLog?.checkIn?.sleep === undefined,
       `page=${finishPageShown} duration="${durationShown}" notes="${savedLog?.notes}" checkIn=${JSON.stringify(savedLog?.checkIn)}`,
     )
@@ -636,11 +636,19 @@ async function runE2E() {
     await page.getByRole('button', { name: 'Enregistrer les modifications' }).click()
     await waitSettle(page, 400)
     const editFinishShown = await page.locator('[data-finish-workout]').isVisible()
-    record('Edit mode opens the finish page with start / end fields', editFinishShown && (await page.getByLabel('Fin : heure').isVisible()))
-    const startDate = await page.getByLabel('Début : date').inputValue()
-    await page.getByLabel('Fin : date').fill(startDate)
-    await page.getByLabel('Début : heure').fill('10:00')
-    await page.getByLabel('Fin : heure').fill('11:17')
+    record('Edit mode opens the finish page with start / end fields', editFinishShown && (await page.getByRole('button', { name: /^Fin :/ }).isVisible()))
+    // Themed picker: same day kept, hour / minute wheels, OK applies
+    const pickTime = async (field, hour, minute) => {
+      await page.getByRole('button', { name: new RegExp(`^${field} :`) }).click()
+      await waitSettle(page, 500)
+      await page.getByRole('listbox', { name: 'Heures' }).getByRole('option', { name: hour, exact: true }).click()
+      await page.getByRole('listbox', { name: 'Minutes' }).getByRole('option', { name: minute, exact: true }).click()
+      await waitSettle(page, 700)
+      await page.getByRole('button', { name: 'OK', exact: true }).click()
+      await waitSettle(page, 400)
+    }
+    await pickTime('Début', '10', '00')
+    await pickTime('Fin', '11', '17')
     await page.getByRole('button', { name: 'Enregistrer les modifications' }).click()
     await waitSettle(page, 400)
     const logsAfterEdit = await readLogs()

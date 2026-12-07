@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, Check, Clock, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { DateTimeField } from '@/components/ui/DateTimeField'
 import { IconButton } from '@/components/ui/IconButton'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Slider } from '@/components/ui/Slider'
@@ -93,9 +94,6 @@ export function FinishWorkoutView({
     })
   }
 
-  const inputClass =
-    'min-w-0 rounded-xl border border-white/[0.08] bg-black/45 px-2.5 py-2 text-[14px] font-semibold text-white tabular-nums outline-none [color-scheme:dark] focus:border-white/40'
-
   return (
     <div className="space-y-3 pb-16" data-finish-workout="true">
       <PageHeader
@@ -149,12 +147,11 @@ export function FinishWorkoutView({
 
       {/* Start / end */}
       <section className="bento-surface space-y-2.5 rounded-[20px] p-4">
-        <TimeRow label={t('Début', 'Start')} date={start.date} time={start.time} inputClass={inputClass} onChange={setStart} />
-        <TimeRow
+        <DateTimeField label={t('Début', 'Start')} date={start.date} time={start.time} onChange={setStart} />
+        <DateTimeField
           label={t('Fin', 'End')}
           date={end.date}
           time={end.time}
-          inputClass={inputClass}
           onChange={setEnd}
           invalid={!check.valid}
         />
@@ -283,40 +280,3 @@ export function FinishWorkoutView({
   )
 }
 
-function TimeRow({
-  label,
-  date,
-  time,
-  inputClass,
-  onChange,
-  invalid = false,
-}: {
-  label: string
-  date: string
-  time: string
-  inputClass: string
-  onChange: (date: string, time: string) => void
-  invalid?: boolean
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="w-12 shrink-0 text-[12px] text-zinc-400">{label}</span>
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-        <input
-          type="date"
-          value={date}
-          aria-label={`${label} : date`}
-          onChange={(e) => onChange(e.target.value, time)}
-          className={cn(inputClass, 'flex-1', invalid && 'border-rose-500/60')}
-        />
-        <input
-          type="time"
-          value={time}
-          aria-label={`${label} : heure`}
-          onChange={(e) => onChange(date, e.target.value)}
-          className={cn(inputClass, 'w-[6.25rem] shrink-0', invalid && 'border-rose-500/60')}
-        />
-      </div>
-    </div>
-  )
-}

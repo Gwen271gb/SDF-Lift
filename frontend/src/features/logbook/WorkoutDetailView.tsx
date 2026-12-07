@@ -217,7 +217,7 @@ export function WorkoutDetailView({
                     key={s.key}
                     className="rounded-full bg-secondary-container px-3 py-1 text-label-large text-on-secondary-container"
                   >
-                    {lang === 'en' ? s.label[1] : s.label[0]} · {checkInMark(s.key, liveWorkout.checkIn?.[s.key] ?? 3, lang)}
+                    {lang === 'en' ? s.label[1] : s.label[0]} · {checkInMark(s.key, liveWorkout.checkIn?.[s.key] ?? 50, lang)}
                   </span>
                 ))}
               </div>

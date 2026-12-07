@@ -4,7 +4,10 @@ import { toLocalIso } from './clock'
 /** Above this, saving asks for a confirmation (a forgotten timer, most likely). */
 export const LONG_WORKOUT_MINUTES = 6 * 60
 
-/** How the user felt after the workout: 1 (poor) … 5 (good). Each value only when set. */
+/**
+ * Check-in of the finish page, continuous 0 (poor / deficit) … 100 (good / surplus).
+ * Each value only when its slider was moved; stats can bucket it later (10 or 20 steps).
+ */
 export interface WorkoutCheckIn {
   feeling?: number
   sleep?: number
@@ -13,9 +16,9 @@ export interface WorkoutCheckIn {
 
 export type CheckInKey = keyof WorkoutCheckIn
 
-export const CHECK_IN_MIN = 1
-export const CHECK_IN_MAX = 5
-export const CHECK_IN_MID = 3
+export const CHECK_IN_MIN = 0
+export const CHECK_IN_MAX = 100
+export const CHECK_IN_MID = 50
 
 /** Labels of the three marks of each slider (low, middle, high). */
 export const CHECK_IN_SCALES: Array<{
@@ -97,11 +100,11 @@ export function cleanCheckIn(checkIn: WorkoutCheckIn): WorkoutCheckIn | undefine
   return Object.keys(out).length > 0 ? out : undefined
 }
 
-/** Nearest mark of a slider value (1–2 low, 3 middle, 4–5 high). */
+/** Nearest mark of a slider value (thirds of the track). */
 export function checkInMark(key: CheckInKey, value: number, lang: 'fr' | 'en'): string {
   const scale = CHECK_IN_SCALES.find((s) => s.key === key)
   if (!scale) return ''
-  const idx = value <= 2 ? 0 : value >= 4 ? 2 : 1
+  const idx = value < 100 / 3 ? 0 : value > 200 / 3 ? 2 : 1
   const mark = scale.marks[idx]
   return lang === 'en' ? mark[1] : mark[0]
 }

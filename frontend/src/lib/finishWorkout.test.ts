@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   checkFinishTimes,
+  checkInMark,
   cleanCheckIn,
   formatFinishDuration,
   initialFinishTimes,
@@ -50,7 +51,13 @@ describe('finish workout times', () => {
 describe('check-in sliders', () => {
   it('keeps only the sliders that were moved', () => {
     expect(cleanCheckIn({})).toBeUndefined()
-    expect(cleanCheckIn({ feeling: 4 })).toEqual({ feeling: 4 })
-    expect(cleanCheckIn({ sleep: 9, calories: 0.4 })).toEqual({ sleep: 5, calories: 1 })
+    expect(cleanCheckIn({ feeling: 72 })).toEqual({ feeling: 72 })
+    expect(cleanCheckIn({ sleep: 140, calories: -3, feeling: 41.6 })).toEqual({ feeling: 42, sleep: 100, calories: 0 })
+  })
+
+  it('names the third of the track', () => {
+    expect(checkInMark('feeling', 10, 'fr')).toBe('Mauvais')
+    expect(checkInMark('feeling', 50, 'fr')).toBe('Normal')
+    expect(checkInMark('calories', 90, 'en')).toBe('Surplus')
   })
 })

@@ -264,7 +264,7 @@ export function WorkoutDetailView({
                     className="rounded-full border border-white/[0.08] bg-black/40 px-2.5 py-1 text-[11px] text-zinc-300"
                   >
                     {lang === 'en' ? s.label[1] : s.label[0]} ·{' '}
-                    <strong className="text-white">{checkInMark(s.key, liveWorkout.checkIn?.[s.key] ?? 3, lang)}</strong>
+                    <strong className="text-white">{checkInMark(s.key, liveWorkout.checkIn?.[s.key] ?? 50, lang)}</strong>
                   </span>
                 ))}
               </div>
