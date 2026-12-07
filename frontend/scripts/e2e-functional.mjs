@@ -641,8 +641,11 @@ async function runE2E() {
     const pickTime = async (field, hour, minute) => {
       await page.getByRole('button', { name: new RegExp(`^${field} :`) }).click()
       await waitSettle(page, 500)
-      await page.getByRole('listbox', { name: 'Heures' }).getByRole('option', { name: hour, exact: true }).click()
-      await page.getByRole('listbox', { name: 'Minutes' }).getByRole('option', { name: minute, exact: true }).click()
+      // Wheels accept typed digits (desktop); drag / fling is covered by the touch UI.
+      await page.getByRole('listbox', { name: 'Heures' }).focus()
+      await page.keyboard.type(hour)
+      await page.getByRole('listbox', { name: 'Minutes' }).focus()
+      await page.keyboard.type(minute)
       await waitSettle(page, 700)
       await page.getByRole('button', { name: 'OK', exact: true }).click()
       await waitSettle(page, 400)

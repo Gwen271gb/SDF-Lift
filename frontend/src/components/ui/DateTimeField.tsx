@@ -11,7 +11,7 @@ import {
   monthTitle,
   pad2,
   parseDayIso,
-  useWheelColumn,
+  useWheelPicker,
   weekdayInitials,
 } from '@/lib/dateTimePicker'
 import { useI18n } from '@/lib/i18n'
@@ -195,35 +195,40 @@ function Wheel({
   onChange: (v: number) => void
   label: string
 }) {
-  const { ref, onScroll, select } = useWheelColumn(count, value, onChange, ITEM_H)
+  const { rows, rootProps } = useWheelPicker({ count, value, onChange, itemHeight: ITEM_H })
   return (
     <div
-      ref={ref}
+      {...rootProps}
       role="listbox"
       aria-label={label}
       data-vaul-no-drag=""
-      onScroll={onScroll}
-      className="no-scrollbar relative h-[220px] w-20 snap-y snap-mandatory overflow-y-auto overscroll-contain"
-      style={{ paddingBlock: ITEM_H * 2 }}
+      className="relative w-20 cursor-grab touch-none overflow-hidden outline-none select-none focus-visible:ring-2 focus-visible:ring-primary active:cursor-grabbing rounded-2xl"
     >
-      {Array.from({ length: count }, (_, i) => (
-        <button
-          key={i}
-          type="button"
-          role="option"
-          aria-selected={i === value}
-          onClick={() => select(i)}
-          className={cn(
-            'flex w-full snap-center items-center justify-center tabular-nums transition-[color,font-size]',
-            i === value
-              ? 'text-headline-small-emphasized text-on-primary-container'
-              : 'text-title-large text-on-surface-variant/70',
-          )}
-          style={{ height: ITEM_H }}
-        >
-          {pad2(i)}
-        </button>
-      ))}
+      {rows.map((row) => {
+        const selected = row.distance < 0.5
+        return (
+          <div
+            key={row.key}
+            role="option"
+            aria-selected={selected}
+            aria-label={pad2(row.index)}
+            data-wheel-key={row.key}
+            className={cn(
+              'absolute inset-x-0 top-1/2 flex items-center justify-center tabular-nums',
+              selected
+                ? 'text-headline-small-emphasized text-on-primary-container'
+                : 'text-title-large text-on-surface-variant',
+            )}
+            style={{
+              height: ITEM_H,
+              transform: `translateY(${row.y - ITEM_H / 2}px) scale(${1 - Math.min(row.distance, 2.5) * 0.08})`,
+              opacity: Math.max(0, 1 - row.distance * 0.3),
+            }}
+          >
+            {pad2(row.index)}
+          </div>
+        )
+      })}
     </div>
   )
 }
