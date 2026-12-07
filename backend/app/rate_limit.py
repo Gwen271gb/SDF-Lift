@@ -82,6 +82,21 @@ class SlidingWindowRateLimiter:
 
     def check(self, key: str) -> int | None:
         """Record an attempt for key or return Retry-After seconds if rate-limited."""
+        return self._check(key, record=True)
+
+    def blocked(self, key: str) -> int | None:
+        """Retry-After seconds if key is rate-limited, without recording an attempt
+        (pair with record() to count failures only)."""
+        return self._check(key, record=False)
+
+    def record(self, key: str) -> None:
+        """Count one attempt for key, even past the limit."""
+        if not self.enabled:
+            return
+        with self._lock:
+            self._hits.setdefault(key, deque()).append(self._clock())
+
+    def _check(self, key: str, *, record: bool) -> int | None:
         if not self.enabled:
             return None
         with self._lock:
@@ -115,6 +130,8 @@ class SlidingWindowRateLimiter:
 
             if retry_after > 0:
                 return retry_after
+            if not record:
+                return None
 
             if dq is None:
                 dq = deque()

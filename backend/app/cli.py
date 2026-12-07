@@ -13,6 +13,7 @@ import time
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from .admin import prune_admin_log
 from .config import DEFAULT_DATABASE_URL, Settings
 from .db import make_engine
 from .models import AdminLog, User
@@ -23,6 +24,7 @@ CLI_ACTOR = "(server)"
 
 
 def _log(db: Session, action: str, target: str | None = None) -> None:
+    prune_admin_log(db)
     db.add(AdminLog(at=int(time.time() * 1000), admin_username=CLI_ACTOR, action=action, target=target, ip=None))
 
 

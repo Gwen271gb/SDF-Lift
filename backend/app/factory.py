@@ -35,6 +35,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         per_hour=settings.rate_limit_per_hour,
         enabled=settings.rate_limit_enabled,
     )
+    # Admin password (unlock, server key change): 2 wrong tries a minute per admin account,
+    # whatever the IP, on top of the per-IP limit above.
+    app.state.admin_password_limiter = SlidingWindowRateLimiter(
+        per_minute=2, per_hour=10, enabled=settings.rate_limit_enabled
+    )
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,

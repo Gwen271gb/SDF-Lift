@@ -40,7 +40,8 @@ class Doc(Base):
 
 
 class AdminLog(Base):
-    """Audit trail of admin actions (kept when the admin or the target account is deleted)."""
+    """Audit trail of admin actions (kept when the admin or the target account is deleted),
+    one week long (admin.prune_admin_log)."""
 
     __tablename__ = "admin_log"
 

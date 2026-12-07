@@ -160,6 +160,52 @@ def test_server_key_survives_restart_until_env_changes(tmp_path):
     edited.state.engine.dispose()
 
 
+def test_admin_password_allows_two_wrong_tries_a_minute(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.db import Base
+    from app.factory import create_app
+
+    from .conftest import make_settings
+
+    app = create_app(make_settings(tmp_path, rate_limit_enabled=True, rate_limit_per_minute=100, rate_limit_per_hour=1000))
+    Base.metadata.create_all(app.state.engine)
+    now = [1000.0]
+    app.state.admin_password_limiter._clock = lambda: now[0]
+    with TestClient(app) as c:
+        admin = {"Authorization": f"Bearer {register(c, 'admin').json()['access_token']}"}
+        _make_admin(c)
+        # A typo then the right password: fine (only failures count).
+        assert c.post("/api/admin/unlock", json={"password": "nope"}, headers=admin).status_code == 400
+        unlocked = _unlock(c, admin)
+        # Second failure, on the server key change this time: the account is now blocked.
+        assert c.post("/api/admin/server-key", json={"password": "nope"}, headers=unlocked).status_code == 400
+        r = c.post("/api/admin/unlock", json={"password": "password123"}, headers=admin)
+        assert r.status_code == 429 and int(r.headers["Retry-After"]) > 0
+        assert c.post("/api/admin/server-key", json={"password": "password123"}, headers=unlocked).status_code == 429
+        now[0] += 61
+        _unlock(c, admin)
+        actions = [e["action"] for e in c.get("/api/admin/log", headers=unlocked).json()]
+        assert "unlock_failed" in actions and "server_key_failed" in actions
+    app.state.engine.dispose()
+
+
+def test_admin_log_keeps_one_week(client, auth):
+    import time
+
+    admin, _ = _setup(client, auth)
+    now_ms = int(time.time() * 1000)
+    with client.app.state.session_factory() as db:
+        db.add(AdminLog(at=now_ms - 8 * 24 * 3600 * 1000, admin_username="admin", action="old", ip="1.2.3.4"))
+        db.add(AdminLog(at=now_ms - 6 * 24 * 3600 * 1000, admin_username="admin", action="recent", ip="1.2.3.4"))
+        db.commit()
+    unlocked = _unlock(client, admin)
+    actions = [e["action"] for e in client.get("/api/admin/log", headers=unlocked).json()]
+    assert actions == ["unlock", "recent"]
+    with client.app.state.session_factory() as db:
+        assert db.scalar(select(AdminLog).where(AdminLog.action == "old")) is None
+
+
 def test_cli_make_admin_and_disable(client, auth, monkeypatch, capsys):
     auth("dave")
     monkeypatch.setenv("DATABASE_URL", str(client.app.state.engine.url))

@@ -3,7 +3,9 @@
 - The admin role lives in the database and is granted only on the server itself
   (python -m app.cli make-admin <user>); no endpoint can grant it.
 - Every action needs a recent password check: POST /api/admin/unlock returns a 10-minute
-  X-Admin-Token. Unlock attempts are rate limited like logins.
+  X-Admin-Token. Unlock attempts are rate limited like logins (per IP), and the admin
+  password allows 2 wrong tries a minute per account (unlock and server key change).
+- The admin log keeps one week.
 - Admins see accounts and counts, never the content of other people's workouts.
 - Every action is written to the admin log.
 """
@@ -14,7 +16,7 @@ import time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from sqlalchemy import case, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.orm import Session
 
 from .config import Settings
@@ -27,7 +29,7 @@ from .deps import (
     unlocked_admin,
 )
 from .models import AdminLog, Doc, User
-from .rate_limit import extract_client_ip
+from .rate_limit import SlidingWindowRateLimiter, extract_client_ip
 from .schemas import (
     AdminDelete,
     AdminDisable,
@@ -49,11 +51,39 @@ Cfg = Annotated[Settings, Depends(get_settings)]
 Admin = Annotated[User, Depends(unlocked_admin)]
 
 
+LOG_RETENTION_MS = 7 * 24 * 3600 * 1000
+
+
 def _now_ms() -> int:
     return int(time.time() * 1000)
 
 
+def prune_admin_log(db: Session) -> None:
+    """The admin log keeps one week (IPs included), then forgets. The caller commits."""
+    db.execute(delete(AdminLog).where(AdminLog.at < _now_ms() - LOG_RETENTION_MS))
+
+
+def _check_admin_password(db: Session, request: Request, admin: User, password: str, action: str) -> None:
+    """Password typed again by an admin: 2 wrong tries a minute per account (429 past that).
+    Only failures count, so a typo then the right password then an action still go through."""
+    limiter: SlidingWindowRateLimiter = request.app.state.admin_password_limiter
+    key = f"admin:{admin.id}"
+    retry_after = limiter.blocked(key)
+    if retry_after is not None:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Too many attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    if not verify_password(password, admin.password_hash):
+        limiter.record(key)
+        _log(db, request, admin, f"{action}_failed")
+        db.commit()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Wrong password")
+
+
 def _log(db: Session, request: Request, admin: User, action: str, target: str | None = None) -> None:
+    prune_admin_log(db)
     db.add(
         AdminLog(
             at=_now_ms(),
@@ -90,10 +120,7 @@ def unlock(
     cfg: Cfg,
     fp: Annotated[str, Depends(get_key_fingerprint)],
 ) -> AdminUnlockOut:
-    if not verify_password(body.password, admin.password_hash):
-        _log(db, request, admin, "unlock_failed")
-        db.commit()
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Wrong password")
+    _check_admin_password(db, request, admin, body.password, "unlock")
     _log(db, request, admin, "unlock")
     db.commit()
     return AdminUnlockOut(
@@ -169,6 +196,8 @@ def delete_user(user_id: int, body: AdminDelete, request: Request, admin: Admin,
 def admin_log(
     admin: Admin, db: DB, limit: Annotated[int, Query(ge=1, le=500)] = 100
 ) -> list[AdminLogOut]:
+    prune_admin_log(db)
+    db.commit()
     rows = db.scalars(select(AdminLog).order_by(AdminLog.at.desc(), AdminLog.id.desc()).limit(limit)).all()
     return [
         AdminLogOut(at=r.at, admin_username=r.admin_username, action=r.action, target=r.target, ip=r.ip)
@@ -182,8 +211,7 @@ def change_server_key(
 ) -> AdminServerKeyOut:
     """New server key: every device is signed out and must type the new key, except this one
     (a fresh session token is returned)."""
-    if not verify_password(body.password, admin.password_hash):
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Wrong password")
+    _check_admin_password(db, request, admin, body.password, "server_key")
     new_key = (body.new_key or "").strip() or secrets.token_urlsafe(18)
     if len(new_key) < MIN_KEY_LENGTH:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "key_too_short")
