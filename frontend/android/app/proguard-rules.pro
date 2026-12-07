@@ -19,3 +19,13 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# WorkManager (friends' records check) builds its Room database by reflection:
+# without these rules R8 drops WorkDatabase_Impl's constructor and the app
+# crashes at launch (androidx.startup.InitializationProvider, v0.3.12).
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+# Workers are created by class name.
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
