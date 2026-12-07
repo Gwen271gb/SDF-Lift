@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { ApiError, type TokenOut } from '@/lib/api'
 import { call } from '@/lib/api.account'
 
@@ -44,11 +45,44 @@ export function isAdminLocked(err: unknown): boolean {
   return err instanceof ApiError && err.status === 403 && err.message === ADMIN_UNLOCK_REQUIRED
 }
 
+/**
+ * Too many wrong admin passwords (429): the server refuses any try until this time (ms).
+ * Kept in memory so leaving and reopening the panel still shows the wait.
+ */
+let passwordBlockedUntil = 0
+
+function noteRateLimited(err: unknown): never {
+  if (err instanceof ApiError && err.status === 429) {
+    passwordBlockedUntil = Date.now() + (err.retryAfter ?? 60) * 1000
+  }
+  throw err
+}
+
+/** Seconds before the admin password can be typed again (0 = it can). */
+export function adminPasswordWaitSeconds(): number {
+  return Math.max(0, Math.ceil((passwordBlockedUntil - Date.now()) / 1000))
+}
+
+/** adminPasswordWaitSeconds(), refreshed every half second while the component is shown. */
+export function useAdminPasswordWait(): number {
+  const [seconds, setSeconds] = useState(adminPasswordWaitSeconds)
+  useEffect(() => {
+    const id = window.setInterval(() => setSeconds(adminPasswordWaitSeconds()), 500)
+    return () => window.clearInterval(id)
+  }, [])
+  return seconds
+}
+
+/** "0:45", "12:00" */
+export function formatAdminWait(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
 export async function apiAdminUnlock(password: string): Promise<void> {
   const res = await call<{ admin_token: string; expires_in: number }>('/admin/unlock', {
     method: 'POST',
     body: { password },
-  })
+  }).catch(noteRateLimited)
   // A little margin so a request never leaves with a token about to expire.
   adminToken = { token: res.admin_token, expiresAt: Date.now() + (res.expires_in - 20) * 1000 }
 }
@@ -84,4 +118,4 @@ export const apiAdminChangeServerKey = (password: string, newKey?: string) =>
   adminCall<TokenOut & { server_key: string }>('/admin/server-key', {
     method: 'POST',
     body: { password, new_key: newKey?.trim() || null },
-  })
+  }).catch(noteRateLimited)

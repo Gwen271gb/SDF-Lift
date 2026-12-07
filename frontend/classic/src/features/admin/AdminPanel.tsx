@@ -25,7 +25,10 @@ import {
   apiAdminSetDisabled,
   apiAdminUnlock,
   apiAdminUsers,
+  adminPasswordWaitSeconds,
+  formatAdminWait,
   isAdminLocked,
+  useAdminPasswordWait,
   isAdminUnlocked,
   lockAdmin,
   type AdminLogEntry,
@@ -128,14 +131,36 @@ function Spinner() {
   )
 }
 
+/** Big, impossible-to-miss notice while the server refuses admin password tries. */
+function PasswordBlocked({ seconds }: { seconds: number }) {
+  const { t } = useI18n()
+  return (
+    <div
+      role="alert"
+      className="flex flex-col items-center gap-1 rounded-2xl border border-red-500/40 bg-red-500/10 px-4 py-5 text-center"
+    >
+      <Ban className="h-7 w-7 text-red-400" />
+      <p className="text-[18px] font-semibold text-red-300">{t('Trop d’essais ratés', 'Too many wrong tries')}</p>
+      <p className="text-[13px] text-zinc-300">{t('Impossible de réessayer pour l’instant.', 'You cannot try again for now.')}</p>
+      <p
+        className="text-[36px] font-bold leading-tight text-white tabular-nums"
+        aria-label={t(`${seconds} secondes`, `${seconds} seconds`)}
+      >
+        {formatAdminWait(seconds)}
+      </p>
+    </div>
+  )
+}
+
 function UnlockForm({ onUnlocked }: { onUnlocked: () => void }) {
   const { t } = useI18n()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const wait = useAdminPasswordWait()
 
   const submit = async () => {
-    if (!password || busy) return
+    if (!password || busy || adminPasswordWaitSeconds() > 0) return
     setBusy(true)
     setError(null)
     try {
@@ -144,8 +169,7 @@ function UnlockForm({ onUnlocked }: { onUnlocked: () => void }) {
       onUnlocked()
     } catch (err) {
       if (err instanceof ApiError && err.status === 400) setError(t('Mot de passe incorrect', 'Wrong password'))
-      else if (err instanceof ApiError && err.status === 429)
-        setError(t('Trop de tentatives, réessaie plus tard', 'Too many attempts, try again later'))
+      else if (err instanceof ApiError && err.status === 429) setPassword('') // PasswordBlocked takes over
       else if (err instanceof ApiError && err.status === 403)
         setError(t('Ce compte n’est plus administrateur.', 'This account is no longer an admin.'))
       else setError(t('Serveur injoignable', 'Server unreachable'))
@@ -169,13 +193,15 @@ function UnlockForm({ onUnlocked }: { onUnlocked: () => void }) {
         </div>
         <p className="text-[13px] text-zinc-400">
           {t(
-            'Retape ton mot de passe pour ouvrir le panneau (10 minutes).',
-            'Type your password again to open the panel (10 minutes).',
+            'Retape ton mot de passe pour ouvrir le panneau. Il reste ouvert 10 minutes.',
+            'Type your password again to open the panel. It stays open for 10 minutes.',
           )}
         </p>
+        {wait > 0 && <PasswordBlocked seconds={wait} />}
         <input
           type="password"
           value={password}
+          disabled={wait > 0}
           onChange={(e) => {
             setPassword(e.target.value)
             setError(null)
@@ -183,10 +209,10 @@ function UnlockForm({ onUnlocked }: { onUnlocked: () => void }) {
           placeholder={t('Mot de passe', 'Password')}
           aria-label={t('Mot de passe', 'Password')}
           autoComplete="current-password"
-          className={inputClass}
+          className={cn(inputClass, 'disabled:opacity-40')}
         />
-        {error && <ErrorText>{error}</ErrorText>}
-        <Button type="submit" size="md" fullWidth disabled={!password || busy}>
+        {error && wait === 0 && <ErrorText>{error}</ErrorText>}
+        <Button type="submit" size="md" fullWidth disabled={!password || busy || wait > 0}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           {t('Déverrouiller', 'Unlock')}
         </Button>
@@ -504,11 +530,12 @@ function ServerTab({ onError, onLocked }: { onError: (err: unknown) => void; onL
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [newKey, setNewKey] = useState<string | null>(null)
+  const wait = useAdminPasswordWait()
 
   const keyTooShort = customKey.trim().length > 0 && customKey.trim().length < 16
 
   const submit = async () => {
-    if (!password || keyTooShort || busy) return
+    if (!password || keyTooShort || busy || adminPasswordWaitSeconds() > 0) return
     setBusy(true)
     setError(null)
     try {
@@ -526,6 +553,7 @@ function ServerTab({ onError, onLocked }: { onError: (err: unknown) => void; onL
       if (err instanceof ApiError && err.status === 400) setError(t('Mot de passe incorrect', 'Wrong password'))
       else if (err instanceof ApiError && err.status === 422)
         setError(t('La clé doit faire au moins 16 caractères', 'The key must be at least 16 characters'))
+      else if (err instanceof ApiError && err.status === 429) setPassword('') // PasswordBlocked takes over
       else onError(err)
     } finally {
       setBusy(false)
@@ -584,9 +612,11 @@ function ServerTab({ onError, onLocked }: { onError: (err: unknown) => void; onL
         {keyTooShort && (
           <p className="px-1 text-[12px] text-amber-300">{t('16 caractères minimum', '16 characters minimum')}</p>
         )}
+        {wait > 0 && <PasswordBlocked seconds={wait} />}
         <input
           type="password"
           value={password}
+          disabled={wait > 0}
           onChange={(e) => {
             setPassword(e.target.value)
             setError(null)
@@ -594,10 +624,16 @@ function ServerTab({ onError, onLocked }: { onError: (err: unknown) => void; onL
           placeholder={t('Ton mot de passe', 'Your password')}
           aria-label={t('Ton mot de passe', 'Your password')}
           autoComplete="current-password"
-          className={inputClass}
+          className={cn(inputClass, 'disabled:opacity-40')}
         />
-        {error && <ErrorText>{error}</ErrorText>}
-        <Button type="submit" size="md" variant="danger" fullWidth disabled={!password || keyTooShort || busy}>
+        {error && wait === 0 && <ErrorText>{error}</ErrorText>}
+        <Button
+          type="submit"
+          size="md"
+          variant="danger"
+          fullWidth
+          disabled={!password || keyTooShort || busy || wait > 0}
+        >
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           {t('Changer la clé du serveur', 'Change the server key')}
         </Button>

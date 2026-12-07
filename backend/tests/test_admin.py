@@ -168,7 +168,8 @@ def test_admin_password_allows_two_wrong_tries_a_minute(tmp_path):
 
     from .conftest import make_settings
 
-    app = create_app(make_settings(tmp_path, rate_limit_enabled=True, rate_limit_per_minute=100, rate_limit_per_hour=1000))
+    # RATE_LIMIT_ENABLED=false (as in the dev sandbox) does not lift the admin password limit.
+    app = create_app(make_settings(tmp_path))
     Base.metadata.create_all(app.state.engine)
     now = [1000.0]
     app.state.admin_password_limiter._clock = lambda: now[0]

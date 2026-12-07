@@ -25,7 +25,10 @@ import {
   apiAdminSetDisabled,
   apiAdminUnlock,
   apiAdminUsers,
+  adminPasswordWaitSeconds,
+  formatAdminWait,
   isAdminLocked,
+  useAdminPasswordWait,
   isAdminUnlocked,
   lockAdmin,
   type AdminLogEntry,
@@ -119,14 +122,30 @@ function ErrorBox({ children }: { children: string }) {
   )
 }
 
+/** Big, impossible-to-miss notice while the server refuses admin password tries. */
+function PasswordBlocked({ seconds }: { seconds: number }) {
+  const { t } = useI18n()
+  return (
+    <div role="alert" className="flex flex-col items-center gap-1 rounded-m3-large bg-error-container px-4 py-5 text-center text-on-error-container">
+      <Ban className="h-8 w-8" />
+      <p className="text-title-large">{t('Trop d’essais ratés', 'Too many wrong tries')}</p>
+      <p className="text-body-medium">{t('Impossible de réessayer pour l’instant.', 'You cannot try again for now.')}</p>
+      <p className="text-display-small tabular-nums" aria-label={t(`${seconds} secondes`, `${seconds} seconds`)}>
+        {formatAdminWait(seconds)}
+      </p>
+    </div>
+  )
+}
+
 function UnlockForm({ onUnlocked }: { onUnlocked: () => void }) {
   const { t } = useI18n()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const wait = useAdminPasswordWait()
 
   const submit = async () => {
-    if (!password || busy) return
+    if (!password || busy || adminPasswordWaitSeconds() > 0) return
     setBusy(true)
     setError(null)
     try {
@@ -135,8 +154,7 @@ function UnlockForm({ onUnlocked }: { onUnlocked: () => void }) {
       onUnlocked()
     } catch (err) {
       if (err instanceof ApiError && err.status === 400) setError(t('Mot de passe incorrect', 'Wrong password'))
-      else if (err instanceof ApiError && err.status === 429)
-        setError(t('Trop de tentatives, réessaie plus tard', 'Too many attempts, try again later'))
+      else if (err instanceof ApiError && err.status === 429) setPassword('') // PasswordBlocked takes over
       else if (err instanceof ApiError && err.status === 403)
         setError(t('Ce compte n’est plus administrateur.', 'This account is no longer an admin.'))
       else setError(t('Serveur injoignable', 'Server unreachable'))
@@ -155,23 +173,25 @@ function UnlockForm({ onUnlocked }: { onUnlocked: () => void }) {
     >
       <p className="text-body-medium text-on-surface-variant">
         {t(
-          'Retape ton mot de passe pour ouvrir le panneau (10 minutes).',
-          'Type your password again to open the panel (10 minutes).',
+          'Retape ton mot de passe pour ouvrir le panneau. Il reste ouvert 10 minutes.',
+          'Type your password again to open the panel. It stays open for 10 minutes.',
         )}
       </p>
+      {wait > 0 && <PasswordBlocked seconds={wait} />}
       <TextField
         label={t('Mot de passe', 'Password')}
         leadingIcon={Lock}
         revealable
         value={password}
+        disabled={wait > 0}
         onChange={(v) => {
           setPassword(v)
           setError(null)
         }}
         autoComplete="current-password"
       />
-      {error && <ErrorBox>{error}</ErrorBox>}
-      <Button type="submit" size="md" fullWidth disabled={!password || busy}>
+      {error && wait === 0 && <ErrorBox>{error}</ErrorBox>}
+      <Button type="submit" size="md" fullWidth disabled={!password || busy || wait > 0}>
         {busy && <Loader2 className="h-5 w-5 animate-spin" />}
         {t('Déverrouiller', 'Unlock')}
       </Button>
@@ -494,11 +514,12 @@ function ServerTab({ onError, onLocked }: { onError: (err: unknown) => void; onL
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [newKey, setNewKey] = useState<string | null>(null)
+  const wait = useAdminPasswordWait()
 
   const keyTooShort = customKey.trim().length > 0 && customKey.trim().length < 16
 
   const submit = async () => {
-    if (!password || keyTooShort || busy) return
+    if (!password || keyTooShort || busy || adminPasswordWaitSeconds() > 0) return
     setBusy(true)
     setError(null)
     try {
@@ -516,6 +537,7 @@ function ServerTab({ onError, onLocked }: { onError: (err: unknown) => void; onL
       if (err instanceof ApiError && err.status === 400) setError(t('Mot de passe incorrect', 'Wrong password'))
       else if (err instanceof ApiError && err.status === 422)
         setError(t('La clé doit faire au moins 16 caractères', 'The key must be at least 16 characters'))
+      else if (err instanceof ApiError && err.status === 429) setPassword('') // PasswordBlocked takes over
       else onError(err)
     } finally {
       setBusy(false)
@@ -571,19 +593,27 @@ function ServerTab({ onError, onLocked }: { onError: (err: unknown) => void; onL
         error={keyTooShort}
         autoComplete="off"
       />
+      {wait > 0 && <PasswordBlocked seconds={wait} />}
       <TextField
         label={t('Ton mot de passe', 'Your password')}
         leadingIcon={Lock}
         revealable
         value={password}
+        disabled={wait > 0}
         onChange={(v) => {
           setPassword(v)
           setError(null)
         }}
         autoComplete="current-password"
       />
-      {error && <ErrorBox>{error}</ErrorBox>}
-      <Button type="submit" size="md" variant="error" fullWidth disabled={!password || keyTooShort || busy}>
+      {error && wait === 0 && <ErrorBox>{error}</ErrorBox>}
+      <Button
+        type="submit"
+        size="md"
+        variant="error"
+        fullWidth
+        disabled={!password || keyTooShort || busy || wait > 0}
+      >
         {busy && <Loader2 className="h-5 w-5 animate-spin" />}
         {t('Changer la clé du serveur', 'Change the server key')}
       </Button>

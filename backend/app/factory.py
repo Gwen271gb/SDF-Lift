@@ -36,16 +36,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         enabled=settings.rate_limit_enabled,
     )
     # Admin password (unlock, server key change): 2 wrong tries a minute per admin account,
-    # whatever the IP, on top of the per-IP limit above.
-    app.state.admin_password_limiter = SlidingWindowRateLimiter(
-        per_minute=2, per_hour=10, enabled=settings.rate_limit_enabled
-    )
+    # whatever the IP, on top of the per-IP limit above. Always on: RATE_LIMIT_ENABLED=false
+    # (dev sandbox, tests) does not lift it.
+    app.state.admin_password_limiter = SlidingWindowRateLimiter(per_minute=2, per_hour=10)
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_origins,
             allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
             allow_headers=["Authorization", "Content-Type", SERVER_KEY_HEADER, ADMIN_TOKEN_HEADER],
+            expose_headers=["Retry-After"],  # the app shows how long to wait after a 429
         )
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_body_bytes)
     app.add_exception_handler(RequestValidationError, _validation_error)

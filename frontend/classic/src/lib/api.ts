@@ -13,9 +13,12 @@ export interface AuthState {
 
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  /** Seconds to wait before trying again (Retry-After of a 429), when the server sent it. */
+  retryAfter: number | null
+  constructor(status: number, message: string, retryAfter: number | null = null) {
     super(message)
     this.status = status
+    this.retryAfter = retryAfter
   }
 }
 
@@ -228,6 +231,12 @@ const TIMEOUT_MS = 20_000
 interface HttpResult {
   status: number
   data: unknown
+  retryAfter: number | null
+}
+
+function parseRetryAfter(value: string | null | undefined): number | null {
+  const seconds = Number(value)
+  return value && Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null
 }
 
 function parseMaybeJson(data: unknown): unknown {
@@ -251,7 +260,7 @@ async function send(
   body: unknown,
 ): Promise<HttpResult> {
   if (isNativeApp()) {
-    let res: { status: number; data: unknown }
+    let res: { status: number; data: unknown; headers?: Record<string, string> }
     try {
       res = await CapacitorHttp.request({
         url,
@@ -264,7 +273,8 @@ async function send(
     } catch (err) {
       throw new TypeError(err instanceof Error ? err.message : 'network-error')
     }
-    return { status: res.status, data: parseMaybeJson(res.data) }
+    const retryHeader = Object.entries(res.headers ?? {}).find(([k]) => k.toLowerCase() === 'retry-after')?.[1]
+    return { status: res.status, data: parseMaybeJson(res.data), retryAfter: parseRetryAfter(retryHeader) }
   }
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS)
@@ -276,7 +286,11 @@ async function send(
       signal: controller.signal,
     })
     const text = res.status === 204 ? '' : await res.text()
-    return { status: res.status, data: text ? parseMaybeJson(text) : undefined }
+    return {
+      status: res.status,
+      data: text ? parseMaybeJson(text) : undefined,
+      retryAfter: parseRetryAfter(res.headers.get('retry-after')),
+    }
   } finally {
     window.clearTimeout(timer)
   }
@@ -310,7 +324,7 @@ export async function apiRequest<T>(path: string, init: ApiRequestInit = {}): Pr
       res.data && typeof res.data === 'object' && typeof (res.data as { detail?: unknown }).detail === 'string'
         ? (res.data as { detail: string }).detail
         : ''
-    throw new ApiError(res.status, detail || `HTTP ${res.status}`)
+    throw new ApiError(res.status, detail || `HTTP ${res.status}`, res.retryAfter)
   }
   return res.data as T
 }
