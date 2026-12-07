@@ -460,8 +460,8 @@ export function SettingsView({
             <SwitchRow
               label={t('Minuteur dans les notifications', 'Timer in notifications')}
               description={t(
-                'Temps de repos restant visible hors de l’app, avec −15 s, +15 s et Passer',
-                'Remaining rest time shown outside the app, with −15 s, +15 s and Skip',
+                'Repos restant et prochaine série visibles hors de l’app, même écran verrouillé : +30 s, Passer, Valider la série',
+                'Remaining rest and next set shown outside the app, even on the lock screen: +30 s, Skip, Log set',
               )}
               checked={settings.restTimerNotificationEnabled ?? true}
               ariaLabel={t('Minuteur dans les notifications', 'Timer in notifications')}
@@ -479,6 +479,32 @@ export function SettingsView({
               }}
             />
           )}
+
+          <SwitchRow
+            label={t('Records des amis', 'Friends’ records')}
+            description={t(
+              isRestNotificationSupported()
+                ? 'Notification quand un ami bat un record (compte connecté, même app fermée)'
+                : 'Message dans l’app quand un ami bat un record (compte connecté)',
+              isRestNotificationSupported()
+                ? 'Notification when a friend sets a record (signed in, even with the app closed)'
+                : 'Message in the app when a friend sets a record (signed in)',
+            )}
+            checked={settings.friendPrNotificationsEnabled ?? true}
+            ariaLabel={t('Records des amis', 'Friends’ records')}
+            onChange={async (checked) => {
+              if (checked && isRestNotificationSupported() && !(await requestRestNotificationPermission())) {
+                toast.error(
+                  t(
+                    'Autorise les notifications de Motion dans les réglages Android',
+                    'Allow Motion notifications in the Android settings',
+                  ),
+                )
+                return
+              }
+              updateSettings({ friendPrNotificationsEnabled: checked })
+            }}
+          />
 
           <div className="px-4 py-3 text-label-small leading-relaxed text-outline">
             {t('En mode silencieux sur téléphone, les alertes sonores du navigateur peuvent être coupées.', 'In silent mode on phones, browser sound alerts may be muted.')}

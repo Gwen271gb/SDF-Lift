@@ -1,5 +1,5 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
-import type { SyncDocWire } from '@/lib/sync'
+import type { SyncDocWire } from './sync'
 
 const AUTH_KEY = 'sdf_lift_auth_v1'
 export const SERVER_URL_KEY = 'sdf_lift_server_url_v1'

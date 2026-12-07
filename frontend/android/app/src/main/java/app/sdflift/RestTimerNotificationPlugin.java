@@ -39,8 +39,11 @@ import java.util.List;
  *   Android 16+, a promoted Live Update (countdown chip in the status bar)
  * - "classic": a plain monochrome notification with a standard progress bar
  *
- * Buttons (-15 s, +15 s, skip / resume) are sent back to the web app as
- * "action" events. When the rest ends while the app is in the background, a
+ * Buttons (+30 s, skip / resume, validate set) are sent back to the web app as
+ * "action" events. Between two rests ("ready" state) the notification shows the
+ * next set of the workout with a "Validate set" button, usable from the lock
+ * screen (broadcast actions do not need the phone to be unlocked).
+ * When the rest ends while the app is in the background, a
  * "rest is over" alert replaces the notification. Its sound and vibration follow
  * the app settings (rest sound / "Fin du repos" vibration): one channel per combination,
  * since a channel's sound and vibration cannot change once created.
@@ -60,7 +63,7 @@ public class RestTimerNotificationPlugin extends Plugin {
     private static final int ID_TIMER = 4101;
     private static final int ID_DONE = 4102;
     private static final String ACTION_PREFIX = "app.sdflift.REST_TIMER.";
-    private static final String[] ACTIONS = { "minus", "plus", "skip", "toggle" };
+    private static final String[] ACTIONS = { "minus", "plus", "plus30", "skip", "toggle", "validate" };
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private BroadcastReceiver receiver;
@@ -77,6 +80,11 @@ public class RestTimerNotificationPlugin extends Plugin {
     private Integer accentColor = null;
     private String title = "";
     private String text = "";
+    // Next set of the workout ("ready" state and "Validate set" button).
+    private String nextTitle = null;
+    private String nextText = "";
+    private boolean canValidate = false;
+    private long workoutStartedAtMs = 0;
     private JSObject labels = new JSObject();
     // App settings: rest sound on / "Fin du repos" vibration on.
     private boolean alertSound = true;
@@ -103,8 +111,11 @@ public class RestTimerNotificationPlugin extends Plugin {
             public void onReceive(Context context, Intent intent) {
                 String action = intent.getAction();
                 if (action == null || !action.startsWith(ACTION_PREFIX)) return;
+                String name = action.substring(ACTION_PREFIX.length());
+                // The "rest is over" alert has done its job once the set is logged.
+                if ("validate".equals(name)) manager().cancel(ID_DONE);
                 JSObject data = new JSObject();
-                data.put("action", action.substring(ACTION_PREFIX.length()));
+                data.put("action", name);
                 notifyListeners("action", data, true);
             }
         };
@@ -182,6 +193,10 @@ public class RestTimerNotificationPlugin extends Plugin {
         alertVibrate = !Boolean.FALSE.equals(call.getBoolean("alertVibrate", true));
         title = call.getString("title", "");
         text = call.getString("text", "");
+        nextTitle = call.getString("nextTitle");
+        nextText = call.getString("nextText", "");
+        canValidate = Boolean.TRUE.equals(call.getBoolean("canValidate", false));
+        workoutStartedAtMs = call.getLong("workoutStartedAtMs", 0L);
         JSObject l = call.getObject("labels");
         if (l != null) labels = l;
         accentColor = null;
@@ -205,15 +220,21 @@ public class RestTimerNotificationPlugin extends Plugin {
             // The web app noticed the end of the rest before our own tick did.
             boolean endedNow = "running".equals(previous) && !countUp
                 && System.currentTimeMillis() >= previousEnd - 1500;
-            manager().cancel(ID_TIMER);
+            if ("ready".equals(state)) postReady();
+            else manager().cancel(ID_TIMER);
             if (endedNow) postDone();
         }
         call.resolve();
     }
 
     private void finish() {
-        state = "idle";
-        manager().cancel(ID_TIMER);
+        if (nextTitle != null) {
+            state = "ready";
+            postReady();
+        } else {
+            state = "idle";
+            manager().cancel(ID_TIMER);
+        }
         postDone();
     }
 
@@ -311,13 +332,17 @@ public class RestTimerNotificationPlugin extends Plugin {
             b.setContentText(label("paused", "En pause") + " · " + formatTime(remainingSeconds));
         }
 
+        // At most 3 buttons: "Validate set" (when the next set can be logged)
+        // takes the place of -15 s.
         if (countUp) {
             b.addAction(0, label("skip", "Passer"), actionIntent("skip", 3));
             b.addAction(0, running ? label("pause", "Pause") : label("resume", "Reprendre"), actionIntent("toggle", 4));
+            if (canValidate) b.addAction(0, label("validate", "Valider la série"), actionIntent("validate", 5));
         } else if (running) {
-            b.addAction(0, label("minus", "−15 s"), actionIntent("minus", 1));
-            b.addAction(0, label("plus", "+15 s"), actionIntent("plus", 2));
+            if (!canValidate) b.addAction(0, label("minus", "−15 s"), actionIntent("minus", 1));
+            b.addAction(0, label("plus30", "+30 s"), actionIntent("plus30", 6));
             b.addAction(0, label("skip", "Passer"), actionIntent("skip", 3));
+            if (canValidate) b.addAction(0, label("validate", "Valider la série"), actionIntent("validate", 5));
         } else {
             b.addAction(0, label("resume", "Reprendre"), actionIntent("toggle", 4));
             b.addAction(0, label("skip", "Passer"), actionIntent("skip", 3));
@@ -345,6 +370,35 @@ public class RestTimerNotificationPlugin extends Plugin {
         manager().notify(ID_TIMER, b.build());
     }
 
+    /** Between two rests: the next set, the workout time and "Validate set". */
+    private void postReady() {
+        if (!granted() || nextTitle == null) {
+            manager().cancel(ID_TIMER);
+            return;
+        }
+        boolean material = !"classic".equals(variant);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(getContext(), CHANNEL_TIMER)
+            .setSmallIcon(R.drawable.ic_stat_rest_timer)
+            .setContentTitle(nextTitle)
+            .setContentText(nextText)
+            .setSubText(label("next", "Prochaine série"))
+            .setContentIntent(openApp())
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+        if (workoutStartedAtMs > 0) {
+            b.setUsesChronometer(true).setWhen(workoutStartedAtMs).setShowWhen(true);
+        } else {
+            b.setShowWhen(false);
+        }
+        if (canValidate) b.addAction(0, label("validate", "Valider la série"), actionIntent("validate", 5));
+        if (material && accentColor != null) b.setColor(accentColor);
+        if (!material) b.setColor(Color.WHITE);
+        manager().notify(ID_TIMER, b.build());
+    }
+
     private void postDone() {
         if (foreground || !granted()) return;
         boolean material = !"classic".equals(variant);
@@ -363,6 +417,7 @@ public class RestTimerNotificationPlugin extends Plugin {
         if (alertSound) b.setDefaults(NotificationCompat.DEFAULT_SOUND);
         if (alertVibrate) b.setVibrate(DONE_VIBRATION);
         if (!alertSound && !alertVibrate) b.setSilent(true);
+        if (canValidate) b.addAction(0, label("validate", "Valider la série"), actionIntent("validate", 5));
         if (material && accentColor != null) b.setColor(accentColor);
         if (!material) b.setColor(Color.WHITE);
         manager().notify(ID_DONE, b.build());

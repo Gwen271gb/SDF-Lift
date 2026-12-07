@@ -162,6 +162,27 @@ class FeedItem(BaseModel):
     exercises: list[FeedExercise]
 
 
+class FriendPr(BaseModel):
+    username: str
+    display_name: str | None
+    workout_id: str
+    workout_title: str
+    startedAt: str
+    exerciseId: str
+    # Name of a friend's custom exercise (unknown to the other phones), else None.
+    exerciseName: str | None = None
+    kind: str  # "weight" (heaviest set ever) | "e1rm" (best estimated 1RM)
+    weightKg: float
+    reps: int
+    e1rmKg: float
+
+
+class FriendPrsOut(BaseModel):
+    # Pass it back as `since` next time.
+    server_time: int
+    items: list[FriendPr]
+
+
 class DocIn(BaseModel):
     kind: Kind
     id: str = Field(min_length=1, max_length=128)

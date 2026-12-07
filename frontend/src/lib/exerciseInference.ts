@@ -1,4 +1,4 @@
-import type { ExerciseCategory, ExerciseDefinition, MovementPattern } from '@/types/workout'
+import type { ExerciseCategory, ExerciseDefinition, MovementPattern } from '../types/workout'
 
 type Muscles = Pick<ExerciseDefinition, 'primaryMuscles' | 'secondaryMuscles' | 'pattern'>
 

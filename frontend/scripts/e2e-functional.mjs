@@ -112,6 +112,13 @@ async function runE2E() {
       hasTouch: true,
     })
     const page = await context.newPage()
+    // The demo is rebuilt around "today". On a Monday the home week strip has no
+    // workout yet (its ⋮ menu is tested below), so the test runs on the last
+    // Thursday, 18:00 (time keeps flowing from there).
+    const thursday = new Date()
+    thursday.setDate(thursday.getDate() - ((thursday.getDay() - 4 + 7) % 7))
+    thursday.setHours(18, 0, 0, 0)
+    await page.clock.install({ time: thursday })
 
     const consoleErrors = []
     const pageErrors = []

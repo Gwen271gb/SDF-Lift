@@ -6,7 +6,7 @@ import {
   getApiBaseUrl,
   isServerKeyChanged,
   type AuthState,
-} from '@/lib/api'
+} from './api'
 import {
   chunkDocs,
   clearSyncMeta,
@@ -18,7 +18,7 @@ import {
   type SyncDocWire,
   type SyncMeta,
   type SyncSnapshot,
-} from '@/lib/sync'
+} from './sync'
 
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'offline' | 'error'
 

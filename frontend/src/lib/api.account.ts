@@ -1,5 +1,5 @@
-import { apiRequest, loadAuth, type TokenOut } from '@/lib/api'
-import type { SetType, WorkoutColorToken } from '@/types/workout'
+import { apiRequest, loadAuth, type TokenOut } from './api'
+import type { SetType, WorkoutColorToken } from '../types/workout'
 
 /** Account + friends endpoints. They read the stored token; they throw if logged out. */
 

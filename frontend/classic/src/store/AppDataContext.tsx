@@ -1,4 +1,7 @@
+import { useFriendPrNotifications } from '../../../src/lib/friendPrs'
 import { useRestTimerNotification } from '../../../src/lib/restTimerNotification'
+import { describeNextSet, workoutClockStartMs } from '../../../src/lib/nextSet'
+import { formatFrenchNumber } from '@/lib/utils'
 import {
   createContext,
   useCallback,
@@ -41,6 +44,7 @@ import { useDisplayNameSync } from '@/lib/useDisplayNameSync'
 import { useSyncEngine,type SyncStatus } from '@/lib/useSyncEngine'
 import {
   getCatalogLanguage,
+  getAllExercises,
   getExerciseById,
   syncCatalogLanguage,
   syncCustomExercisesRegistry,
@@ -457,7 +461,10 @@ function snapshotOf(s: PersistedState): SyncSnapshot {
     templates: s.templates,
     programFolders: s.programFolders,
     customExercises: s.customExercises,
-    settings: s.settings,
+    // The sync code is shared with the Material interface, whose settings type has
+    // more fields. Both interfaces use the same stored state, so the object does carry
+    // them at runtime; the classic type just does not list them.
+    settings: s.settings as SyncSnapshot['settings'],
     bodyweightKg: s.bodyweightKg,
     bodyweightLog: s.bodyweightLog,
     pinnedGraphs: s.pinnedGraphs,
@@ -693,22 +700,53 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  // Rest timer in the Android notification shade (setting, on by default).
+  // Next set of the workout, for the notification's "Validate set" button.
+  const activeEntries = state.activeSession?.entries
+  const editingLog = Boolean(state.activeSession?.editingLogId)
+  const language = state.settings.language
+  const notificationNextSet = useMemo(
+    () =>
+      describeNextSet(
+        editingLog ? undefined : activeEntries,
+        language === 'en',
+        (id) => getExerciseById(id)?.name,
+        formatFrenchNumber,
+      ),
+    [activeEntries, editingLog, language],
+  )
+  const nextSetRef = useRef(notificationNextSet)
+  nextSetRef.current = notificationNextSet
+  const toggleSetRef = useRef<(exerciseId: string, setId: string) => void>(() => {})
+  const lastValidatedRef = useRef({ setId: '', atMs: 0 })
+
+  // Rest timer + next set in the Android notification shade (setting, on by default).
   useRestTimerNotification({
     enabled: state.settings.restTimerNotificationEnabled ?? true,
     variant: 'classic',
     timer: restTimer,
-    active: Boolean(state.activeSession) && (state.settings.restTimerEnabled ?? true),
+    workoutActive: Boolean(state.activeSession) && !editingLog,
+    restEnabled: state.settings.restTimerEnabled ?? true,
     countUp: Boolean(state.settings.restTimerCountUp),
     alertSound: state.settings.restSoundEnabled !== false && state.settings.restNotificationSound !== 'silent',
     alertVibrate: state.settings.restVibrationEnabled !== false,
     lang: state.settings.language === 'en' ? 'en' : 'fr',
     workoutTitle: state.activeSession?.title,
+    workoutStartedAtMs: state.activeSession ? workoutClockStartMs(state.activeSession) : undefined,
+    nextSet: notificationNextSet,
     onAction: (action) => {
       if (action === 'minus') adjustRestTimer(-15)
       else if (action === 'plus') adjustRestTimer(15)
+      else if (action === 'plus30') adjustRestTimer(30)
       else if (action === 'toggle') toggleRestTimer()
-      else resetRestTimer(restTimer.durationSeconds)
+      else if (action === 'validate') {
+        const next = nextSetRef.current
+        if (!next?.canValidate) return
+        // A second tap before the app has re-rendered would uncheck the set.
+        const last = lastValidatedRef.current
+        if (last.setId === next.setId && Date.now() - last.atMs < 3000) return
+        lastValidatedRef.current = { setId: next.setId, atMs: Date.now() }
+        toggleSetRef.current(next.exerciseId, next.setId)
+      } else resetRestTimer(restTimer.durationSeconds)
     },
   })
 
@@ -783,6 +821,16 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     onUnauthorized,
   })
   const resetSync = engine.reset
+  // Friends' new records: Android notification (background check) or toast (web).
+  useFriendPrNotifications({
+    enabled: state.dataMode === 'real' && (state.settings.friendPrNotificationsEnabled ?? true),
+    account: auth?.username ?? null,
+    token: auth?.token ?? null,
+    lang: state.settings.language === 'en' ? 'en' : 'fr',
+    exerciseNames: () => Object.fromEntries(getAllExercises(true).map((e) => [e.id, e.name])),
+    nameOf: (id) => getExerciseById(id)?.name,
+    show: ({ title, body }) => toast(title, { description: body, duration: 6000 }),
+  })
   useDisplayNameSync(
     auth?.username ?? null,
     state.dataMode === 'real',
@@ -2031,6 +2079,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     adjustRestTimer,
     resetRestTimer,
   ])
+  toggleSetRef.current = value.toggleActiveSetCompleted
 
   return (
     <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>

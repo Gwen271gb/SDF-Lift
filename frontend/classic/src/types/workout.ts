@@ -188,6 +188,8 @@ export interface AppSettings {
   restVibrationEnabled: boolean
   /** Android app: remaining rest time in the notification shade (default on). */
   restTimerNotificationEnabled?: boolean
+  /** Friends' new records as notifications (Android) or toasts (web). Default on. */
+  friendPrNotificationsEnabled?: boolean
   showRirInExerciseHeader: boolean
   oneRmFormula: OneRMFormula
   defaultOverload: ProgressiveOverloadRule

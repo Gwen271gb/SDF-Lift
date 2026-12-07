@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from .config import Settings
 from .db import get_db
 from .deps import ACCOUNT_DISABLED, current_user, get_key_fingerprint, get_settings, rate_limit_auth, require_server_key
-from .friends import days_ago, parse_iso, summarize_workout
+from .friends import days_ago, find_prs, parse_iso, summarize_workout
 from .models import Doc, User
 from .schemas import (
     MAX_TIMESTAMP_MS,
@@ -20,6 +20,8 @@ from .schemas import (
     DocRef,
     FeedItem,
     FriendOut,
+    FriendPr,
+    FriendPrsOut,
     LoginIn,
     MeUpdate,
     PasswordChange,
@@ -176,6 +178,7 @@ def _sharing_workouts(db: Session, me: User, username: str | None = None) -> lis
     for u, d in rows:
         item = summarize_workout(d.id, d.data)
         if item is not None:
+            item["_synced"] = d.synced_at
             out.append((u, item))
     return out
 
@@ -225,9 +228,66 @@ def friends_feed(
     ]
     items.sort(key=lambda p: p[1]["_dt"], reverse=True)
     return [
-        FeedItem(username=u.username, display_name=u.display_name, **{k: v for k, v in i.items() if k != "_dt"})
+        FeedItem(username=u.username, display_name=u.display_name, **{k: v for k, v in i.items() if not k.startswith("_")})
         for u, i in items[:limit]
     ]
+
+# Records older than this are not notified (a friend importing years of history
+# would otherwise send dozens of old records at once).
+FRIEND_PR_MAX_AGE_DAYS = 3
+FRIEND_PR_LIMIT = 20
+
+
+@router.get("/friends/prs", response_model=FriendPrsOut)
+def friends_prs(
+    user: CurrentUser, db: DB, since: Annotated[int, Query(ge=0, le=MAX_TIMESTAMP_MS)] = 0
+) -> FriendPrsOut:
+    """Friends' recent personal records, from workouts synced after `since` (server ms).
+
+    Polled by the app (and by the Android background check) to notify friends' records.
+    Pass the returned `server_time` back as `since`; the app also keeps the ids it has
+    already shown, since an edited workout comes back with a newer sync time.
+    """
+    server_time = _now_ms()
+    by_user: dict[int, tuple[User, list[dict]]] = {}
+    for u, item in _sharing_workouts(db, user):
+        by_user.setdefault(u.id, (u, []))[1].append(item)
+    cutoff = days_ago(FRIEND_PR_MAX_AGE_DAYS)
+    found: list[tuple[User, dict]] = []
+    for u, items in by_user.values():
+        for pr in find_prs(items):
+            if pr["_item"]["_synced"] >= since and pr["_item"]["_dt"] >= cutoff:
+                found.append((u, pr))
+    found.sort(key=lambda p: p[1]["_item"]["_dt"], reverse=True)
+    found = found[:FRIEND_PR_LIMIT]
+    # Names of the friends' own exercises, which the other phones do not know.
+    names: dict[tuple[int, str], str] = {}
+    wanted = {(u.id, pr["exerciseId"]) for u, pr in found}
+    if wanted:
+        rows = db.execute(
+            select(Doc.user_id, Doc.id, Doc.data).where(
+                Doc.kind == "custom_exercise",
+                Doc.deleted.is_(False),
+                Doc.user_id.in_({uid for uid, _ in wanted}),
+            )
+        ).all()
+        for uid, doc_id, data in rows:
+            name = data.get("name") if isinstance(data, dict) else None
+            if (uid, doc_id) in wanted and isinstance(name, str):
+                names[(uid, doc_id)] = name[:120]
+    return FriendPrsOut(
+        server_time=server_time,
+        items=[
+            FriendPr(
+                username=u.username,
+                display_name=u.display_name,
+                exerciseName=names.get((u.id, pr["exerciseId"])),
+                **{k: v for k, v in pr.items() if not k.startswith("_")},
+            )
+            for u, pr in found
+        ],
+    )
+
 
 @router.get("/sync", response_model=SyncPullOut)
 def sync_pull(

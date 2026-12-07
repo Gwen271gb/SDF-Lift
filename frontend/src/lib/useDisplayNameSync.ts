@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { getApiBaseUrl } from '@/lib/api'
-import { apiGetMe, apiPatchMe } from '@/lib/api.account'
+import { getApiBaseUrl } from './api'
+import { apiGetMe, apiPatchMe } from './api.account'
 
 /**
  * Keeps the server display name aligned with the local one. Silent on failure.

@@ -1,5 +1,5 @@
-import type { AppIconId } from '@/lib/appIcon'
-import type { BodyMuscleId } from '@/features/stats/strengthlogBodyPaths'
+import type { AppIconId } from '../lib/appIcon'
+import type { BodyMuscleId } from '../features/stats/strengthlogBodyPaths'
 
 export type WorkoutColorToken =
   | 'cyan'
@@ -188,6 +188,8 @@ export interface AppSettings {
   restVibrationEnabled: boolean
   /** Android app: remaining rest time in the notification shade (default on). */
   restTimerNotificationEnabled?: boolean
+  /** Friends' new records as notifications (Android) or toasts (web). Default on. */
+  friendPrNotificationsEnabled?: boolean
   showRirInExerciseHeader: boolean
   oneRmFormula: OneRMFormula
   defaultOverload: ProgressiveOverloadRule

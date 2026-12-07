@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ApiError, type TokenOut } from '@/lib/api'
-import { call } from '@/lib/api.account'
+import { ApiError, type TokenOut } from './api'
+import { call } from './api.account'
 
 /**
  * Admin panel endpoints (/api/admin/*). The admin role is granted on the server only; every

@@ -182,11 +182,11 @@ async function runAudit() {
     await page.getByRole('button', { name: /Voir la démo/i }).click()
     await waitSettle(page, 650)
 
-    // 01. Home Top
+    // 01. Home Top (Material 3: the greeting header sits at the very top, inside the 16 px page margins)
     const heroBox = await page.locator('[data-home-hero="true"]').boundingBox()
     recordCheck(
       'Home hero flush top (Mobile)',
-      Boolean(heroBox && heroBox.y <= 1 && heroBox.width >= 392),
+      Boolean(heroBox && heroBox.y <= 1 && heroBox.width >= 393 - 2 * 16 - 1),
       heroBox ? `y=${Math.round(heroBox.y)}, w=${Math.round(heroBox.width)}, h=${Math.round(heroBox.height)}` : 'not found',
     )
     const homeWidgetCount = await page.evaluate(() => {
@@ -365,7 +365,7 @@ async function runAudit() {
     // 11. Workout Builder Drawer
     await page.getByRole('button', { name: 'Créer' }).first().click()
     await waitSettle(page, 250)
-    await page.getByText('Nouveau Workout (séance préfaite)').click()
+    await page.getByText('Nouveau workout', { exact: true }).click()
     await waitSettle(page, 500)
     await checkNoHorizontalOverflow(page, '11-workout-builder')
     await page.screenshot({ path: path.join(OUT_DIR, '11-workout-builder.png') })

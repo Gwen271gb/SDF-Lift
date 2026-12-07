@@ -10,7 +10,7 @@ import type {
   PinnedGraphConfig,
   ProgramFolder,
   WorkoutTemplate,
-} from '@/types/workout'
+} from '../types/workout'
 import {
   finiteNumber,
   isObj,
@@ -23,7 +23,7 @@ import {
   sanitizeStringRecord,
   sanitizeTemplate,
   sanitizeWorkoutLog,
-} from '@/lib/syncSanitize'
+} from './syncSanitize'
 
 export type SyncKind =
   | 'workout_log'

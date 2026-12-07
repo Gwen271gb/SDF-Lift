@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SdfHapticsPlugin.class);
         registerPlugin(RestTimerNotificationPlugin.class);
         registerPlugin(AppIconPlugin.class);
+        registerPlugin(FriendPrsPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

@@ -86,6 +86,46 @@ def test_feed_of_one_friend(client, auth):
     assert client.get("/api/friends/feed", headers=a, params={"user": "x" * 65}).status_code == 422
 
 
+def lift(wid, days_ago, sets, exercise="bench"):
+    return {
+        "kind": "workout_log", "id": wid, "updated_at": int(time.time() * 1000), "deleted": False,
+        "data": {"id": wid, "title": wid, "startedAt": iso(days_ago), "durationMinutes": 40,
+                 "entries": [{"exerciseId": exercise, "sets": [
+                     {"id": f"{wid}-{i}", "weightKg": w, "reps": r} for i, (w, r) in enumerate(sets)]}]},
+    }
+
+
+def test_friends_prs(client, auth):
+    a, b, c = auth("alice"), auth("bob"), auth("carol")
+    first = client.get("/api/friends/prs", headers=a).json()
+    assert first["items"] == [] and first["server_time"] > 0
+    client.post("/api/sync", headers=b, json={"docs": [
+        lift("b0", 10, [(100, 5)]),                 # first time: not a record
+        lift("b1", 2, [(105, 3)]),                  # heavier: weight record
+        lift("b2", 1, [(100, 8)]),                  # lighter but better e1RM: e1rm record
+        lift("b3", 0.5, [(90, 5)]),                 # nothing
+        lift("b4", 0.2, [(0, 20)], "pullup"),       # bodyweight: ignored
+        lift("b5", 0.1, [(30, 10)], "my-curl"),     # first time
+        lift("b6", 0.05, [(35, 10)], "my-curl"),    # custom exercise record
+        {"kind": "custom_exercise", "id": "my-curl", "updated_at": 1, "deleted": False,
+         "data": {"id": "my-curl", "name": "Curl maison"}},
+    ]})
+    client.post("/api/sync", headers=c, json={"docs": [lift("c0", 5, [(50, 5)]), lift("c1", 1, [(60, 5)])]})
+    client.patch("/api/me", headers=c, json={"share_with_friends": False})
+    prs = client.get("/api/friends/prs", headers=a).json()["items"]
+    assert [(p["workout_id"], p["kind"]) for p in prs] == [("b6", "weight"), ("b2", "e1rm"), ("b1", "weight")]
+    assert prs[0]["exerciseName"] == "Curl maison" and prs[1]["exerciseName"] is None
+    assert prs[2]["weightKg"] == 105 and prs[2]["reps"] == 3 and prs[2]["username"] == "bob"
+    # Nothing new since the last call; own records are never listed.
+    later = client.get("/api/friends/prs", headers=a, params={"since": first["server_time"] + 10**9}).json()
+    assert later["items"] == []
+    assert client.get("/api/friends/prs", headers=b).json()["items"] == []
+    # Old records (a friend importing history) are not notified.
+    client.post("/api/sync", headers=b, json={"docs": [lift("old0", 30, [(10, 5)], "row"), lift("old1", 20, [(20, 5)], "row")]})
+    assert "old1" not in {p["workout_id"] for p in client.get("/api/friends/prs", headers=a).json()["items"]}
+    assert client.get("/api/friends/prs").status_code == 401
+
+
 def test_cli(client, auth, tmp_path, monkeypatch, capsys):
     alice_h = auth("alice"); auth("bob")
     monkeypatch.setenv("DATABASE_URL", client.app.state.settings.database_url)

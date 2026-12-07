@@ -76,3 +76,52 @@ def summarize_workout(doc_id: str, data: Any) -> dict[str, Any] | None:
 
 def days_ago(n: int) -> datetime:
     return datetime.now(timezone.utc) - timedelta(days=n)
+
+
+def estimated_1rm(weight: float, reps: int) -> float:
+    """Epley, like the app's default formula; a single is the weight itself."""
+    return weight if reps <= 1 else weight * (1 + reps / 30)
+
+
+def find_prs(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Personal records of one user's workouts (feed summaries, any order).
+
+    A workout sets a record on an exercise when its heaviest set beats every earlier
+    workout ("weight"), or else when its best estimated 1RM does ("e1rm"). Warm-ups
+    count, like in the app. The first workout of an exercise is not a record (it
+    would make every new exercise a notification). Bodyweight sets (0 kg) are ignored.
+    """
+    best_weight: dict[str, float] = {}
+    best_e1rm: dict[str, float] = {}
+    out: list[dict[str, Any]] = []
+    for item in sorted(items, key=lambda i: i["_dt"]):
+        for ex in item["exercises"]:
+            sets = [s for s in ex["sets"] if s["weightKg"] > 0 and s["reps"] >= 1]
+            if not sets:
+                continue
+            ex_id = ex["exerciseId"]
+            heaviest = max(sets, key=lambda s: (s["weightKg"], s["reps"]))
+            top = max(sets, key=lambda s: estimated_1rm(s["weightKg"], s["reps"]))
+            top_e1rm = estimated_1rm(top["weightKg"], top["reps"])
+            if ex_id in best_weight:
+                record = None
+                if heaviest["weightKg"] > best_weight[ex_id] + 1e-6:
+                    record = ("weight", heaviest)
+                elif top_e1rm > best_e1rm[ex_id] + 0.05:
+                    record = ("e1rm", top)
+                if record is not None:
+                    kind, s = record
+                    out.append({
+                        "workout_id": item["id"],
+                        "workout_title": item["title"],
+                        "startedAt": item["startedAt"],
+                        "exerciseId": ex_id,
+                        "kind": kind,
+                        "weightKg": s["weightKg"],
+                        "reps": s["reps"],
+                        "e1rmKg": round(estimated_1rm(s["weightKg"], s["reps"]), 1),
+                        "_item": item,
+                    })
+            best_weight[ex_id] = max(best_weight.get(ex_id, 0), heaviest["weightKg"])
+            best_e1rm[ex_id] = max(best_e1rm.get(ex_id, 0), top_e1rm)
+    return out

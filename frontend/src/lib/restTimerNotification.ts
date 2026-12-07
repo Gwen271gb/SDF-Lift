@@ -8,15 +8,30 @@
  * countdown itself. Buttons pressed in the notification come back as actions.
  * The look follows the interface: "material" (theme color, Live Update on
  * Android 16+) or "classic" (plain, monochrome).
+ *
+ * Between two rests ("ready" state) the notification shows the next set of the
+ * workout with a "Validate set" button, so a set can be logged from the lock
+ * screen; validating it starts the rest like a tap on the set's check.
  */
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { useEffect, useRef } from 'react'
 
 export type RestNotificationVariant = 'material' | 'classic'
-export type RestNotificationAction = 'minus' | 'plus' | 'skip' | 'toggle'
+export type RestNotificationAction = 'minus' | 'plus' | 'plus30' | 'skip' | 'toggle' | 'validate'
+
+/** The next set, as shown in the notification. */
+export interface NotificationNextSet {
+  setId: string
+  /** Exercise name. */
+  title: string
+  /** e.g. "80 kg × 5 · série 2/4" */
+  detail: string
+  /** False when the set has no reps yet: only shown, not validated from the notification. */
+  canValidate: boolean
+}
 
 interface UpdateOptions {
-  state: 'running' | 'paused' | 'idle'
+  state: 'running' | 'paused' | 'ready' | 'idle'
   variant: RestNotificationVariant
   countUp: boolean
   /** "Rest is over" alert (app in background): app rest sound / vibration settings. */
@@ -29,6 +44,12 @@ interface UpdateOptions {
   accentColor?: string
   title: string
   text: string
+  /** Next set: title + detail, and whether the "Validate set" button is shown. */
+  nextTitle?: string
+  nextText?: string
+  canValidate: boolean
+  /** Workout start (ready state: the notification counts the workout time). */
+  workoutStartedAtMs?: number
   labels: Record<string, string>
 }
 
@@ -88,8 +109,10 @@ interface Options {
   enabled: boolean
   variant: RestNotificationVariant
   timer: RestTimerSnapshot
-  /** The rest timer is in use (a workout is going on and the timer is on). */
-  active: boolean
+  /** A workout is going on (not the edition of a logged one). */
+  workoutActive: boolean
+  /** The rest timer setting is on. */
+  restEnabled: boolean
   countUp: boolean
   /** Rest sound on (not silent) — used by the background "rest is over" alert. */
   alertSound: boolean
@@ -97,6 +120,10 @@ interface Options {
   alertVibrate: boolean
   lang: 'fr' | 'en'
   workoutTitle?: string
+  /** Wall-clock start of the workout (ms), for the ready state's chronometer. */
+  workoutStartedAtMs?: number
+  /** Next set to do, null when every set is checked. */
+  nextSet: NotificationNextSet | null
   /** Material: the theme's primary color (#rrggbb). */
   accentColor?: string
   onAction: (action: RestNotificationAction) => void
@@ -110,12 +137,15 @@ export function useRestTimerNotification({
   enabled,
   variant,
   timer,
-  active,
+  workoutActive,
+  restEnabled,
   countUp,
   alertSound,
   alertVibrate,
   lang,
   workoutTitle,
+  workoutStartedAtMs,
+  nextSet,
   accentColor,
   onAction,
 }: Options) {
@@ -140,16 +170,30 @@ export function useRestTimerNotification({
   }, [supported])
 
   const atRest = countUp ? timer.remainingSeconds === 0 : timer.remainingSeconds === timer.durationSeconds
+  const resting = restEnabled && (timer.running || !atRest)
   const state: UpdateOptions['state'] =
-    !enabled || !active ? 'idle' : timer.running ? 'running' : atRest ? 'idle' : 'paused'
+    !enabled || !workoutActive
+      ? 'idle'
+      : resting
+        ? timer.running
+          ? 'running'
+          : 'paused'
+        : nextSet
+          ? 'ready'
+          : 'idle'
   // Stable while running: lastUpdatedAtMs moves by whole seconds as remainingSeconds does.
   const anchorMs = countUp
     ? timer.lastUpdatedAtMs - timer.remainingSeconds * 1000
     : timer.lastUpdatedAtMs + timer.remainingSeconds * 1000
+  const nextKey = nextSet ? `${nextSet.setId}|${nextSet.title}|${nextSet.detail}|${nextSet.canValidate}` : '-'
   const key =
     state === 'idle'
       ? 'idle'
-      : `${state}|${variant}|${countUp}|${state === 'running' ? Math.round(anchorMs / 1000) : timer.remainingSeconds}|${timer.durationSeconds}|${accentColor}|${lang}|${workoutTitle}|${alertSound}|${alertVibrate}`
+      : `${state}|${variant}|${countUp}|${state === 'running' ? Math.round(anchorMs / 1000) : timer.remainingSeconds}|${timer.durationSeconds}|${accentColor}|${lang}|${workoutTitle}|${alertSound}|${alertVibrate}|${nextKey}|${state === 'ready' ? workoutStartedAtMs : ''}`
+  const latestNext = useRef(nextSet)
+  latestNext.current = nextSet
+  const latestStart = useRef(workoutStartedAtMs)
+  latestStart.current = workoutStartedAtMs
 
   // Empty at first: the first state is always sent, which also clears a
   // notification left by a previous page load (reload, interface switch).
@@ -163,6 +207,7 @@ export function useRestTimerNotification({
     const en = lang === 'en'
     const t = (fr: string, enText: string) => (en ? enText : fr)
     const { timer: tm, anchorMs: anchor } = latest.current
+    const next = latestNext.current
     const send = () =>
       plugin.update({
         state,
@@ -176,10 +221,17 @@ export function useRestTimerNotification({
         durationSeconds: tm.durationSeconds,
         accentColor: variant === 'material' ? accentColor : undefined,
         title: t('Temps de repos', 'Rest time'),
-        text: workoutTitle ?? '',
+        text: next ? `${t('Ensuite', 'Next')} : ${next.title} · ${next.detail}` : (workoutTitle ?? ''),
+        nextTitle: next?.title,
+        nextText: next ? `${next.detail}${workoutTitle ? ` · ${workoutTitle}` : ''}` : undefined,
+        canValidate: Boolean(next?.canValidate),
+        workoutStartedAtMs: latestStart.current,
         labels: {
           minus: '−15 s',
           plus: '+15 s',
+          plus30: '+30 s',
+          validate: t('Valider la série', 'Log set'),
+          next: t('Prochaine série', 'Next set'),
           skip: t('Passer', 'Skip'),
           pause: 'Pause',
           resume: t('Reprendre', 'Resume'),
@@ -188,10 +240,10 @@ export function useRestTimerNotification({
           doneText: t('C’est reparti pour la série suivante', 'Time for your next set'),
         },
       })
-    // The first rest that starts asks for the permission (once), right when
-    // the notification is about to be useful.
+    // The first rest (or workout) that starts asks for the permission (once),
+    // right when the notification is about to be useful.
     const ready =
-      state === 'running'
+      state === 'running' || state === 'ready'
         ? plugin.checkPermission().then(({ granted }) => {
             if (granted || permissionAsked()) return
             markPermissionAsked()
