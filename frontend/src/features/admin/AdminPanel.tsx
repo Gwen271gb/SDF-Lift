@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
 import {
   Ban,
   CircleAlert,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
+import { MaterialShape } from '@/components/ui/MaterialShape'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { TextField } from '@/components/ui/TextField'
@@ -36,6 +38,7 @@ import {
 } from '@/lib/api.admin'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { springs } from '@/theme'
 
 type Tab = 'users' | 'log' | 'server'
 
@@ -122,17 +125,50 @@ function ErrorBox({ children }: { children: string }) {
   )
 }
 
-/** Big, impossible-to-miss notice while the server refuses admin password tries. */
+/** Expressive shape bubble that pops in when its content changes (lock ↔ blocked). */
+function ShapeBubble({ blocked, size }: { blocked: boolean; size: 'md' | 'lg' }) {
+  const reduce = useReducedMotion()
+  const lg = size === 'lg'
+  return (
+    <motion.span
+      key={blocked ? 'blocked' : 'locked'}
+      className="inline-flex shrink-0"
+      initial={reduce ? false : { scale: 0.6, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={springs.fastSpatial}
+    >
+      <MaterialShape
+        shape={blocked ? 'softBurst' : 'cookie9'}
+        rotate={blocked ? 20 : -12}
+        fill={blocked ? 'fill-error' : 'fill-primary-container'}
+        className={cn(lg ? 'h-24 w-24' : 'h-14 w-14', blocked ? 'text-on-error' : 'text-on-primary-container')}
+      >
+        {blocked ? <Ban className={lg ? 'h-10 w-10' : 'h-7 w-7'} /> : <Lock className={lg ? 'h-10 w-10' : 'h-7 w-7'} />}
+      </MaterialShape>
+    </motion.span>
+  )
+}
+
+function WaitCountdown({ seconds, className }: { seconds: number; className?: string }) {
+  const { t } = useI18n()
+  return (
+    <p className={cn('tabular-nums text-error', className)} aria-label={t(`${seconds} secondes`, `${seconds} seconds`)}>
+      {formatAdminWait(seconds)}
+    </p>
+  )
+}
+
+/** Impossible-to-miss notice (server key form) while the server refuses admin password tries. */
 function PasswordBlocked({ seconds }: { seconds: number }) {
   const { t } = useI18n()
   return (
-    <div role="alert" className="flex flex-col items-center gap-1 rounded-m3-large bg-error-container px-4 py-5 text-center text-on-error-container">
-      <Ban className="h-8 w-8" />
-      <p className="text-title-large">{t('Trop d’essais ratés', 'Too many wrong tries')}</p>
-      <p className="text-body-medium">{t('Impossible de réessayer pour l’instant.', 'You cannot try again for now.')}</p>
-      <p className="text-display-small tabular-nums" aria-label={t(`${seconds} secondes`, `${seconds} seconds`)}>
-        {formatAdminWait(seconds)}
-      </p>
+    <div role="alert" className="flex items-center gap-4 rounded-m3-extra-large bg-error-container p-4 text-on-error-container">
+      <ShapeBubble blocked size="md" />
+      <div className="min-w-0 flex-1">
+        <p className="text-title-large-emphasized">{t('Trop d’essais ratés', 'Too many wrong tries')}</p>
+        <p className="text-body-medium">{t('Impossible de réessayer pour l’instant.', 'You cannot try again for now.')}</p>
+      </div>
+      <WaitCountdown seconds={seconds} className="text-headline-medium-emphasized text-on-error-container" />
     </div>
   )
 }
@@ -163,38 +199,56 @@ function UnlockForm({ onUnlocked }: { onUnlocked: () => void }) {
     }
   }
 
+  const blocked = wait > 0
   return (
     <form
-      className="space-y-3"
+      className="space-y-[3px]"
       onSubmit={(e) => {
         e.preventDefault()
         void submit()
       }}
     >
-      <p className="text-body-medium text-on-surface-variant">
-        {t(
-          'Retape ton mot de passe pour ouvrir le panneau. Il reste ouvert 10 minutes.',
-          'Type your password again to open the panel. It stays open for 10 minutes.',
+      {/* Hero, as the Profile one: big Expressive shape, then the form in a second card. */}
+      <div
+        role={blocked ? 'alert' : undefined}
+        className={cn(
+          'flex flex-col items-center gap-2 rounded-t-[32px] rounded-b-[6px] px-5 pb-6 pt-8 text-center transition-colors duration-m3-medium-2',
+          blocked ? 'bg-error-container/40' : 'bg-surface-container',
         )}
-      </p>
-      {wait > 0 && <PasswordBlocked seconds={wait} />}
-      <TextField
-        label={t('Mot de passe', 'Password')}
-        leadingIcon={Lock}
-        revealable
-        value={password}
-        disabled={wait > 0}
-        onChange={(v) => {
-          setPassword(v)
-          setError(null)
-        }}
-        autoComplete="current-password"
-      />
-      {error && wait === 0 && <ErrorBox>{error}</ErrorBox>}
-      <Button type="submit" size="md" fullWidth disabled={!password || busy || wait > 0}>
-        {busy && <Loader2 className="h-5 w-5 animate-spin" />}
-        {t('Déverrouiller', 'Unlock')}
-      </Button>
+      >
+        <ShapeBubble blocked={blocked} size="lg" />
+        <p className="mt-2 text-headline-small-emphasized text-on-surface">
+          {blocked ? t('Trop d’essais ratés', 'Too many wrong tries') : t('Panneau verrouillé', 'Panel locked')}
+        </p>
+        <p className="max-w-[18rem] text-body-medium text-on-surface-variant">
+          {blocked
+            ? t('Impossible de réessayer pour l’instant.', 'You cannot try again for now.')
+            : t(
+                'Retape ton mot de passe pour ouvrir le panneau. Il reste ouvert 10 minutes.',
+                'Type your password again to open the panel. It stays open for 10 minutes.',
+              )}
+        </p>
+        {blocked && <WaitCountdown seconds={wait} className="text-display-medium-emphasized" />}
+      </div>
+      <div className="space-y-3 rounded-t-[6px] rounded-b-[32px] bg-surface-container p-4">
+        <TextField
+          label={t('Mot de passe', 'Password')}
+          leadingIcon={Lock}
+          revealable
+          value={password}
+          disabled={blocked}
+          onChange={(v) => {
+            setPassword(v)
+            setError(null)
+          }}
+          autoComplete="current-password"
+        />
+        {error && !blocked && <ErrorBox>{error}</ErrorBox>}
+        <Button type="submit" size="md" fullWidth disabled={!password || busy || blocked}>
+          {busy && <Loader2 className="h-5 w-5 animate-spin" />}
+          {t('Déverrouiller', 'Unlock')}
+        </Button>
+      </div>
     </form>
   )
 }
