@@ -93,6 +93,12 @@ export function sanitizeWorkoutLog(v: unknown): Obj | null {
   optional(w, 'templateId', isStr)
   optional(w, 'kcal', isNum)
   optional(w, 'notes', isStr)
+  if ('checkIn' in w) {
+    const checkIn = recordOf(w.checkIn, isNum)
+    for (const k of Object.keys(checkIn)) if (!['feeling', 'sleep', 'calories'].includes(k)) delete checkIn[k]
+    if (Object.keys(checkIn).length > 0) w.checkIn = checkIn
+    else delete w.checkIn
+  }
   return w
 }
 

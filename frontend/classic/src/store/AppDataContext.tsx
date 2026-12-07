@@ -100,6 +100,19 @@ import type {
 const STORAGE_KEY_V2 = 'sdf_lift_app_state_v2'
 const STORAGE_KEY_V1 = 'sdf_lift_app_state_v1'
 
+/** What the finish page sends when saving the active workout. */
+export interface FinishSessionOptions {
+  /** Start chosen on the finish page (local ISO, no time zone). */
+  startedAtIso?: string
+  /** Minutes between the start and end chosen on the finish page. */
+  durationMinutes?: number
+  saveAsTemplate?: boolean
+  /** Also save the sets left unchecked (if they have reps). */
+  includeUncheckedSets?: boolean
+  /** Workout comment (empty = none). */
+  notes?: string
+  checkIn?: LoggedWorkout['checkIn']
+}
 export const DEFAULT_HOME_WIDGETS: HomeWidgetConfig[] = [
   { id: 'week-strip', label: 'Calendrier de la semaine', visible: true },
   { id: 'monthly-dots', label: 'Calendrier mensuel à points', visible: true },
@@ -382,12 +395,7 @@ interface AppDataContextValue {
     >,
   ) => void
   cancelActiveSession: () => void
-  /** `includeUncheckedSets`: also save the sets left unchecked (if they have reps). */
-  finishActiveSession: (
-    overrideDateIso?: string,
-    saveAsTemplate?: boolean,
-    includeUncheckedSets?: boolean,
-  ) => LoggedWorkout | null
+  finishActiveSession: (options?: FinishSessionOptions) => LoggedWorkout | null
   saveActiveSessionAsTemplate: () => WorkoutTemplate | null
   addExerciseToActiveSession: (exerciseId: string) => void
   replaceActiveExercise: (oldExerciseId: string, newExerciseId: string) => void
@@ -473,7 +481,8 @@ function snapshotOf(s: PersistedState): SyncSnapshot {
   }
 }
 
-function buildDraftSetsFromHistory(
+/** Sets a workout starts with for an exercise (last time + progressive overload). */
+export function buildDraftSetsFromHistory(
   logs: LoggedWorkout[],
   exerciseId: string,
   fallbackCount: number,
@@ -1404,13 +1413,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       return tpl
     }
 
-    const finishActiveSession = (
-      overrideDateIso?: string,
-      saveAsTemplate = false,
-      includeUncheckedSets = false,
-    ): LoggedWorkout | null => {
+    const finishActiveSession = (options: FinishSessionOptions = {}): LoggedWorkout | null => {
+      const { saveAsTemplate = false, includeUncheckedSets = false } = options
+      const overrideDateIso = options.startedAtIso
       const session = state.activeSession
       if (!session) return null
+      const notes = options.notes?.trim()
       const keepUnchecked = Boolean(session.editingLogId) || includeUncheckedSets
 
       const cleanEntries: LoggedExerciseEntry[] = session.entries
@@ -1440,7 +1448,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         if (original) {
           const durationMinutes = Math.max(
             1,
-            Math.round(session.editDurationMinutes ?? original.durationMinutes),
+            Math.round(options.durationMinutes ?? session.editDurationMinutes ?? original.durationMinutes),
           )
           const updated: LoggedWorkout = {
             ...original,
@@ -1453,6 +1461,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
                 ? original.kcal
                 : Math.round(durationMinutes * 5),
             entries: finalEntries,
+            ...('notes' in options ? { notes: notes || undefined } : {}),
+            ...('checkIn' in options ? { checkIn: options.checkIn } : {}),
           }
           setState((prev) => ({
             ...prev,
@@ -1465,7 +1475,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const durationMinutes = Math.max(1, Math.round(session.elapsedSeconds / 60))
+      const durationMinutes = Math.max(1, Math.round(options.durationMinutes ?? session.elapsedSeconds / 60))
       const createdTpl = saveAsTemplate
         ? buildTemplateFromSession(session)
         : null
@@ -1479,6 +1489,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         durationMinutes,
         kcal: Math.round(durationMinutes * 5),
         entries: finalEntries,
+        ...(notes ? { notes } : {}),
+        ...(options.checkIn ? { checkIn: options.checkIn } : {}),
       }
 
       setState((prev) => {

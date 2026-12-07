@@ -76,6 +76,12 @@ export function NumberInput({
       value={draft ?? (value == null ? '' : String(value))}
       onFocus={(e) => {
         setDraft(e.target.value)
+        // Whole value selected: typing replaces it (no fiddling with the caret
+        // mid-workout). Deferred, or the tap that focused the field moves the caret.
+        const input = e.currentTarget
+        window.setTimeout(() => {
+          if (document.activeElement === input) input.select()
+        }, 0)
         onFocus?.(e)
       }}
       onChange={(e) => {

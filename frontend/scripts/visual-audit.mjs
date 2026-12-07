@@ -329,6 +329,28 @@ async function runAudit() {
     await page.locator('button[aria-label="Fermer le clavier chronomètre"]').click()
     await waitSettle(page, 350)
 
+    // 05e. In-app keypad for weight / reps (replaces the phone keyboard)
+    await page.getByRole('button', { name: 'Charge (kg)' }).first().click()
+    await waitSettle(page, 400)
+    const setKeypadVisible = await page.locator('[data-set-keypad]').isVisible()
+    recordCheck('Set keypad opens on a weight field', setKeypadVisible, `visible=${setKeypadVisible}`)
+    await checkNoHorizontalOverflow(page, '05e-set-keypad')
+    await page.screenshot({ path: path.join(OUT_DIR, '05e-set-keypad.png') })
+    await page.getByRole('button', { name: 'OK', exact: true }).click()
+    await waitSettle(page, 400)
+
+    // 05f. Finish page (start / end, comment, check-in sliders), then back to the workout
+    await page.getByRole('button', { name: 'Terminer la séance' }).first().click()
+    await waitSettle(page, 400)
+    const completeAll = page.getByRole('button', { name: /^Valider .* et terminer$/ })
+    if (await completeAll.isVisible()) await completeAll.click()
+    await waitSettle(page, 500)
+    const finishVisible = await page.locator('[data-finish-workout]').isVisible()
+    recordCheck('Finish page opens from ✓', finishVisible, `visible=${finishVisible}`)
+    await checkNoHorizontalOverflow(page, '05f-finish-page')
+    await page.screenshot({ path: path.join(OUT_DIR, '05f-finish-page.png') })
+    await page.getByRole('button', { name: 'Retour' }).first().click()
+    await waitSettle(page, 400)
     // Abandon active workout so remaining screens show clean state
     await page.locator('button[aria-label="Annuler la séance"]').click()
     await waitSettle(page, 250)
@@ -362,6 +384,15 @@ async function runAudit() {
     await checkNoHorizontalOverflow(page, '10-programs-workouts')
     await page.screenshot({ path: path.join(OUT_DIR, '10-programs-workouts.png') })
 
+    // 10b. Workout preview (tap on a workout in Programs)
+    await page.getByText('Push V3', { exact: true }).first().click()
+    await waitSettle(page, 500)
+    const previewVisible = await page.locator('[data-template-preview]').isVisible()
+    recordCheck('Workout preview opens from Programs', previewVisible, `visible=${previewVisible}`)
+    await checkNoHorizontalOverflow(page, '10b-workout-preview')
+    await page.screenshot({ path: path.join(OUT_DIR, '10b-workout-preview.png') })
+    await page.getByRole('button', { name: 'Retour' }).first().click()
+    await waitSettle(page, 400)
     // 11. Workout Builder Drawer
     await page.getByRole('button', { name: 'Créer' }).first().click()
     await waitSettle(page, 250)
@@ -394,7 +425,11 @@ async function runAudit() {
     await page.screenshot({ path: path.join(OUT_DIR, '13b-workout-edit-mode.png') })
     await page.locator('button[aria-label="Enregistrer les modifications"]').click()
     await waitSettle(page, 500)
-    await page.screenshot({ path: path.join(OUT_DIR, '13c-workout-after-edit.png') })
+    await checkNoHorizontalOverflow(page, '13c-workout-edit-finish')
+    await page.screenshot({ path: path.join(OUT_DIR, '13c-workout-edit-finish.png') })
+    await page.getByRole('button', { name: 'Enregistrer les modifications' }).click()
+    await waitSettle(page, 500)
+    await page.screenshot({ path: path.join(OUT_DIR, '13d-workout-after-edit.png') })
 
     // 14. Profile Root
     await page.locator('button[aria-label="Profil"]').click()

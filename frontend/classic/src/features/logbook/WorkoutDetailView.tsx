@@ -8,7 +8,9 @@ import {
   Share2,
   Sparkles,
   Trash2,
+  MessageSquareText,
 } from 'lucide-react'
+import { CHECK_IN_SCALES, checkInMark } from '../../../../src/lib/finishWorkout'
 import { toast } from 'sonner'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { ShareWorkoutCardDrawer } from '@/features/logbook/ShareWorkoutCardDrawer'
@@ -245,6 +247,31 @@ export function WorkoutDetailView({
         </Button>
       </div>
 
+      {(liveWorkout.notes || liveWorkout.checkIn) && (
+        <BentoBox span={2} className="p-4">
+          <div className="space-y-3" data-workout-notes="true">
+            {liveWorkout.notes && (
+              <p className="flex gap-2.5 text-[14px] whitespace-pre-line text-zinc-200">
+                <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
+                <span className="min-w-0 break-words">{liveWorkout.notes}</span>
+              </p>
+            )}
+            {liveWorkout.checkIn && (
+              <div className="flex flex-wrap gap-1.5">
+                {CHECK_IN_SCALES.filter((s) => liveWorkout.checkIn?.[s.key] !== undefined).map((s) => (
+                  <span
+                    key={s.key}
+                    className="rounded-full border border-white/[0.08] bg-black/40 px-2.5 py-1 text-[11px] text-zinc-300"
+                  >
+                    {lang === 'en' ? s.label[1] : s.label[0]} ·{' '}
+                    <strong className="text-white">{checkInMark(s.key, liveWorkout.checkIn?.[s.key] ?? 3, lang)}</strong>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </BentoBox>
+      )}
       {/* Carte Résumé + Heatmap musculaire (pasted-image-11-34-19) */}
       <BentoBox span={2} accentColor={colorMeta.hex} className="space-y-4 p-4 pl-5">
         <p className="text-[16px] font-semibold text-white">

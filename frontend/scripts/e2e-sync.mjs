@@ -218,8 +218,12 @@ async function main() {
       await skipUnchecked.click()
       await sleep(400)
     }
-    const saveBtn = pageA.getByRole('button', { name: 'Enregistrer', exact: true })
-    if (await saveBtn.isVisible()) await saveBtn.click()
+    // Finish page: a comment and one slider travel with the workout (sanitized on pull)
+    await pageA.locator('[data-finish-workout] textarea').fill('Sync note')
+    await pageA.getByRole('slider', { name: 'Ressenti' }).focus()
+    await pageA.keyboard.press('ArrowLeft')
+    await pageA.getByRole('button', { name: 'Enregistrer la séance', exact: true }).click()
+    await sleep(300)
     const localLogs = await pageA.evaluate(
       (k) => JSON.parse(localStorage.getItem(k)).logs.length,
       STATE_KEY,
@@ -268,6 +272,11 @@ async function main() {
       return n === 2 ? n : null
     }, 20000)
     record('Device B logs in and receives both workouts', bLogs === 2)
+    const bNote = await pageB.evaluate(
+      (k) => JSON.parse(localStorage.getItem(k)).logs.find((l) => l.notes === 'Sync note'),
+      STATE_KEY,
+    )
+    record('Workout comment and check-in sync to device B', bNote?.checkIn?.feeling === 2, JSON.stringify(bNote?.checkIn))
     const bState = await pageB.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY)
     record(
       'Device B enters the app in real mode with the synced template',

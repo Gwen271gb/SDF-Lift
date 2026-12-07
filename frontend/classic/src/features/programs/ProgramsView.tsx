@@ -25,6 +25,7 @@ import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { MenuItem } from '@/components/ui/MenuItem'
 import { NumberInput } from '../../../../src/components/ui/NumberInput'
+import { TemplatePreviewView } from './TemplatePreviewView'
 
 interface ProgramsViewProps {
   onStartTemplate: (tpl: WorkoutTemplate) => void
@@ -86,6 +87,7 @@ export function ProgramsView({
   const [folderColor, setFolderColor] = useState<WorkoutColorToken>('indigo')
   const [folderTplIds, setFolderTplIds] = useState<string[]>([])
   const [openedFolderId, setOpenedFolderId] = useState<string | null>(null)
+  const [previewId, setPreviewId] = useState<string | null>(null)
 
   const openedFolder = openedFolderId
     ? programFolders.find((p) => p.id === openedFolderId) ?? null
@@ -144,6 +146,8 @@ export function ProgramsView({
     setProgramsOpen(true)
   }
 
+  const previewTemplate = previewId ? templates.find((x) => x.id === previewId) ?? null : null
+
   const renderTemplateRow = (
     tpl: WorkoutTemplate,
     dragHandle?: React.ReactNode,
@@ -165,7 +169,7 @@ export function ProgramsView({
         {reorderMode && dragHandle}
         <button
           type="button"
-          onClick={() => onStartTemplate(tpl)}
+          onClick={() => setPreviewId(tpl.id)}
           className="min-w-0 flex-1 pr-2 text-left"
         >
           <p className="truncate text-[14px] font-medium text-white">
@@ -202,6 +206,20 @@ export function ProgramsView({
       </div>
     </div>
   )
+
+  if (previewTemplate) {
+    return (
+      <TemplatePreviewView
+        template={previewTemplate}
+        onBack={() => setPreviewId(null)}
+        onStart={(tpl) => {
+          setPreviewId(null)
+          onStartTemplate(tpl)
+        }}
+        onEdit={onEditTemplate}
+      />
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -557,7 +575,7 @@ export function ProgramsView({
                       type="button"
                       onClick={() => {
                         setOpenedFolderId(null)
-                        onStartTemplate(tpl)
+                        setPreviewId(tpl.id)
                       }}
                       className="bento-surface flex w-full items-center justify-between rounded-2xl px-3.5 py-3 text-left"
                     >

@@ -121,6 +121,8 @@ export interface LoggedWorkout {
   kcal?: number
   entries: LoggedExerciseEntry[]
   notes?: string
+  /** Sliders of the finish page, 1 (poor / deficit) to 5 (good / surplus); only the ones moved. */
+  checkIn?: { feeling?: number; sleep?: number; calories?: number }
 }
 
 export type StatsPeriod = '7d' | '28d' | '90d' | '1y' | 'all'
@@ -190,6 +192,8 @@ export interface AppSettings {
   restTimerNotificationEnabled?: boolean
   /** Friends' new records as notifications (Android) or toasts (web). Default on. */
   friendPrNotificationsEnabled?: boolean
+  /** Weight / reps typed on the app's own keypad instead of the phone keyboard (default on). */
+  inAppKeypad?: boolean
   showRirInExerciseHeader: boolean
   oneRmFormula: OneRMFormula
   defaultOverload: ProgressiveOverloadRule

@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/Button'
 import { ActionItem, ActionSheet } from '@/components/ui/ActionSheet'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { NumberInput } from '@/components/ui/NumberInput'
+import { TemplatePreviewView } from './TemplatePreviewView'
 
 interface ProgramsViewProps {
   onStartTemplate: (tpl: WorkoutTemplate) => void
@@ -92,6 +93,7 @@ export function ProgramsView({
   const [folderColor, setFolderColor] = useState<WorkoutColorToken>('indigo')
   const [folderTplIds, setFolderTplIds] = useState<string[]>([])
   const [openedFolderId, setOpenedFolderId] = useState<string | null>(null)
+  const [previewId, setPreviewId] = useState<string | null>(null)
 
   const openedFolder = openedFolderId
     ? programFolders.find((p) => p.id === openedFolderId) ?? null
@@ -150,6 +152,8 @@ export function ProgramsView({
     setProgramsOpen(true)
   }
 
+  const previewTemplate = previewId ? templates.find((x) => x.id === previewId) ?? null : null
+
   const renderTemplateRow = (
     tpl: WorkoutTemplate,
     dragHandle?: React.ReactNode,
@@ -166,7 +170,7 @@ export function ProgramsView({
         {reorderMode && dragHandle}
         <button
           type="button"
-          onClick={() => onStartTemplate(tpl)}
+          onClick={() => setPreviewId(tpl.id)}
           className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
         >
           {/* Expressive avatar: each workout gets its own Material shape in its color */}
@@ -200,6 +204,20 @@ export function ProgramsView({
       </div>
     </div>
   )
+
+  if (previewTemplate) {
+    return (
+      <TemplatePreviewView
+        template={previewTemplate}
+        onBack={() => setPreviewId(null)}
+        onStart={(tpl) => {
+          setPreviewId(null)
+          onStartTemplate(tpl)
+        }}
+        onEdit={onEditTemplate}
+      />
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -294,7 +312,7 @@ export function ProgramsView({
       <section className="space-y-3">
         <SectionHeader
           title={t('Mes workouts', 'My workouts')}
-          subtitle={t(`${templates.length} modèles · touche pour démarrer`, `${templates.length} templates · tap to start`)}
+          subtitle={t(`${templates.length} modèles · touche pour voir`, `${templates.length} templates · tap to view`)}
           actions={
             templates.length >= 2 && (
               <Button
@@ -517,7 +535,7 @@ export function ProgramsView({
                       type="button"
                       onClick={() => {
                         setOpenedFolderId(null)
-                        onStartTemplate(tpl)
+                        setPreviewId(tpl.id)
                       }}
                       className="bento-surface flex w-full items-center justify-between rounded-2xl px-3.5 py-3 text-left"
                     >

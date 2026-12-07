@@ -1,3 +1,5 @@
+import { useKeypadState } from '../../../../src/lib/setKeypad'
+import { SetValueInput } from '../../../../src/components/ui/SetValueInput'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
@@ -50,9 +52,9 @@ import {
   estimateOneRepMax,
 } from '@/lib/statsEngine'
 import { computeOverloadSuggestion } from '@/lib/workoutTools'
-import { toDateTimeInputValue, toLocalIso } from '@/lib/clock'
 import { cn, formatFrenchNumber } from '@/lib/utils'
-import { useAppData } from '@/store/AppDataContext'
+import { useAppData, type FinishSessionOptions } from '@/store/AppDataContext'
+import { FinishWorkoutView } from './FinishWorkoutView'
 import type { ActiveExerciseDraft, SetType } from '@/types/workout'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
@@ -106,12 +108,11 @@ export function ActiveWorkoutView({
   const [reorderMode, setReorderMode] = useState(false)
   const [workoutConfigOpen, setWorkoutConfigOpen] = useState(false)
   const [cancelConfirm, setCancelConfirm] = useState(false)
-  const [finishModalOpen, setFinishModalOpen] = useState(false)
-  const [saveAsTplOnFinish, setSaveAsTplOnFinish] = useState(false)
+  // Full page shown by ✓: start / end, name, comment, check-in sliders.
+  const [finishPageOpen, setFinishPageOpen] = useState(false)
   // Fin de séance avec des séries non cochées : on demande quoi en faire
   const [uncheckedPromptOpen, setUncheckedPromptOpen] = useState(false)
   const [includeUncheckedOnFinish, setIncludeUncheckedOnFinish] = useState(false)
-  const [dateOverride, setDateOverride] = useState('')
 
   // Modales contextuelles (fidèles aux captures StrengthLog)
   const [setMenuTarget, setSetMenuTarget] = useState<{
@@ -145,6 +146,8 @@ export function ActiveWorkoutView({
   } | null>(null)
 
   const { t, lang } = useI18n()
+  // Room under the sets while the in-app keypad covers the bottom of the screen.
+  const typing = Boolean(useKeypadState().target)
   const allExercises = useMemo(() => getAllExercises(), [lang])
   const filteredCatalog = useMemo(() => {
     return allExercises.filter((ex) => matchesExerciseQuery(ex, exSearch))
@@ -197,14 +200,9 @@ export function ActiveWorkoutView({
 
   const isEditing = Boolean(activeSession.editingLogId)
 
-  const completeSession = (saveAsTemplate = false, includeUnchecked = false) => {
-    // Date changée à la main : on garde l'heure réelle de début de séance
-    const startTime = activeSession.startedAtIso.slice(10) || 'T12:00:00'
-    const overrideIso =
-      dateOverride && dateOverride !== activeSession.startedAtIso.slice(0, 10)
-        ? `${dateOverride}${startTime}`
-        : undefined
-    const created = finishActiveSession(overrideIso, saveAsTemplate, includeUnchecked)
+  const completeSession = (options: FinishSessionOptions) => {
+    const saveAsTemplate = Boolean(options.saveAsTemplate)
+    const created = finishActiveSession({ ...options, includeUncheckedSets: includeUncheckedOnFinish })
     if (!created) {
       toast.error(
         isEditing
@@ -213,7 +211,7 @@ export function ActiveWorkoutView({
       )
       return
     }
-    setFinishModalOpen(false)
+    setFinishPageOpen(false)
     if (isEditing) {
       toast.success(t('Séance modifiée', 'Workout updated'))
       return
@@ -253,17 +251,13 @@ export function ActiveWorkoutView({
   const proceedToSave = (includeUnchecked: boolean) => {
     setUncheckedPromptOpen(false)
     setIncludeUncheckedOnFinish(includeUnchecked)
-    if (!activeSession.templateId) {
-      setSaveAsTplOnFinish(false)
-      setFinishModalOpen(true)
-      return
-    }
-    completeSession(false, includeUnchecked)
+    setFinishPageOpen(true)
   }
 
   const handleFinish = () => {
     if (isEditing) {
-      completeSession(false)
+      setIncludeUncheckedOnFinish(false)
+      setFinishPageOpen(true)
       return
     }
     // L'annulation de la dernière série validée masquerait les boutons du dialogue
@@ -277,6 +271,20 @@ export function ActiveWorkoutView({
       return
     }
     proceedToSave(false)
+  }
+
+  if (finishPageOpen) {
+    const original = isEditing ? logs.find((l) => l.id === activeSession.editingLogId) : undefined
+    return (
+      <FinishWorkoutView
+        editing={isEditing}
+        canSaveAsTemplate={!isEditing && !activeSession.templateId}
+        initialNotes={original?.notes}
+        initialCheckIn={original?.checkIn}
+        onBack={() => setFinishPageOpen(false)}
+        onSave={completeSession}
+      />
+    )
   }
 
   const getSetMenuObjects = () => {
@@ -525,34 +533,41 @@ export function ActiveWorkoutView({
                   {/* Zone centrale aérée Charge (kg) + Reps */}
                   <div className="flex flex-1 items-center justify-center gap-8 pl-2">
                     <div className="flex items-baseline justify-end gap-1">
-                      <NumberInput
-                        min={0}
-                        emptyValue={0}
+                      <SetValueInput
+                        exerciseId={entry.exerciseId}
+                        setId={s.id}
+                        field="weight"
                         value={s.weightKg}
-                        aria-label={t('Charge (kg)', 'Weight (kg)')}
+                        keypad={settings.inAppKeypad ?? true}
+                        ariaLabel={t('Charge (kg)', 'Weight (kg)')}
                         onValueChange={(v) =>
                           updateActiveSet(entry.exerciseId, s.id, {
                             weightKg: v,
                           })
                         }
                         className="w-12 bg-transparent text-right text-[14px] font-semibold text-white tabular-nums outline-none"
+                        selectedClassName="rounded-md bg-white/25 px-0.5"
+                        activeClassName="border-b-2 border-white"
                       />
                       <span className="text-[11px] text-zinc-400">kg</span>
                     </div>
 
                     <div className="flex items-baseline justify-end gap-1">
-                      <NumberInput
-                        min={0}
-                        integer
-                        emptyValue={0}
+                      <SetValueInput
+                        exerciseId={entry.exerciseId}
+                        setId={s.id}
+                        field="reps"
                         value={s.reps}
-                        aria-label={t('Répétitions', 'Reps')}
+                        keypad={settings.inAppKeypad ?? true}
+                        ariaLabel={t('Répétitions', 'Reps')}
                         onValueChange={(v) =>
                           updateActiveSet(entry.exerciseId, s.id, {
                             reps: v,
                           })
                         }
                         className="w-9 bg-transparent text-right text-[14px] font-semibold text-white tabular-nums outline-none"
+                        selectedClassName="rounded-md bg-white/25 px-0.5"
+                        activeClassName="border-b-2 border-white"
                       />
                       <span className="text-[11px] text-zinc-400">reps</span>
                     </div>
@@ -656,7 +671,7 @@ export function ActiveWorkoutView({
   const exMenuObj = getExMenuObject()
 
   return (
-    <div className="space-y-4 pb-16">
+    <div className={typing ? 'space-y-4 pb-[380px]' : 'space-y-4 pb-16'}>
       {/* Top Bar monochrome façon StrengthLog */}
       <header className="sticky top-0 z-20 -mx-4 flex items-center justify-between gap-2 border-b border-white/[0.06] bg-black/95 px-4 py-2.5 backdrop-blur-md">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -747,47 +762,12 @@ export function ActiveWorkoutView({
       </header>
 
       {isEditing && (
-        <BentoBox span={2} className="space-y-px overflow-hidden p-0 text-[13px]">
-          <label className="flex items-center justify-between gap-3 px-4 py-3">
-            <span className="text-zinc-400">{t('Date & heure', 'Date & time')}</span>
-            <input
-              type="datetime-local"
-              value={toDateTimeInputValue(activeSession.startedAtIso)}
-              max={toDateTimeInputValue(toLocalIso(new Date()))}
-              onChange={(e) => {
-                if (!e.target.value) return
-                updateActiveSessionMeta({ startedAtIso: `${e.target.value}:00` })
-              }}
-              className="bg-transparent text-right font-semibold text-white outline-none [color-scheme:dark]"
-            />
-          </label>
-          <label className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-4 py-3">
-            <span className="text-zinc-400">{t('Durée', 'Duration')}</span>
-            <span className="flex items-center gap-1">
-              <NumberInput
-                min={1}
-                max={600}
-                integer
-                emptyValue={1}
-                value={activeSession.editDurationMinutes}
-                aria-label={t('Durée en minutes', 'Duration in minutes')}
-                onValueChange={(v) =>
-                  updateActiveSessionMeta({
-                    editDurationMinutes: v,
-                  })
-                }
-                className="w-14 bg-transparent text-right font-semibold text-white tabular-nums outline-none"
-              />
-              <span className="text-zinc-500">min</span>
-            </span>
-          </label>
-          <p className="border-t border-white/[0.06] px-4 py-2.5 text-[11px] text-zinc-500">
-            {t(
-              'Corrige charges, reps, séries ou exercices puis valide avec ✓. Toute série avec des reps est enregistrée.',
-              'Fix weights, reps, sets or exercises then save with ✓. Every set with reps is kept.',
-            )}
-          </p>
-        </BentoBox>
+        <p className="rounded-2xl border border-white/[0.06] bg-[#141416] px-4 py-3 text-[11px] text-zinc-500">
+          {t(
+            'Corrige charges, reps, séries ou exercices puis valide avec ✓ (date, durée et commentaire à l’étape suivante).',
+            'Fix weights, reps, sets or exercises then tap ✓ (date, duration and comment come next).',
+          )}
+        </p>
       )}
 
       {reorderMode && (
@@ -889,110 +869,6 @@ export function ActiveWorkoutView({
                 }}
               >
                 {isEditing ? t('Annuler', 'Discard') : t('Abandonner', 'Discard')}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Confirmation fin de séance libre + choix couleur si enregistrée en modèle */}
-      {finishModalOpen && (
-        <div
-          onClick={() => setFinishModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bento-surface w-full max-w-sm space-y-4 rounded-[26px] p-5 text-xs"
-          >
-            <div className="flex items-center justify-between">
-              <p className="text-[16px] font-bold text-white">
-                {t('Enregistrer la séance', 'Save workout')}
-              </p>
-              <IconButton
-                variant="subtle"
-                size="xs"
-                icon={X}
-                iconClassName="h-4 w-4"
-                label={t('Fermer', 'Close')}
-                onClick={() => setFinishModalOpen(false)}
-              />
-            </div>
-
-            <label className="block space-y-1">
-              <span className="text-zinc-400">{t('Nom', 'Name')}</span>
-              <input
-                type="text"
-                value={activeSession.title}
-                onChange={(e) =>
-                  updateActiveSessionMeta({ title: e.target.value })
-                }
-                className="w-full rounded-2xl border border-white/[0.08] bg-black/45 px-3 py-2 text-sm font-semibold text-white outline-none"
-              />
-            </label>
-
-            <div className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-black/45 px-3 py-2.5">
-              <div>
-                <p className="font-semibold text-white">
-                  {t('Enregistrer en tant que modèle', 'Save as template')}
-                </p>
-                <p className="text-[11px] text-zinc-500">
-                  {t('Réutilisable dans Mes workouts', 'Reusable in My workouts')}
-                </p>
-              </div>
-              <ToggleSwitch
-                checked={saveAsTplOnFinish}
-                ariaLabel={t('Enregistrer en tant que modèle', 'Save as template')}
-                onChange={setSaveAsTplOnFinish}
-              />
-            </div>
-
-            {saveAsTplOnFinish && (
-              <div className="space-y-1.5">
-                <span className="text-zinc-400">{t('Couleur du modèle', 'Template color')}</span>
-                <div className="grid grid-cols-8 gap-1.5">
-                  {WORKOUT_COLORS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => updateActiveSessionMeta({ colorId: c.id })}
-                      aria-label={getWorkoutColor(c.id).defaultTag}
-                      className={cn(
-                        'flex h-8 w-full items-center justify-center rounded-lg border',
-                        activeSession.colorId === c.id
-                          ? 'scale-105 border-white ring-2 ring-white/25'
-                          : 'border-white/10 opacity-75',
-                      )}
-                      style={{ backgroundColor: c.hex }}
-                    >
-                      {activeSession.colorId === c.id && (
-                        <Check
-                          className="h-3.5 w-3.5 text-black"
-                          strokeWidth={3}
-                        />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <Button
-                variant="secondary"
-                size="md"
-                onClick={() => setFinishModalOpen(false)}
-              >
-                {t('Continuer', 'Continue')}
-              </Button>
-              <Button
-                variant="confirm"
-                size="md"
-                data-haptic="success"
-                data-haptic-category="workoutFinish"
-                onClick={() => completeSession(saveAsTplOnFinish, includeUncheckedOnFinish)}
-              >
-                {t('Enregistrer', 'Save')}
               </Button>
             </div>
           </div>
@@ -1671,18 +1547,6 @@ export function ActiveWorkoutView({
               ))}
             </div>
           </div>
-
-          <label className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-2.5">
-            <span className="text-zinc-300">{t("Date d'enregistrement", 'Log date')}</span>
-            <input
-              type="date"
-              value={
-                dateOverride || activeSession.startedAtIso.slice(0, 10)
-              }
-              onChange={(e) => setDateOverride(e.target.value)}
-              className="bg-transparent font-semibold text-white outline-none"
-            />
-          </label>
 
           <div className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-2.5">
             <span className="text-zinc-300">

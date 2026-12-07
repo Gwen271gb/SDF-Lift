@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { muscleHeat } from '@/theme/dataColors'
-import { Clock, Flame, Pencil, Play, Share2, Trash2, Trophy } from 'lucide-react'
+import { Clock, Flame, MessageSquareText, Pencil, Play, Share2, Trash2, Trophy } from 'lucide-react'
+import { CHECK_IN_SCALES, checkInMark } from '@/lib/finishWorkout'
 import { toast } from 'sonner'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { ShareWorkoutCardDrawer } from '@/features/logbook/ShareWorkoutCardDrawer'
@@ -200,6 +201,30 @@ export function WorkoutDetailView({
         </Button>
       </div>
 
+      {(liveWorkout.notes || liveWorkout.checkIn) && (
+        <BentoBox span={2} className="p-4">
+          <div className="space-y-3" data-workout-notes="true">
+            {liveWorkout.notes && (
+              <p className="flex gap-2.5 text-body-large whitespace-pre-line text-on-surface">
+                <MessageSquareText className="mt-1 h-4 w-4 shrink-0 text-primary" />
+                <span className="min-w-0 break-words">{liveWorkout.notes}</span>
+              </p>
+            )}
+            {liveWorkout.checkIn && (
+              <div className="flex flex-wrap gap-2">
+                {CHECK_IN_SCALES.filter((s) => liveWorkout.checkIn?.[s.key] !== undefined).map((s) => (
+                  <span
+                    key={s.key}
+                    className="rounded-full bg-secondary-container px-3 py-1 text-label-large text-on-secondary-container"
+                  >
+                    {lang === 'en' ? s.label[1] : s.label[0]} · {checkInMark(s.key, liveWorkout.checkIn?.[s.key] ?? 3, lang)}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </BentoBox>
+      )}
       {/* Résumé : carte musculaire + chiffres clés */}
       <BentoBox span={2} className="space-y-4 p-4">
         <CardHeader

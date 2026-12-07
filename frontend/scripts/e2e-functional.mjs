@@ -310,37 +310,42 @@ async function runE2E() {
       'Superset can be created and removed from the exercise menu',
       groupLinked && (await page.locator('[data-superset-group]').count()) === 0,
     )
-    // Set fields can be emptied while typing (no 0 forced in front), empty = 0 once left
-    const weightInput = page.getByRole('textbox', { name: 'Charge (kg)' }).first()
-    const weightBefore = await weightInput.inputValue()
-    await weightInput.click()
-    await page.keyboard.press('Control+A')
-    await page.keyboard.press('Backspace')
-    const emptiedValue = await weightInput.inputValue()
-    await page.keyboard.type('75')
-    const typedValue = await weightInput.inputValue()
-    await page.keyboard.press('Tab')
-    const keptValue = await weightInput.inputValue()
-    await weightInput.click()
-    await page.keyboard.press('Control+A')
-    await page.keyboard.press('Backspace')
-    await page.keyboard.press('Tab')
-    const emptyLeftValue = await weightInput.inputValue()
-    await weightInput.click()
-    await page.keyboard.press('Control+A')
-    await page.keyboard.type('62,5')
-    await page.keyboard.press('Tab')
-    const commaValue = await weightInput.inputValue()
+    // In-app keypad: first key replaces the value, comma, backspace, step chips, OK closes
+    const weightField = page.getByRole('button', { name: 'Charge (kg)' }).first()
+    const weightBefore = ((await weightField.textContent()) || '').trim()
+    const keypadKey = (k) => page.locator('[data-set-keypad] button', { hasText: new RegExp(`^${k}$`) }).first()
+    await weightField.click()
+    await waitSettle(page, 300)
+    const keypadOpen = await page.locator('[data-set-keypad]').isVisible()
+    for (const k of ['7', '5']) await keypadKey(k).click()
+    const typedValue = ((await weightField.textContent()) || '').trim()
+    await page.getByRole('button', { name: 'Effacer' }).click()
+    await page.getByRole('button', { name: 'Effacer' }).click()
+    for (const k of ['6', '2']) await keypadKey(k).click()
+    await page.getByRole('button', { name: 'Virgule' }).click()
+    await keypadKey('5').click()
+    const commaValue = ((await weightField.textContent()) || '').trim()
+    await page.getByRole('button', { name: /^Ajouter .* kg$/ }).click()
+    const steppedValue = ((await weightField.textContent()) || '').trim()
+    await page.getByRole('button', { name: 'OK', exact: true }).click()
+    const keypadClosed = await page
+      .locator('[data-set-keypad]')
+      .waitFor({ state: 'detached', timeout: 3000 })
+      .then(() => true, () => false)
     record(
-      'Set weight can be emptied and retyped, empty becomes 0 when left, comma accepted',
-      emptiedValue === '' && typedValue === '75' && keptValue === '75' && emptyLeftValue === '0' && commaValue === '62.5',
-      `emptied="${emptiedValue}" typed="${typedValue}" kept="${keptValue}" emptyLeft="${emptyLeftValue}" comma="${commaValue}"`,
+      'In-app keypad types weights (replace, backspace, comma, +step) and closes with OK',
+      keypadOpen && typedValue === '75' && commaValue === '62,5' && steppedValue === '65' && keypadClosed,
+      `open=${keypadOpen} typed="${typedValue}" comma="${commaValue}" stepped="${steppedValue}" closed=${keypadClosed}`,
     )
-    await weightInput.click()
-    await page.keyboard.press('Control+A')
-    await page.keyboard.type(weightBefore)
-    await page.keyboard.press('Tab')
-
+    // Put the original weight back
+    await weightField.click()
+    await waitSettle(page, 200)
+    for (const ch of weightBefore.replace(/\s|kg/g, '')) {
+      if (ch === ',') await page.getByRole('button', { name: 'Virgule' }).click()
+      else if (/\d/.test(ch)) await keypadKey(ch).click()
+    }
+    await page.getByRole('button', { name: 'OK', exact: true }).click()
+    await waitSettle(page, 300)
     // Check first set -> auto-starts rest timer
     const firstCheckBtn = page.getByRole('button', { name: /Valider la série/i }).first()
     await firstCheckBtn.click()
@@ -417,12 +422,25 @@ async function runE2E() {
       await skipUnchecked.click()
       await waitSettle(page, 350)
     }
-    // Template-based sessions save instantly; free sessions open a confirm modal.
-    const saveBtn = page.getByRole('button', { name: 'Enregistrer', exact: true })
-    if (await saveBtn.isVisible()) {
-      await saveBtn.click()
-    }
+    // Finish page: start / end, comment and check-in sliders (only moved ones are saved)
+    const finishPage = page.locator('[data-finish-workout]')
+    const finishPageShown = await finishPage.isVisible()
+    const durationShown = ((await page.locator('[data-finish-duration]').textContent()) || '').trim()
+    await page.locator('[data-finish-workout] textarea').fill('Bonne séance test')
+    await page.getByRole('slider', { name: 'Ressenti' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await page.getByRole('button', { name: 'Enregistrer la séance', exact: true }).click()
     await waitSettle(page, 400)
+    const savedLog = await page.evaluate(() => JSON.parse(localStorage.getItem('sdf_lift_app_state_v2')).logs[0])
+    record(
+      'Finish page saves the comment and only the sliders that were moved',
+      finishPageShown &&
+        /min|h/.test(durationShown) &&
+        savedLog?.notes === 'Bonne séance test' &&
+        savedLog?.checkIn?.feeling === 4 &&
+        savedLog?.checkIn?.sleep === undefined,
+      `page=${finishPageShown} duration="${durationShown}" notes="${savedLog?.notes}" checkIn=${JSON.stringify(savedLog?.checkIn)}`,
+    )
     const logsAfter = await page.evaluate(() => {
       const raw = localStorage.getItem('sdf_lift_app_state_v2')
       return raw ? JSON.parse(raw).logs.length : 0
@@ -433,6 +451,20 @@ async function runE2E() {
       `logs ${logsBefore} -> ${logsAfter}`,
     )
 
+    // Programs: tapping a workout opens its preview (muscles, counts, start button), not the workout
+    await page.getByRole('button', { name: /^Programmes$/ }).last().click()
+    await waitSettle(page, 400)
+    await page.getByText('Push V3', { exact: true }).first().click()
+    await waitSettle(page, 400)
+    const preview = page.locator('[data-template-preview]')
+    const previewOk =
+      (await preview.isVisible()) &&
+      (await preview.locator('svg').count()) >= 2 &&
+      (await page.getByRole('button', { name: 'Démarrer la séance' }).isVisible())
+    const noSessionStarted = await page.evaluate(() => !JSON.parse(localStorage.getItem('sdf_lift_app_state_v2')).activeSession)
+    record('Tapping a workout in Programs opens its preview without starting it', previewOk && noSessionStarted)
+    await page.getByRole('button', { name: 'Retour' }).first().click()
+    await waitSettle(page, 300)
     // -----------------------------------------------------------------------
     // 5. 398-EXERCISE CATALOG + BILINGUAL SEARCH + CUSTOM EXERCISE + FR/EN SWITCH
     // -----------------------------------------------------------------------
@@ -596,12 +628,19 @@ async function runE2E() {
     await waitSettle(page, 400)
     await page.locator('h3').first().click()
     await waitSettle(page, 400)
+    record('Workout detail shows the comment from the finish page', (await page.locator('[data-workout-notes]').textContent())?.includes('Bonne séance test') ?? false)
     const logsBeforeEdit = await readLogs()
     await page.getByRole('button', { name: 'Modifier', exact: true }).click()
     await waitSettle(page, 400)
-    const durationInput = page.getByRole('textbox', { name: 'Durée en minutes' })
-    record('Edit mode opens with date & duration fields', await durationInput.isVisible())
-    await durationInput.fill('77')
+    // ✓ opens the finish page: start / end define the new duration (10:00 → 11:17 = 77 min)
+    await page.getByRole('button', { name: 'Enregistrer les modifications' }).click()
+    await waitSettle(page, 400)
+    const editFinishShown = await page.locator('[data-finish-workout]').isVisible()
+    record('Edit mode opens the finish page with start / end fields', editFinishShown && (await page.getByLabel('Fin : heure').isVisible()))
+    const startDate = await page.getByLabel('Début : date').inputValue()
+    await page.getByLabel('Fin : date').fill(startDate)
+    await page.getByLabel('Début : heure').fill('10:00')
+    await page.getByLabel('Fin : heure').fill('11:17')
     await page.getByRole('button', { name: 'Enregistrer les modifications' }).click()
     await waitSettle(page, 400)
     const logsAfterEdit = await readLogs()

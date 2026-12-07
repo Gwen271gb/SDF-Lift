@@ -1600,6 +1600,16 @@ export function SettingsView({
               updateSettings({ largeActiveWorkoutBar: checked })
             }
           />
+
+          <SwitchRow
+            icon={Smartphone}
+            label={t('Clavier intégré pour les poids et reps', 'In-app keypad for weights and reps')}
+            checked={settings.inAppKeypad ?? true}
+            ariaLabel={t('Utiliser le clavier intégré pour les poids et reps', 'Use the in-app keypad for weights and reps')}
+            onChange={(checked) =>
+              updateSettings({ inAppKeypad: checked })
+            }
+          />
         </BentoBox>
       </section>
 
