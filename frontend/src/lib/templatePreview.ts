@@ -5,6 +5,7 @@
  * sets come from each interface (each has its own catalog registry).
  */
 import type { BodyMuscleId } from '../features/stats/strengthlogBodyPaths'
+import { effectiveSets, muscleIntensityLevel } from './muscleIntensity'
 
 export interface PreviewExercise {
   exerciseId: string
@@ -19,7 +20,7 @@ export interface TemplatePreviewStats {
   timesDone: number
   /** Average of the past times, else sets × (rest + 45 s per set). */
   estimatedMinutes: number
-  /** 0–4 per muscle: primary = 1 per exercise, secondary = 0.5. */
+  /** 0–4 per muscle, same scale as the heatmap of one workout (effective working sets). */
   muscleLevels: Partial<Record<BodyMuscleId, number>>
 }
 
@@ -29,9 +30,11 @@ interface Input {
   logs: Array<{ templateId?: string; durationMinutes: number }>
   muscles: (exerciseId: string) => { primary: BodyMuscleId[]; secondary: BodyMuscleId[] } | undefined
   restSeconds: (exerciseId: string) => number
+  /** Weight of a set for its secondary muscles (setting, 0.5 by default). */
+  secondaryWeight?: number
 }
 
-export function templatePreviewStats({ templateId, exercises, logs, muscles, restSeconds }: Input): TemplatePreviewStats {
+export function templatePreviewStats({ templateId, exercises, logs, muscles, restSeconds, secondaryWeight = 0.5 }: Input): TemplatePreviewStats {
   const done = logs.filter((l) => l.templateId === templateId && l.durationMinutes > 0)
   const setCount = exercises.reduce((n, e) => n + e.sets.length, 0)
   const repCount = exercises.reduce((n, e) => n + e.sets.reduce((r, s) => r + s.reps, 0), 0)
@@ -41,15 +44,23 @@ export function templatePreviewStats({ templateId, exercises, logs, muscles, res
       ? Math.round(done.reduce((n, l) => n + l.durationMinutes, 0) / done.length)
       : Math.max(1, Math.round(estimatedSeconds / 60))
 
-  const score = new Map<BodyMuscleId, number>()
+  const sets = new Map<BodyMuscleId, { primary: number; secondary: number }>()
+  const add = (id: BodyMuscleId, key: 'primary' | 'secondary', n: number) => {
+    const entry = sets.get(id) ?? { primary: 0, secondary: 0 }
+    entry[key] += n
+    sets.set(id, entry)
+  }
   for (const e of exercises) {
     const m = muscles(e.exerciseId)
-    if (!m) continue
-    for (const id of m.primary) score.set(id, (score.get(id) ?? 0) + 1)
-    for (const id of m.secondary) if (!m.primary.includes(id)) score.set(id, (score.get(id) ?? 0) + 0.5)
+    const working = e.sets.filter((s) => !s.warmup).length
+    if (!m || working === 0) continue
+    for (const id of m.primary) add(id, 'primary', working)
+    for (const id of m.secondary) if (!m.primary.includes(id)) add(id, 'secondary', working)
   }
   const muscleLevels: Partial<Record<BodyMuscleId, number>> = {}
-  for (const [id, s] of score) muscleLevels[id] = Math.min(4, Math.ceil(s))
+  for (const [id, n] of sets) {
+    muscleLevels[id] = Math.max(1, muscleIntensityLevel(effectiveSets(n.primary, n.secondary, secondaryWeight), 'day'))
+  }
 
   return {
     exerciseCount: exercises.length,

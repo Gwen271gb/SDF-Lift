@@ -37,6 +37,10 @@ import { IconButton } from '@/components/ui/IconButton'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { SectionTitle } from '@/components/ui/SectionTitle'
+import { muscleIntensityLevel } from '../../../../src/lib/muscleIntensity'
+
+/** Same ramp as the heatmap card (index = intensity level). */
+const MUSCLE_HEAT_COLORS = ['#9ca2ae', '#f2b8b5', '#f18c86', '#ee5f56', '#df423a'] as const
 
 interface WorkoutDetailViewProps {
   workout: LoggedWorkout
@@ -77,9 +81,8 @@ export function WorkoutDetailView({
   const muscleFillMap = useMemo(() => {
     const m = new Map<BodyMuscleId, string>()
     for (const item of muscleBreakdown) {
-      if (item.primarySets >= 3) m.set(item.muscle, '#df423a')
-      else if (item.primarySets >= 1) m.set(item.muscle, '#ee5f56')
-      else m.set(item.muscle, '#f2b8b5')
+      const level = muscleIntensityLevel(item.effectiveSets, 'day')
+      if (level > 0) m.set(item.muscle, MUSCLE_HEAT_COLORS[level])
     }
     return m
   }, [muscleBreakdown])

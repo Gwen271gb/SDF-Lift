@@ -18,80 +18,23 @@ import {
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
+import {
+  formatSets,
+  muscleIntensityLevel,
+  muscleLevelRange,
+  type MuscleScope,
+} from '@/lib/muscleIntensity'
 import { MUSCLE_HEAT } from '@/theme/dataColors'
 
-export type MuscleScope = 'day' | 'week'
+export type { MuscleScope } from '@/lib/muscleIntensity'
 
 const INTENSITY_LEVELS = [
-  {
-    level: 0,
-    label: 'Repos',
-    labelEn: 'Rest',
-    color: MUSCLE_HEAT[0],
-    dayRange: '0 exo',
-    weekRange: '0 exo',
-    dayRangeEn: '0 ex.',
-    weekRangeEn: '0 ex.',
-  },
-  {
-    level: 1,
-    label: 'Léger',
-    labelEn: 'Light',
-    color: MUSCLE_HEAT[1],
-    dayRange: '1 exo',
-    weekRange: '1–2 exos',
-    dayRangeEn: '1 ex.',
-    weekRangeEn: '1–2 ex.',
-  },
-  {
-    level: 2,
-    label: 'Modéré',
-    labelEn: 'Moderate',
-    color: MUSCLE_HEAT[2],
-    dayRange: '2 exos',
-    weekRange: '3–4 exos',
-    dayRangeEn: '2 ex.',
-    weekRangeEn: '3–4 ex.',
-  },
-  {
-    level: 3,
-    label: 'Soutenu',
-    labelEn: 'High',
-    color: MUSCLE_HEAT[3],
-    dayRange: '3 exos',
-    weekRange: '5–6 exos',
-    dayRangeEn: '3 ex.',
-    weekRangeEn: '5–6 ex.',
-  },
-  {
-    level: 4,
-    label: 'Intense',
-    labelEn: 'Intense',
-    color: MUSCLE_HEAT[4],
-    dayRange: '4+ exos',
-    weekRange: '7+ exos',
-    dayRangeEn: '4+ ex.',
-    weekRangeEn: '7+ ex.',
-  },
-]
-
-function getIntensityLevel(
-  exerciseCount: number,
-  scope: MuscleScope,
-): 0 | 1 | 2 | 3 | 4 {
-  if (exerciseCount <= 0) return 0
-  if (scope === 'day') {
-    if (exerciseCount === 1) return 1
-    if (exerciseCount === 2) return 2
-    if (exerciseCount === 3) return 3
-    return 4
-  }
-  if (exerciseCount <= 2) return 1
-  if (exerciseCount <= 4) return 2
-  if (exerciseCount <= 6) return 3
-  return 4
-}
-
+  { level: 0, label: 'Repos', labelEn: 'Rest', color: MUSCLE_HEAT[0] },
+  { level: 1, label: 'Léger', labelEn: 'Light', color: MUSCLE_HEAT[1] },
+  { level: 2, label: 'Modéré', labelEn: 'Moderate', color: MUSCLE_HEAT[2] },
+  { level: 3, label: 'Soutenu', labelEn: 'High', color: MUSCLE_HEAT[3] },
+  { level: 4, label: 'Intense', labelEn: 'Intense', color: MUSCLE_HEAT[4] },
+] as const
 interface MuscleHeatmapCardProps {
   initialScope?: MuscleScope
   showPin?: boolean
@@ -145,8 +88,7 @@ export function MuscleHeatmapCard({
   }, [scopedLogs])
 
   const getMuscleFill = (muscle: BodyMuscleId) => {
-    const count = muscleMap.get(muscle)?.exerciseCount ?? 0
-    const level = getIntensityLevel(count, scope)
+    const level = muscleIntensityLevel(muscleMap.get(muscle)?.effectiveSets ?? 0, scope)
     return INTENSITY_LEVELS[level].color
   }
 
@@ -158,7 +100,7 @@ export function MuscleHeatmapCard({
 
   const selectedEntry = selectedMuscle ? muscleMap.get(selectedMuscle) : null
   const selectedLevel = selectedMuscle
-    ? getIntensityLevel(selectedEntry?.exerciseCount ?? 0, scope)
+    ? muscleIntensityLevel(selectedEntry?.effectiveSets ?? 0, scope)
     : 0
   const selectedMeta = INTENSITY_LEVELS[selectedLevel]
 
@@ -229,19 +171,17 @@ export function MuscleHeatmapCard({
           <p className="text-label-small leading-relaxed text-on-surface-variant">
             {isEn ? (
               <>
-                The color reflects the{' '}
-                <strong className="text-on-surface">number of exercises done</strong>{' '}
-                working each muscle group. Tap a muscle to see the details and
-                the sets performed.
+                The color reflects the <strong className="text-on-surface">effective sets</strong>: sets where
+                the muscle is the main target, plus sets where it only helps counted ×
+                {formatSets(settings.secondaryMuscleWeight ?? 0.5, lang)} (Settings). Tap a muscle for the
+                details.
               </>
             ) : (
               <>
-                La couleur reflète le{' '}
-                <strong className="text-on-surface">
-                  nombre d&apos;exercices réalisés
-                </strong>{' '}
-                sollicitant chaque groupe musculaire. Appuie sur un muscle pour voir
-                le détail et les séries effectuées.
+                La couleur reflète les <strong className="text-on-surface">séries effectives</strong> : les
+                séries où le muscle est la cible principale, plus celles où il ne fait qu&apos;aider comptées ×
+                {formatSets(settings.secondaryMuscleWeight ?? 0.5, lang)} (Paramètres). Appuie sur un muscle
+                pour le détail.
               </>
             )}
           </p>
@@ -254,15 +194,7 @@ export function MuscleHeatmapCard({
                 />
                 <span className="font-medium text-on-surface">{isEn ? tier.labelEn : tier.label}</span>
                 <span className="text-label-small text-outline tabular-nums">
-                  (
-                  {scope === 'day'
-                    ? isEn
-                      ? tier.dayRangeEn
-                      : tier.dayRange
-                    : isEn
-                      ? tier.weekRangeEn
-                      : tier.weekRange}
-                  )
+                  ({muscleLevelRange(tier.level, scope, lang)})
                 </span>
               </div>
             ))}
@@ -325,6 +257,7 @@ export function MuscleHeatmapCard({
                 </p>
                 <p className="text-label-small text-on-surface-variant tabular-nums">
                   {isEn ? selectedMeta.labelEn : selectedMeta.label} ·{' '}
+                  {formatSets(selectedEntry?.effectiveSets ?? 0, lang)} {t('séries eff.', 'eff. sets')} ·{' '}
                   {selectedEntry?.exerciseCount ?? 0}{' '}
                   {isEn
                     ? `exercise${(selectedEntry?.exerciseCount ?? 0) !== 1 ? 's' : ''}`
@@ -416,7 +349,7 @@ export function MuscleHeatmapCard({
 
       <div className="flex flex-wrap gap-1.5">
         {topMuscles.map((entry) => {
-          const level = getIntensityLevel(entry.exerciseCount, scope)
+          const level = muscleIntensityLevel(entry.effectiveSets, scope)
           const tierColor = INTENSITY_LEVELS[level].color
           const isSelected = selectedMuscle === entry.muscle
           return (
@@ -437,7 +370,7 @@ export function MuscleHeatmapCard({
               />
               <span>{entry.label}</span>
               <span className="text-outline tabular-nums">
-                {entry.exerciseCount}
+                {formatSets(entry.effectiveSets, lang)}
               </span>
             </button>
           )

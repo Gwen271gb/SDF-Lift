@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { muscleHeat } from '@/theme/dataColors'
 import { Clock, Flame, MessageSquareText, Pencil, Play, Share2, Trash2, Trophy } from 'lucide-react'
 import { CHECK_IN_SCALES, checkInMark } from '@/lib/finishWorkout'
+import { muscleIntensityLevel } from '@/lib/muscleIntensity'
 import { toast } from 'sonner'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { ShareWorkoutCardDrawer } from '@/features/logbook/ShareWorkoutCardDrawer'
@@ -82,9 +83,8 @@ export function WorkoutDetailView({
   const muscleFillMap = useMemo(() => {
     const m = new Map<BodyMuscleId, string>()
     for (const item of muscleBreakdown) {
-      if (item.primarySets >= 3) m.set(item.muscle, muscleHeat(4))
-      else if (item.primarySets >= 1) m.set(item.muscle, muscleHeat(3))
-      else m.set(item.muscle, muscleHeat(1))
+      const level = muscleIntensityLevel(item.effectiveSets, 'day')
+      if (level > 0) m.set(item.muscle, muscleHeat(level))
     }
     return m
   }, [muscleBreakdown])

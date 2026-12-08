@@ -55,9 +55,10 @@ export function TemplatePreviewView({ template, onBack, onStart, onEdit }: Props
           return def ? { primary: def.primaryMuscles, secondary: def.secondaryMuscles } : undefined
         },
         restSeconds: (id) => settings.restSecondsByExercise?.[id] ?? settings.defaultRestSeconds,
+        secondaryWeight: settings.secondaryMuscleWeight ?? 0.5,
       }),
     // `lang`: names and the catalog follow the language.
-    [template.id, exercises, logs, settings.restSecondsByExercise, settings.defaultRestSeconds, lang],
+    [template.id, exercises, logs, settings.restSecondsByExercise, settings.defaultRestSeconds, settings.secondaryMuscleWeight, lang],
   )
 
   if (inspect) {
