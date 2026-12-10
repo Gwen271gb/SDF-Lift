@@ -48,12 +48,19 @@ describe('livePrState', () => {
     expect(livePrState([set('1', 90, 8, false), set('2', 110, 5, false)], prior, epley).candidateSetId).toBeNull()
   })
 
-  it('flags nothing the first time an exercise is done', () => {
+  it('the first time, compares with the sets done in this workout', () => {
     const first = priorBest(logs, 'row', epley)
-    const s = livePrState([set('1', 60, 10, true), set('2', 70, 10, false)], first, epley)
-    expect(s.prSetIds.size).toBe(0)
-    expect(s.candidateSetId).toBeNull()
-    expect(s.record.top).toBeNull()
+    expect(livePrState([set('1', 60, 10, false)], first, epley).candidateSetId).toBeNull()
+    const s = livePrState([set('1', 60, 10, true), set('2', 65, 10, true), set('3', 70, 10, false)], first, epley)
+    expect([...s.prSetIds]).toEqual(['2'])
+    expect(s.record.top).toEqual({ weightKg: 65, reps: 10 })
+    expect(s.candidateSetId).toBe('3')
+  })
+
+  it('checks the set being typed rather than the next one', () => {
+    const sets = [set('1', 90, 8, false), set('2', 110, 6, false)]
+    expect(livePrState(sets, prior, epley).candidateSetId).toBeNull()
+    expect(livePrState(sets, prior, epley, '2').candidateSetId).toBe('2')
   })
 
   it('defaults to the badge display', () => {

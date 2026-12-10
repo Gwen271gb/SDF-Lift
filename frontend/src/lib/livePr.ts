@@ -6,7 +6,8 @@
  *
  * A set is a record when it beats the best weight or the best estimated 1RM
  * done on this exercise before (same rule as the "new records" toast at the
- * end of a workout). Nothing is flagged the first time an exercise is done.
+ * end of a workout). The first time an exercise is done, the record is the
+ * best set done so far in this workout (the first set is never flagged).
  */
 
 export type LivePrDisplay = 'badge' | 'target' | 'off'
@@ -82,6 +83,8 @@ export function livePrState(
   sets: Array<{ id: string; weightKg: number; reps: number; completed: boolean }>,
   prior: PrBest,
   estimate: Estimate,
+  /** Set being typed on the keypad: it is the one checked, else the next set to do. */
+  focusSetId?: string | null,
 ): LivePrState {
   let record = prior
   const prSetIds = new Set<string>()
@@ -90,8 +93,8 @@ export function livePrState(
     if (beats(record, s, estimate)) prSetIds.add(s.id)
     record = withSet(record, s, estimate)
   }
-  if (!prior.top) record = prior // first time: nothing to compare with
-  const next = sets.find((s) => !s.completed)
+  const focused = focusSetId ? sets.find((s) => s.id === focusSetId && !s.completed) : undefined
+  const next = focused ?? sets.find((s) => !s.completed)
   const candidateSetId = next && beats(record, next, estimate) ? next.id : null
   return { record, prSetIds, candidateSetId }
 }

@@ -149,7 +149,8 @@ export function ActiveWorkoutView({
 
   const { t, lang } = useI18n()
   // Room under the sets while the in-app keypad covers the bottom of the screen.
-  const typing = Boolean(useKeypadState().target)
+  const keypadTarget = useKeypadState().target
+  const typing = Boolean(keypadTarget)
   const allExercises = useMemo(() => getAllExercises(), [lang])
   const filteredCatalog = useMemo(() => {
     return allExercises.filter((ex) => matchesExerciseQuery(ex, exSearch))
@@ -338,7 +339,7 @@ export function ActiveWorkoutView({
       : computeOverloadSuggestion(logs, entry.exerciseId, rule)
     const quick = computeQuickExerciseStats(logs, entry.exerciseId)
     const prior = prPriors.get(entry.exerciseId)
-    const pr = prior ? livePrState(entry.sets, prior, estimateOneRepMax) : null
+    const pr = prior ? livePrState(entry.sets, prior, estimateOneRepMax, keypadTarget?.exerciseId === entry.exerciseId ? keypadTarget.setId : null) : null
 
     let workingNum = 0
 
