@@ -9,6 +9,7 @@
  *
  * Shared by both interfaces (classic/src imports this file directly): no `@/` imports.
  */
+import { cleanCheckIn } from './finishWorkout'
 
 type Obj = Record<string, unknown>
 
@@ -94,9 +95,9 @@ export function sanitizeWorkoutLog(v: unknown): Obj | null {
   optional(w, 'kcal', isNum)
   optional(w, 'notes', isStr)
   if ('checkIn' in w) {
-    const checkIn = recordOf(w.checkIn, isNum)
-    for (const k of Object.keys(checkIn)) if (!['feeling', 'sleep', 'calories'].includes(k)) delete checkIn[k]
-    if (Object.keys(checkIn).length > 0) w.checkIn = checkIn
+    // Known sliders only, rounded and kept within 0–100.
+    const checkIn = cleanCheckIn(recordOf(w.checkIn, isNum))
+    if (checkIn) w.checkIn = checkIn
     else delete w.checkIn
   }
   return w

@@ -43,6 +43,14 @@ const workout = {
   entries: [{ exerciseId: 'bench', sets: [{ id: 's1', reps: 5, weightKg: 100, setType: 'working' }] }],
 }
 
+describe('sanitizeWorkoutLog check-in', () => {
+  it('keeps the known sliders, rounded within 0–100', () => {
+    const out = sanitizeWorkoutLog({ ...workout, checkIn: { feeling: 1e9, sleep: -4, calories: 42.6, other: 3 } })
+    expect(out?.checkIn).toEqual({ feeling: 100, sleep: 0, calories: 43 })
+    expect(sanitizeWorkoutLog({ ...workout, checkIn: { other: 3 } })).not.toHaveProperty('checkIn')
+  })
+})
+
 describe('sanitizeWorkoutLog', () => {
   it('keeps a valid workout unchanged', () => {
     expect(sanitizeWorkoutLog(workout)).toEqual(workout)
