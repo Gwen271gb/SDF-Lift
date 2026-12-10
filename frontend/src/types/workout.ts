@@ -194,6 +194,8 @@ export interface AppSettings {
   friendPrNotificationsEnabled?: boolean
   /** Weight / reps typed on the app's own keypad instead of the phone keyboard (default on). */
   inAppKeypad?: boolean
+  /** Records shown during a workout: PR dot on the set (default), record-to-beat line, or nothing. */
+  livePrDisplay?: 'badge' | 'target' | 'off'
   showRirInExerciseHeader: boolean
   oneRmFormula: OneRMFormula
   defaultOverload: ProgressiveOverloadRule

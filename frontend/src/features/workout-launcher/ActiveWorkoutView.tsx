@@ -66,6 +66,8 @@ import { MaterialShape } from '@/components/ui/MaterialShape'
 import { motion } from 'motion/react'
 import { springs } from '@/theme'
 import { NumberInput } from '@/components/ui/NumberInput'
+import { PR_CANDIDATE_TEXT, PrCandidateMark, PrRecordLine, PrSetBadge } from '@/components/workout/LivePr'
+import { livePrDisplay, livePrState, priorBest, type PrBest } from '@/lib/livePr'
 
 function formatHHMMSS(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec))
@@ -184,6 +186,21 @@ export function ActiveWorkoutView({
       void sentinel?.release().catch(() => {})
     }
   }, [settings.keepScreenAwake, Boolean(activeSession)])
+
+  // Live records: best of each exercise before this workout (the edited log excluded).
+  const prMode = livePrDisplay(settings.livePrDisplay)
+  const prExerciseIds = activeSession?.entries.map((e) => e.exerciseId).join('|') ?? ''
+  const editingLogId = activeSession?.editingLogId
+  const editingStartIso = editingLogId ? activeSession?.startedAtIso : undefined
+  const prPriors = useMemo(() => {
+    const map = new Map<string, PrBest>()
+    if (prMode === 'off') return map
+    for (const id of prExerciseIds.split('|')) {
+      if (id) map.set(id, priorBest(logs, id, estimateOneRepMax, { beforeIso: editingStartIso, excludeLogId: editingLogId }))
+    }
+    return map
+    // oneRmFormula: estimateOneRepMax reads the formula chosen in Settings.
+  }, [logs, prExerciseIds, prMode, editingLogId, editingStartIso, settings.oneRmFormula])
 
   if (!activeSession) return null
 
@@ -324,6 +341,8 @@ export function ActiveWorkoutView({
       ? null
       : computeOverloadSuggestion(logs, entry.exerciseId, rule)
     const quick = computeQuickExerciseStats(logs, entry.exerciseId)
+    const prior = prPriors.get(entry.exerciseId)
+    const pr = prior ? livePrState(entry.sets, prior, estimateOneRepMax) : null
 
     let workingNum = 0
 
@@ -373,6 +392,8 @@ export function ActiveWorkoutView({
             />
           </div>
         </div>
+
+        {prMode === 'target' && pr && <PrRecordLine record={pr.record} />}
 
         {/* Note exercice dédiée (fine ligne sous le titre façon StrengthLog) */}
         {entry.note?.trim() && (
@@ -457,6 +478,7 @@ export function ActiveWorkoutView({
           {entry.sets.map((s) => {
             const type: SetType = s.setType ?? (s.isWarmup ? 'warmup' : 'working')
             if (type === 'working') workingNum += 1
+            const prCandidate = prMode === 'target' && pr?.candidateSetId === s.id
 
             return (
               <div
@@ -510,7 +532,7 @@ export function ActiveWorkoutView({
                     aria-label={
                       s.completed ? t('Décocher la série', 'Uncheck set') : t('Valider la série', 'Complete set')
                     }
-                    className="shrink-0 transition-transform active:scale-90"
+                    className="relative shrink-0 transition-transform active:scale-90"
                   >
                     {/* Expressive: the set badge morphs from a circle to a rotating clover when done */}
                     <MaterialShape
@@ -546,11 +568,13 @@ export function ActiveWorkoutView({
                         workingNum
                       )}
                     </MaterialShape>
+                    {prMode === 'badge' && pr?.prSetIds.has(s.id) && <PrSetBadge kind="hit" />}
+                    {prMode === 'badge' && pr?.candidateSetId === s.id && <PrSetBadge kind="candidate" />}
                   </button>
 
                   {/* Zone centrale aérée Charge (kg) + Reps */}
                   <div className="flex flex-1 items-center justify-center gap-8 pl-2">
-                    <div className="flex items-baseline justify-end gap-1">
+                    <div className="relative flex items-baseline justify-end gap-1">
                       <SetValueInput
                         exerciseId={entry.exerciseId}
                         setId={s.id}
@@ -563,11 +587,15 @@ export function ActiveWorkoutView({
                             weightKg: v,
                           })
                         }
-                        className="w-12 bg-transparent text-right text-body-medium font-semibold text-on-surface tabular-nums outline-none"
+                        className={cn(
+                          'w-12 bg-transparent text-right text-body-medium font-semibold tabular-nums outline-none',
+                          prCandidate ? PR_CANDIDATE_TEXT : 'text-on-surface',
+                        )}
                         selectedClassName="rounded-md bg-primary/35 px-0.5"
                         activeClassName="border-b-2 border-primary"
                       />
                       <span className="text-label-small text-on-surface-variant">kg</span>
+                      {prCandidate && <PrCandidateMark />}
                     </div>
 
                     <div className="flex items-baseline justify-end gap-1">

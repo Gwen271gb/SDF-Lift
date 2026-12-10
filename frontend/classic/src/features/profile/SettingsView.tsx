@@ -24,6 +24,7 @@ import {
   Sparkles,
   Target,
   Timer,
+  Trophy,
   TrendingUp,
   Upload,
   UserCheck,
@@ -78,6 +79,7 @@ import {
 } from '@/lib/workoutTools'
 import { usePageMotionKey } from '@/lib/pageMotion'
 import { useI18n } from '@/lib/i18n'
+import { livePrDisplay } from '../../../../src/lib/livePr'
 import { cn } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
@@ -1610,6 +1612,29 @@ export function SettingsView({
               updateSettings({ inAppKeypad: checked })
             }
           />
+          <div className="space-y-2.5 px-4 py-3.5" data-setting="live-pr">
+            <div className="flex items-center gap-3">
+              <Trophy className="h-5 w-5 shrink-0 text-zinc-400" />
+              <p className="text-[14px] font-medium text-white">{t('Records en séance', 'Records during a workout')}</p>
+            </div>
+            <p className="text-[12px] text-zinc-400">
+              {livePrDisplay(settings.livePrDisplay) === 'badge'
+                ? t('Une pastille « PR » sur les séries qui battent ton record (vide sur la prochaine série si elle en battrait un).', 'A "PR" dot on sets that beat your record (outlined on the next set if it would beat one).')
+                : livePrDisplay(settings.livePrDisplay) === 'target'
+                  ? t('Ton record sous le nom de chaque exercice ; la charge passe en doré quand la prochaine série le battrait.', 'Your record under each exercise name; the weight turns gold when the next set would beat it.')
+                  : t('Les records ne sont annoncés qu’à la fin de la séance.', 'Records are only shown at the end of the workout.')}
+            </p>
+            <SegmentedControl
+              layoutId="settings-live-pr"
+              value={livePrDisplay(settings.livePrDisplay)}
+              onChange={(value) => updateSettings({ livePrDisplay: value })}
+              options={[
+                { value: 'badge', label: t('Pastille PR', 'PR dot') },
+                { value: 'target', label: t('Record à battre', 'Record to beat') },
+                { value: 'off', label: t('Aucun', 'Off') },
+              ]}
+            />
+          </div>
         </BentoBox>
       </section>
 
