@@ -66,7 +66,7 @@ import { MaterialShape } from '@/components/ui/MaterialShape'
 import { motion } from 'motion/react'
 import { springs } from '@/theme'
 import { NumberInput } from '@/components/ui/NumberInput'
-import { PR_CANDIDATE_TEXT, PrCandidateMark, PrRecordLine, PrSetBadge } from '@/components/workout/LivePr'
+import { PR_CANDIDATE_TEXT, PrRecordLine, PrSetBadge, PrWeightCell } from '@/components/workout/LivePr'
 import { livePrDisplay, livePrState, priorBest, type PrBest } from '@/lib/livePr'
 
 function formatHHMMSS(totalSec: number): string {
@@ -479,9 +479,9 @@ export function ActiveWorkoutView({
           {entry.sets.map((s) => {
             const type: SetType = s.setType ?? (s.isWarmup ? 'warmup' : 'working')
             if (type === 'working') workingNum += 1
-            // Highlighted weight: record sets once done, and the set that would be one.
-            const prCandidate =
-              prMode === 'target' && Boolean(pr && (pr.candidateSetId === s.id || pr.prSetIds.has(s.id)))
+            // Live record of this set: done, or would be one with the values typed.
+            const prKind = pr?.prSetIds.has(s.id) ? 'done' : pr?.candidateSetId === s.id ? 'candidate' : null
+            const prMark = prMode === 'target' ? prKind : null
 
             return (
               <div
@@ -571,13 +571,15 @@ export function ActiveWorkoutView({
                         workingNum
                       )}
                     </MaterialShape>
-                    {prMode === 'badge' && pr?.prSetIds.has(s.id) && <PrSetBadge kind="hit" />}
-                    {prMode === 'badge' && pr?.candidateSetId === s.id && <PrSetBadge kind="candidate" />}
+                    <PrSetBadge
+                      setId={s.id}
+                      kind={prMode !== 'badge' ? null : prKind === 'done' ? 'hit' : prKind}
+                    />
                   </button>
 
                   {/* Zone centrale aérée Charge (kg) + Reps */}
                   <div className="flex flex-1 items-center justify-center gap-8 pl-2">
-                    <div className="relative flex items-baseline justify-end gap-1">
+                    <PrWeightCell setId={s.id} mark={prMark} className="flex items-baseline justify-end gap-1">
                       <SetValueInput
                         exerciseId={entry.exerciseId}
                         setId={s.id}
@@ -592,14 +594,13 @@ export function ActiveWorkoutView({
                         }
                         className={cn(
                           'w-12 bg-transparent text-right text-body-medium font-semibold tabular-nums outline-none',
-                          prCandidate ? PR_CANDIDATE_TEXT : 'text-on-surface',
+                          prMark ? PR_CANDIDATE_TEXT : 'text-on-surface',
                         )}
                         selectedClassName="rounded-md bg-primary/35 px-0.5"
                         activeClassName="border-b-2 border-primary"
                       />
                       <span className="text-label-small text-on-surface-variant">kg</span>
-                      {prCandidate && <PrCandidateMark />}
-                    </div>
+                    </PrWeightCell>
 
                     <div className="flex items-baseline justify-end gap-1">
                       <SetValueInput

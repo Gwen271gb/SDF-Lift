@@ -167,3 +167,28 @@
     animation: none;
   }
 }
+
+:root {
+  --pr-shine-base: var(--color-warning);
+  --pr-shine-hi: color-mix(in srgb, var(--color-warning) 35%, white);
+  --pr-shine-glow: color-mix(in srgb, var(--color-warning) 70%, transparent);
+}
+/* Live record: shine across the weight when a set becomes a record (components/workout/LivePr). */
+[data-pr-shine] [data-keypad-field],
+[data-pr-shine] input {
+  background-image: linear-gradient(100deg, var(--pr-shine-base) 38%, var(--pr-shine-hi) 50%, var(--pr-shine-base) 62%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: pr-shine 1.1s ease-out 0.1s both;
+}
+@keyframes pr-shine {
+  0% { background-position: 100% 0; filter: drop-shadow(0 0 0 transparent); }
+  45% { filter: drop-shadow(0 0 6px var(--pr-shine-glow)); }
+  100% { background-position: 0 0; filter: drop-shadow(0 0 0 transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-pr-shine] [data-keypad-field],
+  [data-pr-shine] input { animation: none; }
+}
