@@ -44,8 +44,9 @@ describe('livePrState', () => {
     expect([...s.prSetIds]).toEqual(['1'])
   })
 
-  it('no candidate when the next set does not beat the record', () => {
-    expect(livePrState([set('1', 90, 8, false), set('2', 110, 5, false)], prior, epley).candidateSetId).toBeNull()
+  it('skips the sets left to do that would not beat the record (warm-ups)', () => {
+    expect(livePrState([set('w', 60, 10, false), set('1', 110, 5, false)], prior, epley).candidateSetId).toBe('1')
+    expect(livePrState([set('w', 60, 10, false), set('1', 90, 8, false)], prior, epley).candidateSetId).toBeNull()
   })
 
   it('the first time, compares with the sets done in this workout', () => {
@@ -58,9 +59,10 @@ describe('livePrState', () => {
   })
 
   it('checks the set being typed rather than the next one', () => {
-    const sets = [set('1', 90, 8, false), set('2', 110, 6, false)]
-    expect(livePrState(sets, prior, epley).candidateSetId).toBeNull()
+    const sets = [set('1', 110, 6, false), set('2', 112.5, 6, false), set('3', 90, 8, false)]
+    expect(livePrState(sets, prior, epley).candidateSetId).toBe('1')
     expect(livePrState(sets, prior, epley, '2').candidateSetId).toBe('2')
+    expect(livePrState(sets, prior, epley, '3').candidateSetId).toBeNull()
   })
 
   it('defaults to the badge display', () => {

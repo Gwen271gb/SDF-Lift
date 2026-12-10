@@ -75,7 +75,7 @@ export interface LivePrState {
   record: PrBest
   /** Completed sets of this workout that set a record. */
   prSetIds: Set<string>
-  /** Next set to do (first one not completed), when its values would set a record. */
+  /** Set not done yet that would set a record: the one being typed, else the first such set. */
   candidateSetId: string | null
 }
 
@@ -83,7 +83,7 @@ export function livePrState(
   sets: Array<{ id: string; weightKg: number; reps: number; completed: boolean }>,
   prior: PrBest,
   estimate: Estimate,
-  /** Set being typed on the keypad: it is the one checked, else the next set to do. */
+  /** Set being typed on the keypad: it is the one checked, else the first set that would be a record. */
   focusSetId?: string | null,
 ): LivePrState {
   let record = prior
@@ -93,8 +93,10 @@ export function livePrState(
     if (beats(record, s, estimate)) prSetIds.add(s.id)
     record = withSet(record, s, estimate)
   }
+  // The set being typed, else the first set left to do that would beat the
+  // record (warm-ups before it don't hide it).
   const focused = focusSetId ? sets.find((s) => s.id === focusSetId && !s.completed) : undefined
-  const next = focused ?? sets.find((s) => !s.completed)
+  const next = focused ?? sets.find((s) => !s.completed && beats(record, s, estimate))
   const candidateSetId = next && beats(record, next, estimate) ? next.id : null
   return { record, prSetIds, candidateSetId }
 }
