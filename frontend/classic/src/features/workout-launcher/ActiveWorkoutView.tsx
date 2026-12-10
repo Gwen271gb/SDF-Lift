@@ -477,7 +477,9 @@ export function ActiveWorkoutView({
           {entry.sets.map((s) => {
             const type: SetType = s.setType ?? (s.isWarmup ? 'warmup' : 'working')
             if (type === 'working') workingNum += 1
-            const prCandidate = prMode === 'target' && pr?.candidateSetId === s.id
+            // Highlighted weight: record sets once done, and the set that would be one.
+            const prCandidate =
+              prMode === 'target' && Boolean(pr && (pr.candidateSetId === s.id || pr.prSetIds.has(s.id)))
 
             return (
               <div

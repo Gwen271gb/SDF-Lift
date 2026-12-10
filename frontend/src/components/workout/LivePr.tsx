@@ -45,10 +45,10 @@ export function PrRecordLine({ record }: { record: PrBest }) {
   )
 }
 
-/** Weight text color when the next set would beat the record. */
+/** Weight text color of a record set (done, or the set that would be one). */
 export const PR_CANDIDATE_TEXT = 'text-warning'
 
-/** Small trophy after the unit of a set that would be a record (absolute: the columns don't move). */
+/** Small trophy after the unit of a record set (absolute: the columns don't move). */
 export function PrCandidateMark() {
   const { t } = useI18n()
   return (

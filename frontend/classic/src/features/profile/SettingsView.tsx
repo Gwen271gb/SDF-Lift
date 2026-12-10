@@ -1621,7 +1621,7 @@ export function SettingsView({
               {livePrDisplay(settings.livePrDisplay) === 'badge'
                 ? t('Une pastille « PR » sur les séries qui battent ton record (vide sur la prochaine série si elle en battrait un).', 'A "PR" dot on sets that beat your record (outlined on the next set if it would beat one).')
                 : livePrDisplay(settings.livePrDisplay) === 'target'
-                  ? t('Ton record sous le nom de chaque exercice ; la charge passe en doré quand la prochaine série le battrait.', 'Your record under each exercise name; the weight turns gold when the next set would beat it.')
+                  ? t('Ton record sous le nom de chaque exercice ; la charge des séries qui le battent passe en doré, dès la saisie.', 'Your record under each exercise name; the weight of sets that beat it turns gold, as soon as you type it.')
                   : t('Les records ne sont annoncés qu’à la fin de la séance.', 'Records are only shown at the end of the workout.')}
             </p>
             <SegmentedControl
