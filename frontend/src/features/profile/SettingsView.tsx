@@ -1623,7 +1623,7 @@ export function SettingsView({
               onChange={(value) => updateSettings({ livePrDisplay: value })}
               options={[
                 { value: 'badge', label: t('Pastille PR', 'PR dot') },
-                { value: 'target', label: t('Record à battre', 'Record to beat') },
+                { value: 'target', label: t('Poids surligné', 'Highlighted weight') },
                 { value: 'off', label: t('Aucun', 'Off') },
               ]}
             />
