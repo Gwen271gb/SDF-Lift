@@ -3,6 +3,10 @@ package app.sdflift;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -31,7 +35,20 @@ public class AppIconPlugin extends Plugin {
         ".LauncherLegacy",
     };
 
-    private String pendingId;
+    /** Launcher icon of each alias, same order. */
+    private static final int[] ICONS = {
+        R.mipmap.ic_launcher,
+        R.mipmap.ic_launcher_midnight,
+        R.mipmap.ic_launcher_blue,
+        R.mipmap.ic_launcher_mono,
+        R.mipmap.ic_launcher_summit,
+        R.mipmap.ic_launcher_legacy,
+    };
+
+    /** Chosen but not applied yet (applied when the app goes to the background). Read by notifications. */
+    private static volatile String pendingId;
+    private static Bitmap logoCache;
+    private static int logoCacheRes;
 
     @PluginMethod
     public void set(PluginCall call) {
@@ -72,7 +89,10 @@ public class AppIconPlugin extends Plugin {
     }
 
     private String currentId() {
-        Context context = getContext();
+        return currentId(getContext());
+    }
+
+    private static String currentId(Context context) {
         PackageManager pm = context.getPackageManager();
         for (int i = 0; i < ALIASES.length; i++) {
             int state = pm.getComponentEnabledSetting(component(context, ALIASES[i]));
@@ -83,6 +103,30 @@ public class AppIconPlugin extends Plugin {
         return IDS[0];
     }
 
+    /**
+     * The logo chosen in Settings as a bitmap, for the large icon of the app's
+     * notifications: Android draws the app's main icon (the original logo) in
+     * them and the aliases can't change that. Null for the original logo
+     * (it is already shown).
+     */
+    public static Bitmap chosenLogo(Context context) {
+        String id = pendingId != null ? pendingId : currentId(context);
+        int index = indexOf(id);
+        if (index <= 0) return null;
+        int res = ICONS[index];
+        synchronized (AppIconPlugin.class) {
+            if (logoCache != null && logoCacheRes == res) return logoCache;
+            Drawable drawable = ContextCompat.getDrawable(context, res);
+            if (drawable == null) return null;
+            int size = Math.round(64 * context.getResources().getDisplayMetrics().density);
+            Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            drawable.setBounds(0, 0, size, size);
+            drawable.draw(new Canvas(bitmap));
+            logoCache = bitmap;
+            logoCacheRes = res;
+            return bitmap;
+        }
+    }
     private static void setEnabled(PackageManager pm, Context context, String alias, boolean enabled) {
         pm.setComponentEnabledSetting(
             component(context, alias),
