@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { motion } from 'motion/react'
 import { ActiveWorkoutBar } from '@/components/workout/ActiveWorkoutBar'
 import { SetKeypad } from '@/components/workout/SetKeypad'
-import { useKeypadState } from '../../../../src/lib/setKeypad'
+import { useNavHiddenWhileTyping } from '../../../../src/lib/setKeypad'
 import { NAV_TABS, type AppTabId } from '@/config/navigation'
 import { cn } from '@/lib/utils'
 
@@ -22,14 +22,19 @@ export function FloatingNavBar({
 }: FloatingNavBarProps) {
   const { t, isEn } = useI18n()
   // While a set is typed on the in-app keypad, the keypad takes the navigation's place.
-  const typing = Boolean(useKeypadState().target)
+  const navHidden = useNavHiddenWhileTyping()
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md bg-gradient-to-t from-black via-black/95 to-transparent px-4 pt-7 pb-safe">
       <div className="pointer-events-auto flex flex-col gap-2 pb-1">
-        <SetKeypad />
+        <SetKeypad onExitComplete={navHidden.reveal} />
         <ActiveWorkoutBar onOpenTimerSettings={onOpenTimerSettings} />
 
-        <div className={cn('flex items-center gap-2.5', typing && 'hidden')}>
+        <motion.div
+          initial={false}
+          animate={navHidden.hidden ? { opacity: 0, y: 16 } : { opacity: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 700, damping: 40 }}
+          className={cn('flex items-center gap-2.5', navHidden.hidden && 'hidden')}
+        >
           {/* Pilule flottante 4 onglets (UX StrengthLog × UI Bento monochrome) */}
           <nav
             aria-label={t('Navigation principale', 'Main navigation')}
@@ -83,7 +88,7 @@ export function FloatingNavBar({
           >
             <Plus className="h-5 w-5" strokeWidth={2.2} />
           </motion.button>
-        </div>
+        </motion.div>
       </div>
     </div>
   )

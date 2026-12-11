@@ -10,7 +10,7 @@
  * - Like a field whose text is all selected, the first key replaces the value;
  *   then keys are appended. Each key updates the set right away.
  */
-import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
 export type KeypadField = 'weight' | 'reps'
 
@@ -120,6 +120,29 @@ export function useKeypadField(target: KeypadTarget) {
   const s = useKeypadState()
   const active = sameTarget(s.target, target)
   return { active, fresh: active && s.fresh, text: active ? s.text : null }
+}
+
+/**
+ * While a set is typed on the keypad, the keypad takes the navigation's place.
+ * The navigation comes back only once the keypad's closing animation is over
+ * (`reveal`, given to the keypad's AnimatePresence `onExitComplete`): shown at
+ * the same time, both were stacked for an instant and the whole bottom bar
+ * jumped up then down (a "mini pop-up" when pressing OK).
+ */
+export function useNavHiddenWhileTyping() {
+  const typing = Boolean(useKeypadState().target)
+  const [hidden, setHidden] = useState(typing)
+  if (typing && !hidden) setHidden(true)
+  const reveal = useCallback(() => setHidden(false), [])
+
+  // Fallback if the keypad closes without having been drawn (no exit animation).
+  useEffect(() => {
+    if (typing || !hidden) return
+    const id = window.setTimeout(reveal, 400)
+    return () => window.clearTimeout(id)
+  }, [typing, hidden, reveal])
+
+  return { hidden: hidden || typing, reveal }
 }
 
 interface Controller {

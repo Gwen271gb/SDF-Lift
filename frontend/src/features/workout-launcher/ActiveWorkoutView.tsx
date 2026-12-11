@@ -108,7 +108,6 @@ export function ActiveWorkoutView({
     toggleActiveSetCompleted,
     removeActiveSet,
     updateSettings,
-    resetRestTimer,
   } = useAppData()
 
   const [reorderMode, setReorderMode] = useState(false)
@@ -282,8 +281,6 @@ export function ActiveWorkoutView({
       setFinishPageOpen(true)
       return
     }
-    // L'annulation de la dernière série validée masquerait les boutons du dialogue
-    toast.dismiss('set-completed-undo')
     if (uncheckedCount > 0) {
       setUncheckedPromptOpen(true)
       return
@@ -511,23 +508,6 @@ export function ActiveWorkoutView({
                               ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
                           }, 120)
                         }
-                      }
-                      if (!s.completed && !activeSession?.editingLogId) {
-                        const exerciseId = entry.exerciseId
-                        const setId = s.id
-                        toast(t('Série validée', 'Set completed'), {
-                          id: 'set-completed-undo',
-                          duration: 4000,
-                          action: {
-                            label: t('Annuler', 'Undo'),
-                            onClick: () => {
-                              toggleActiveSetCompleted(exerciseId, setId)
-                              resetRestTimer()
-                            },
-                          },
-                        })
-                      } else {
-                        toast.dismiss('set-completed-undo')
                       }
                     }}
                     data-haptic={s.completed ? 'select' : 'success'}

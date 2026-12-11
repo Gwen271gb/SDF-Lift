@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { motion, AnimatePresence, useReducedMotion, type Variants } from 'motion/react'
+import { springs } from '@/theme'
 import { ArrowRight, Delete, Minus, Plus } from 'lucide-react'
 import { usePressShape } from '@/components/ui/pressShape'
 import { useAppData } from '@/store/AppDataContext'
@@ -10,11 +11,36 @@ import { useSetKeypad, type KeypadKey } from '@/lib/setKeypad'
 
 const DIGITS: KeypadKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
 
+/** Opening: the panel rises with a spring, then its keys pop in one after another. */
+const panelVariants: Variants = {
+  hidden: { opacity: 0, y: 48, scale: 0.94 },
+  shown: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { ...springs.defaultSpatial, opacity: { duration: 0.15 }, delayChildren: 0.04, staggerChildren: 0.018 },
+  },
+  // Closing is quick and plain: the navigation only comes back once it is over.
+  exit: { opacity: 0, y: 32, scale: 0.97, transition: { duration: 0.12, ease: [0.3, 0, 0.8, 0.15] } },
+}
+
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 14, scale: 0.85 },
+  shown: { opacity: 1, y: 0, scale: 1, transition: springs.fastSpatial },
+}
+
+const reducedVariants: Variants = {
+  hidden: { opacity: 0 },
+  shown: { opacity: 1, transition: { duration: 0.12 } },
+  exit: { opacity: 0, transition: { duration: 0.1 } },
+}
+
 /**
  * In-app keypad for a set's weight / reps (Material 3), shown above the rest
  * timer bar while a set field is being typed. Logic: src/lib/setKeypad.ts.
+ * `onExitComplete`: the closing animation is over (the navigation can come back).
  */
-export function SetKeypad() {
+export function SetKeypad({ onExitComplete }: { onExitComplete?: () => void }) {
   const { activeSession, activeSessionOpen, updateActiveSet, settings } = useAppData()
   const { t } = useI18n()
   const overload = settings.defaultOverload
@@ -29,22 +55,25 @@ export function SetKeypad() {
 
   const isWeight = keypad.target?.field === 'weight'
   const unit = isWeight ? 'kg' : 'reps'
+  const reduceMotion = useReducedMotion()
+  const item = reduceMotion ? undefined : itemVariants
 
   return (
-    <AnimatePresence initial={false}>
+    <AnimatePresence initial={false} onExitComplete={onExitComplete}>
       {keypad.open && (
         <motion.div
           key="set-keypad"
           data-set-keypad="true"
           role="group"
           aria-label={t('Clavier de saisie', 'Number keypad')}
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 24 }}
-          transition={{ duration: 0.18, ease: [0.05, 0.7, 0.1, 1] }}
+          variants={reduceMotion ? reducedVariants : panelVariants}
+          initial="hidden"
+          animate="shown"
+          exit="exit"
+          style={{ transformOrigin: '50% 100%' }}
           className="rounded-[28px] bg-surface-container-high p-2 shadow-lg"
         >
-          <div className="mb-2 flex items-center gap-2 px-1 pt-1">
+          <motion.div variants={item} className="mb-2 flex items-center gap-2 px-1 pt-1">
             <StepChip
               label={t(`Retirer ${keypad.stepLabel} ${unit}`, `Remove ${keypad.stepLabel} ${unit}`)}
               onClick={() => keypad.step(-1)}
@@ -78,25 +107,31 @@ export function SetKeypad() {
             >
               OK
             </button>
-          </div>
+          </motion.div>
 
           <div className="grid grid-cols-3 gap-1.5">
             {DIGITS.map((d) => (
-              <Key key={d} onClick={() => keypad.press(d)}>
-                {d}
-              </Key>
+              <motion.div key={d} variants={item} className="grid">
+                <Key onClick={() => keypad.press(d)}>{d}</Key>
+              </motion.div>
             ))}
-            <Key
-              onClick={() => keypad.press(',')}
-              disabled={!isWeight}
-              aria-label={t('Virgule', 'Decimal point')}
-            >
-              ,
-            </Key>
-            <Key onClick={() => keypad.press('0')}>0</Key>
-            <Key tone="secondary" onClick={() => keypad.press('back')} aria-label={t('Effacer', 'Delete')}>
-              <Delete className="h-6 w-6" />
-            </Key>
+            <motion.div variants={item} className="grid">
+              <Key
+                onClick={() => keypad.press(',')}
+                disabled={!isWeight}
+                aria-label={t('Virgule', 'Decimal point')}
+              >
+                ,
+              </Key>
+            </motion.div>
+            <motion.div variants={item} className="grid">
+              <Key onClick={() => keypad.press('0')}>0</Key>
+            </motion.div>
+            <motion.div variants={item} className="grid">
+              <Key tone="secondary" onClick={() => keypad.press('back')} aria-label={t('Effacer', 'Delete')}>
+                <Delete className="h-6 w-6" />
+              </Key>
+            </motion.div>
           </div>
         </motion.div>
       )}
