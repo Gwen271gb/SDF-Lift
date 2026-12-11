@@ -151,7 +151,6 @@ public class FriendPrsWorker extends Worker {
         PendingIntent open = PendingIntent.getActivity(ctx, 42, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_trophy)
-            .setLargeIcon(AppIconPlugin.chosenLogo(ctx))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_SOCIAL)

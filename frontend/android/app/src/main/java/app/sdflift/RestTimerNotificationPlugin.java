@@ -307,7 +307,6 @@ public class RestTimerNotificationPlugin extends Plugin {
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(getContext(), CHANNEL_TIMER)
             .setSmallIcon(R.drawable.ic_stat_rest_timer)
-            .setLargeIcon(AppIconPlugin.chosenLogo(getContext()))
             .setContentTitle(title)
             .setContentIntent(openApp())
             .setOngoing(true)
@@ -380,7 +379,6 @@ public class RestTimerNotificationPlugin extends Plugin {
         boolean material = !"classic".equals(variant);
         NotificationCompat.Builder b = new NotificationCompat.Builder(getContext(), CHANNEL_TIMER)
             .setSmallIcon(R.drawable.ic_stat_rest_timer)
-            .setLargeIcon(AppIconPlugin.chosenLogo(getContext()))
             .setContentTitle(nextTitle)
             .setContentText(nextText)
             .setSubText(label("next", "Prochaine série"))
@@ -406,7 +404,6 @@ public class RestTimerNotificationPlugin extends Plugin {
         boolean material = !"classic".equals(variant);
         NotificationCompat.Builder b = new NotificationCompat.Builder(getContext(), doneChannelId())
             .setSmallIcon(R.drawable.ic_stat_rest_timer)
-            .setLargeIcon(AppIconPlugin.chosenLogo(getContext()))
             .setContentTitle(label("done", "Repos terminé"))
             .setContentText(label("doneText", "C'est reparti pour la série suivante"))
             .setContentIntent(openApp())
