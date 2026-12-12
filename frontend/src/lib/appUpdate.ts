@@ -8,8 +8,24 @@
  * and the last version we already notified about (one notification per version).
  */
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { App as CapacitorApp } from '@capacitor/app'
+
+/** Native in-app updater (android/.../AppUpdaterPlugin.java). */
+interface AppUpdaterPlugin {
+  canInstall(): Promise<{ allowed: boolean }>
+  requestInstallPermission(): Promise<{ allowed: boolean }>
+  download(options: { url: string; version: string }): Promise<{ version: string }>
+  install(options: { version: string; whenHidden?: boolean }): Promise<void>
+  setHold(options: { hold: boolean }): Promise<void>
+  addListener(
+    event: 'downloadProgress',
+    listener: (p: { received: number; total: number }) => void,
+  ): Promise<PluginListenerHandle>
+  addListener(event: 'installFailed', listener: (e: { message: string }) => void): Promise<PluginListenerHandle>
+}
+
+const updater = registerPlugin<AppUpdaterPlugin>('AppUpdater')
 
 /** Injected by vite.config.ts (APP_VERSION env in CI, else package.json). */
 declare const __APP_VERSION__: string
@@ -43,15 +59,34 @@ export type UpdateCheckStatus = 'idle' | 'checking' | 'error'
 
 interface PersistedUpdateState {
   autoCheck: boolean
+  /** Android: download new versions and install them when the app is left. */
+  autoInstall: boolean
   lastCheckedAt: number | null
   latest: ReleaseInfo | null
   notifiedVersion: string | null
+  /** Version that ran last time (to say "updated to X" once). */
+  lastRunVersion: string | null
+}
+
+/**
+ * In-app install of the new APK:
+ * downloading → ready (installs when the app is left) or installing (now).
+ */
+export type InstallPhase = 'idle' | 'downloading' | 'ready' | 'installing' | 'error'
+
+export interface InstallState {
+  phase: InstallPhase
+  version: string | null
+  /** 0..1 while downloading, null if the size is unknown. */
+  progress: number | null
+  error: string | null
 }
 
 export interface AppUpdateSnapshot extends PersistedUpdateState {
   installedVersion: string
   status: UpdateCheckStatus
   error: string | null
+  install: InstallState
   /** The latest release is newer than the installed version. */
   updateAvailable: boolean
   isNative: boolean
@@ -133,9 +168,11 @@ export async function fetchLatestRelease(signal?: AbortSignal): Promise<ReleaseI
 function readPersisted(): PersistedUpdateState {
   const fallback: PersistedUpdateState = {
     autoCheck: true,
+    autoInstall: true,
     lastCheckedAt: null,
     latest: null,
     notifiedVersion: null,
+    lastRunVersion: null,
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -143,9 +180,11 @@ function readPersisted(): PersistedUpdateState {
     const parsed = JSON.parse(raw) as Partial<PersistedUpdateState>
     return {
       autoCheck: parsed.autoCheck !== false,
+      autoInstall: parsed.autoInstall !== false,
       lastCheckedAt: typeof parsed.lastCheckedAt === 'number' ? parsed.lastCheckedAt : null,
       latest: parsed.latest ?? null,
       notifiedVersion: parsed.notifiedVersion ?? null,
+      lastRunVersion: parsed.lastRunVersion ?? null,
     }
   } catch {
     return fallback
@@ -157,6 +196,7 @@ let persisted = readPersisted()
 let installedVersion = normalizeVersion(__APP_VERSION__)
 let status: UpdateCheckStatus = 'idle'
 let error: string | null = null
+let install: InstallState = { phase: 'idle', version: null, progress: null, error: null }
 let snapshot = buildSnapshot()
 const listeners = new Set<() => void>()
 let inFlight: Promise<ReleaseInfo | null> | null = null
@@ -167,6 +207,7 @@ function buildSnapshot(): AppUpdateSnapshot {
     installedVersion,
     status,
     error,
+    install,
     isNative,
     updateAvailable:
       persisted.latest !== null && compareVersions(persisted.latest.version, installedVersion) > 0,
@@ -243,18 +284,120 @@ export function checkForUpdates(): Promise<ReleaseInfo | null> {
   return inFlight
 }
 
-/**
- * Opens the download of the new version. On Android, navigating the WebView
- * to an external URL hands it to the system browser, which downloads the APK
- * and offers to install it over the current app.
- */
-export function openUpdateDownload(release: ReleaseInfo | null = snapshot.latest) {
-  const url = (isNative ? release?.apkUrl : null) ?? release?.htmlUrl ?? RELEASES_PAGE_URL
-  if (isNative) {
-    window.location.href = url
-  } else {
-    window.open(url, '_blank', 'noopener,noreferrer')
+export function setAutoInstall(enabled: boolean) {
+  persist({ autoInstall: enabled })
+}
+
+function setInstall(patch: Partial<InstallState>) {
+  install = { ...install, ...patch }
+  emit()
+}
+
+let downloading: Promise<boolean> | null = null
+let downloadedVersion: string | null = null
+
+if (isNative) {
+  void updater
+    .addListener('downloadProgress', ({ received, total }) => {
+      if (install.phase === 'downloading') setInstall({ progress: total > 0 ? Math.min(1, received / total) : null })
+    })
+    .catch(() => undefined)
+  void updater
+    .addListener('installFailed', ({ message }) => setInstall({ phase: 'error', error: message }))
+    .catch(() => undefined)
+}
+
+function errorCode(e: unknown): string {
+  if (e && typeof e === 'object' && 'message' in e && typeof e.message === 'string') return e.message
+  return 'unknown'
+}
+
+/** Downloads the APK of `release` inside the app (deduplicated). */
+function downloadRelease(release: ReleaseInfo): Promise<boolean> {
+  if (downloadedVersion === release.version) return Promise.resolve(true)
+  if (downloading && install.version === release.version) return downloading
+  if (!release.apkUrl) {
+    setInstall({ phase: 'error', version: release.version, error: 'no-apk' })
+    return Promise.resolve(false)
   }
+  setInstall({ phase: 'downloading', version: release.version, progress: 0, error: null })
+  downloading = updater
+    .download({ url: release.apkUrl, version: release.version })
+    .then(() => {
+      downloadedVersion = release.version
+      return true
+    })
+    .catch((e: unknown) => {
+      setInstall({ phase: 'error', error: errorCode(e) })
+      return false
+    })
+    .finally(() => {
+      downloading = null
+    })
+  return downloading
+}
+
+/**
+ * Android: downloads the new version and installs it over the app right away
+ * (the app closes for a few seconds; Android may ask to confirm). The first
+ * time, Android asks to allow Motion to install apps.
+ * Web: opens the release page.
+ */
+export async function installUpdateNow(release: ReleaseInfo | null = snapshot.latest): Promise<void> {
+  if (!isNative || !release) {
+    openReleasePage(release)
+    return
+  }
+  try {
+    let { allowed } = await updater.canInstall()
+    if (!allowed) ({ allowed } = await updater.requestInstallPermission())
+    if (!allowed) {
+      setInstall({ phase: 'error', version: release.version, error: 'permission-denied' })
+      return
+    }
+    if (!(await downloadRelease(release))) return
+    setInstall({ phase: 'installing', progress: null, error: null })
+    await updater.install({ version: release.version })
+  } catch (e) {
+    setInstall({ phase: 'error', version: release.version, error: errorCode(e) })
+  }
+}
+
+/** @deprecated name kept for callers: same as {@link installUpdateNow}. */
+export const openUpdateDownload = installUpdateNow
+
+/**
+ * Automatic update: downloads in the background, then Android installs it the
+ * next time the app is left (never during a workout, see {@link setInstallHold}).
+ * Returns false when it cannot (turned off, or install permission not granted yet).
+ */
+async function prepareAutoInstall(release: ReleaseInfo): Promise<boolean> {
+  if (!isNative || !persisted.autoInstall || !release.apkUrl) return false
+  if (install.phase === 'installing') return true
+  try {
+    // Queued again on every check: the native side forgets it once it tried.
+    const { allowed } = await updater.canInstall()
+    if (!allowed) return false
+    if (!(await downloadRelease(release))) return false
+    await updater.install({ version: release.version, whenHidden: true })
+    setInstall({ phase: 'ready', progress: null, error: null })
+    return true
+  } catch (e) {
+    setInstall({ phase: 'error', version: release.version, error: errorCode(e) })
+    return false
+  }
+}
+
+/** A running workout must not be cut by an update installing in the background. */
+export function setInstallHold(hold: boolean) {
+  if (isNative) void updater.setHold({ hold }).catch(() => undefined)
+}
+
+/** Holds background installs while `hold` is true (e.g. a workout is running). */
+export function useInstallHold(hold: boolean) {
+  useEffect(() => {
+    setInstallHold(hold)
+  }, [hold])
 }
 
 export function openReleasePage(release: ReleaseInfo | null = snapshot.latest) {
@@ -263,20 +406,40 @@ export function openReleasePage(release: ReleaseInfo | null = snapshot.latest) {
   else window.open(url, '_blank', 'noopener,noreferrer')
 }
 
+export interface AutoUpdateHandlers {
+  /**
+   * Once per new version. `autoInstalling`: already downloaded, Android will
+   * install it when the app is left.
+   */
+  onNewVersion: (release: ReleaseInfo, autoInstalling: boolean) => void
+  /** The app runs a newer version than last time (once). */
+  onUpdated?: (version: string) => void
+}
+
 /**
  * Background checks (Android app only: the web version is updated by the
  * server through the service worker). At startup, when the app returns to the
- * foreground and every 12 h; `onNewVersion` fires once per new version.
+ * foreground and every 12 h. With auto-install on, a new version is downloaded
+ * and installed the next time the app is left.
  */
-export function useAutoUpdateCheck(onNewVersion: (release: ReleaseInfo) => void) {
-  const callbackRef = useRef(onNewVersion)
+export function useAutoUpdateCheck(handlers: AutoUpdateHandlers) {
+  const callbackRef = useRef(handlers)
   useEffect(() => {
-    callbackRef.current = onNewVersion
+    callbackRef.current = handlers
   })
 
   useEffect(() => {
     if (!isNative) return
     let cancelled = false
+
+    // Says "updated to X" once, when the native version is known.
+    const announce = window.setTimeout(() => {
+      const prev = persisted.lastRunVersion
+      if (prev !== installedVersion) {
+        persist({ lastRunVersion: installedVersion })
+        if (prev && compareVersions(installedVersion, prev) > 0) callbackRef.current.onUpdated?.(installedVersion)
+      }
+    }, 1500)
 
     const run = async (minGapMs: number) => {
       if (!persisted.autoCheck) return
@@ -284,9 +447,13 @@ export function useAutoUpdateCheck(onNewVersion: (release: ReleaseInfo) => void)
       if (Date.now() - last >= minGapMs) await checkForUpdates()
       if (cancelled) return
       const s = snapshot
-      if (s.updateAvailable && s.latest && s.notifiedVersion !== s.latest.version) {
-        persist({ notifiedVersion: s.latest.version })
-        callbackRef.current(s.latest)
+      if (!s.updateAvailable || !s.latest) return
+      const release = s.latest
+      const autoInstalling = await prepareAutoInstall(release)
+      if (cancelled) return
+      if (snapshot.notifiedVersion !== release.version) {
+        persist({ notifiedVersion: release.version })
+        callbackRef.current.onNewVersion(release, autoInstalling)
       }
     }
 
@@ -298,6 +465,7 @@ export function useAutoUpdateCheck(onNewVersion: (release: ReleaseInfo) => void)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       cancelled = true
+      window.clearTimeout(announce)
       window.clearTimeout(startup)
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)

@@ -1,4 +1,4 @@
-import { Download, ExternalLink, RefreshCw, Smartphone } from 'lucide-react'
+import { Download, DownloadCloud, ExternalLink, RefreshCw, Smartphone } from 'lucide-react'
 import { toast } from 'sonner'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { Button } from '@/components/ui/Button'
@@ -9,8 +9,9 @@ import {
   checkForUpdates,
   compareVersions,
   formatTimeAgo,
+  installUpdateNow,
   openReleasePage,
-  openUpdateDownload,
+  setAutoInstall,
   setAutoUpdateCheck,
   useAppUpdate,
 } from '../../../../src/lib/appUpdate'
@@ -21,8 +22,21 @@ import { cn } from '@/lib/utils'
 export function AppUpdateSection() {
   const { t, locale } = useI18n()
   const update = useAppUpdate()
-  const { installedVersion, latest, updateAvailable, status, isNative } = update
+  const { installedVersion, latest, updateAvailable, status, isNative, install } = update
   const checking = status === 'checking'
+  const busy = install.phase === 'downloading' || install.phase === 'installing'
+  const installLine =
+    updateAvailable && isNative && install.phase !== 'idle'
+      ? install.phase === 'downloading'
+        ? t(`Téléchargement… ${install.progress !== null ? Math.round(install.progress * 100) + ' %' : ''}`, `Downloading… ${install.progress !== null ? Math.round(install.progress * 100) + '%' : ''}`)
+        : install.phase === 'ready'
+          ? t('Prête : s’installe quand tu quittes l’app', 'Ready: installs when you leave the app')
+          : install.phase === 'installing'
+            ? t('Installation… l’app va redémarrer', 'Installing… the app will restart')
+            : install.error === 'permission-denied'
+              ? t('Autorise Motion à installer des applis pour mettre à jour', 'Allow Motion to install apps to update')
+              : t(`Installation impossible (${install.error ?? '?'})`, `Could not install (${install.error ?? '?'})`)
+      : null
 
   const errorLabel = (code: string | null) =>
     code === 'rate-limited'
@@ -40,7 +54,7 @@ export function AppUpdateSection() {
   const description =
     status === 'error'
       ? errorLabel(update.error)
-      : [
+      : installLine ?? [
           t(`Installée : ${installedVersion}`, `Installed: ${installedVersion}`),
           update.lastCheckedAt
             ? t(
@@ -65,12 +79,19 @@ export function AppUpdateSection() {
           icon={Download}
           label={title}
           description={
-            <span className={cn(status === 'error' && 'text-rose-400')}>{description}</span>
+            <span className={cn((status === 'error' || (installLine && install.phase === 'error')) && 'text-rose-400')}>{description}</span>
           }
         >
           {updateAvailable && isNative ? (
-            <Button variant="primary" size="sm" icon={Download} onClick={() => openUpdateDownload()}>
-              {t('Installer', 'Install')}
+            <Button
+              variant="primary"
+              size="sm"
+              icon={busy ? RefreshCw : Download}
+              iconClassName={cn(busy && 'animate-spin')}
+              disabled={busy}
+              onClick={() => void installUpdateNow()}
+            >
+              {install.phase === 'ready' ? t('Maintenant', 'Now') : t('Mettre à jour', 'Update')}
             </Button>
           ) : (
             <Button
@@ -96,6 +117,17 @@ export function AppUpdateSection() {
         )}
 
         {isNative ? (
+          <>
+          <SwitchRow
+            icon={DownloadCloud}
+            label={t('Installer automatiquement', 'Install automatically')}
+            description={t(
+              'Télécharge les nouvelles versions et les installe quand tu quittes l’app, jamais pendant une séance.',
+              'Downloads new versions and installs them when you leave the app, never during a workout.',
+            )}
+            checked={update.autoInstall}
+            onChange={setAutoInstall}
+          />
           <SwitchRow
             icon={RefreshCw}
             label={t('Vérifier automatiquement', 'Check automatically')}
@@ -106,6 +138,7 @@ export function AppUpdateSection() {
             checked={update.autoCheck}
             onChange={setAutoUpdateCheck}
           />
+          </>
         ) : (
           <ListRow
             icon={Smartphone}

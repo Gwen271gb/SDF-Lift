@@ -10,7 +10,7 @@ import {
   type ComponentType,
 } from 'react'
 import { Toaster, toast } from 'sonner'
-import { openUpdateDownload, useAutoUpdateCheck } from '@/lib/appUpdate'
+import { installUpdateNow, useAutoUpdateCheck, useInstallHold } from '@/lib/appUpdate'
 import { FloatingNavBar } from '@/components/layout/FloatingNavBar'
 import { PhonePreviewShell } from '@/components/layout/PhonePreviewShell'
 import type { AppTabId } from '@/config/navigation'
@@ -85,20 +85,31 @@ function AppShell() {
   const mainRef = useRef<HTMLElement>(null)
   usePageMotionHost(mainRef)
 
-  // Android app: new GitHub release -> one snackbar per version.
-  useAutoUpdateCheck((release) => {
-    toast(
-      lang === 'en'
-        ? `Motion ${release.version} is available`
-        : `Motion ${release.version} est disponible`,
-      {
-        duration: 10000,
-        action: {
-          label: lang === 'en' ? 'Install' : 'Installer',
-          onClick: () => openUpdateDownload(release),
+  // Android app: new versions download by themselves and install when the app
+  // is left (never during a workout); one snackbar per version.
+  useInstallHold(Boolean(activeSession))
+  useAutoUpdateCheck({
+    onNewVersion: (release, autoInstalling) => {
+      const en = lang === 'en'
+      toast(
+        autoInstalling
+          ? en
+            ? `Motion ${release.version} is ready: it will install when you leave the app`
+            : `Motion ${release.version} est prête : elle s’installera quand tu quitteras l’app`
+          : en
+            ? `Motion ${release.version} is available`
+            : `Motion ${release.version} est disponible`,
+        {
+          duration: 10000,
+          action: {
+            label: autoInstalling ? (en ? 'Now' : 'Maintenant') : en ? 'Update' : 'Mettre à jour',
+            onClick: () => void installUpdateNow(release),
+          },
         },
-      },
-    )
+      )
+    },
+    onUpdated: (version) =>
+      toast.success(lang === 'en' ? `Motion updated to ${version}` : `Motion mise à jour en ${version}`),
   })
 
   const [activeTab, setActiveTab] = useState<AppTabId>('home')
