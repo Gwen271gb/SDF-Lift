@@ -395,7 +395,7 @@ async function runE2E() {
     await page.getByRole('button', { name: /Paramètres du chronomètre/i }).click()
     await waitSettle(page, 350)
     const landedOnTimerSettings = await page
-      .getByRole('heading', { name: /Chronomètre/i })
+      .getByRole('heading', { name: 'Chronomètre', exact: true })
       .isVisible()
     record('Keypad ⚙ button deep-links straight into Timer Settings', landedOnTimerSettings)
 

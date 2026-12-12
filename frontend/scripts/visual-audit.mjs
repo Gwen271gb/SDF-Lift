@@ -260,6 +260,24 @@ async function runAudit() {
     await page.getByRole('button', { name: /Retirer du superset/i }).click()
     await waitSettle(page, 300)
 
+    // 05e. Exercise ⋮ menu (bottom sheet) and its settings page
+    await page.locator('button[aria-label="Menu exercice"]').first().click()
+    await waitSettle(page, 500)
+    recordCheck(
+      'Exercise menu opens as a sheet with its settings entry',
+      await page.getByRole('button', { name: /Réglages de l'exercice/i }).isVisible(),
+    )
+    await page.screenshot({ path: path.join(OUT_DIR, '05e-exercise-menu.png') })
+    await page.getByRole('button', { name: /Réglages de l'exercice/i }).click()
+    await waitSettle(page, 400)
+    await page.screenshot({ path: path.join(OUT_DIR, '05f-exercise-settings.png') })
+    await page.keyboard.press('Escape')
+    await waitSettle(page, 500)
+    recordCheck(
+      'Drag handles are always visible on exercise cards',
+      (await page.getByRole('button', { name: 'Réordonner' }).count()) >= 2,
+    )
+
     // 06. Active Workout Minimized (ActiveWorkoutBar above FloatingNavBar)
     await page.locator('button[aria-label="Réduire la séance"]').click()
     await waitSettle(page, 400)

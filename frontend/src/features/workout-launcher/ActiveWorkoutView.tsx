@@ -12,9 +12,6 @@ import {
   Disc,
   Flame,
   HelpCircle,
-  History,
-  Link2,
-  Unlink,
   MessageSquare,
   MoreVertical,
   Pause,
@@ -23,7 +20,6 @@ import {
   Plus,
   RefreshCw,
   Settings,
-  Star,
   TrendingUp,
   X,
 } from 'lucide-react'
@@ -31,7 +27,7 @@ import { toast } from 'sonner'
 import { PlateCalculatorDrawer } from '@/components/tools/PlateCalculatorDrawer'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
-import { SortableList } from '@/components/ui/SortableList'
+import { SortableArea, SortableItem } from '@/components/ui/SortableList'
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch'
 import {
   getAllExercises,
@@ -56,6 +52,7 @@ import { computeOverloadSuggestion } from '@/lib/workoutTools'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData, type FinishSessionOptions } from '@/store/AppDataContext'
 import { FinishWorkoutView } from './FinishWorkoutView'
+import { ExerciseMenuSheet, type ExerciseMenuTarget } from './ExerciseMenuSheet'
 import type { ActiveExerciseDraft, SetType } from '@/types/workout'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
@@ -65,7 +62,6 @@ import { SearchField } from '@/components/ui/SearchField'
 import { MaterialShape } from '@/components/ui/MaterialShape'
 import { motion } from 'motion/react'
 import { springs } from '@/theme'
-import { NumberInput } from '@/components/ui/NumberInput'
 import { PR_CANDIDATE_TEXT, PrRecordLine, PrSetBadge, PrWeightCell } from '@/components/workout/LivePr'
 import { livePrDisplay, livePrState, priorBest, type PrBest } from '@/lib/livePr'
 
@@ -95,13 +91,7 @@ export function ActiveWorkoutView({
     saveActiveSessionAsTemplate,
     addExerciseToActiveSession,
     replaceActiveExercise,
-    removeActiveExercise,
     reorderActiveExercises,
-    linkActiveExerciseWithNext,
-    unlinkActiveExercise,
-    updateActiveExerciseNote,
-    updateActiveExerciseOverload,
-    updateActiveExerciseRest,
     addSetToActiveExercise,
     addWarmupRampToActiveExercise,
     updateActiveSet,
@@ -110,7 +100,6 @@ export function ActiveWorkoutView({
     updateSettings,
   } = useAppData()
 
-  const [reorderMode, setReorderMode] = useState(false)
   const [workoutConfigOpen, setWorkoutConfigOpen] = useState(false)
   const [cancelConfirm, setCancelConfirm] = useState(false)
   // Full page shown by ✓: start / end, name, comment, check-in sliders.
@@ -126,10 +115,7 @@ export function ActiveWorkoutView({
     subView: 'menu' | 'set-type' | 'quick-stats' | 'note'
   } | null>(null)
 
-  const [exMenuTarget, setExMenuTarget] = useState<{
-    exerciseId: string
-    subView: 'menu' | 'quick-stats' | 'manage' | 'comment'
-  } | null>(null)
+  const [exMenuTarget, setExMenuTarget] = useState<ExerciseMenuTarget | null>(null)
 
   const [infoExId, setInfoExId] = useState<string | null>(null)
   const [pickerState, setPickerState] = useState<{
@@ -316,15 +302,6 @@ export function ActiveWorkoutView({
     return { entry, setObj }
   }
 
-  const getExMenuObject = () => {
-    if (!exMenuTarget) return null
-    return (
-      activeSession.entries.find(
-        (e) => e.exerciseId === exMenuTarget.exerciseId,
-      ) ?? null
-    )
-  }
-
   const renderExerciseCard = (
     entry: ActiveExerciseDraft,
     _idx: number,
@@ -350,7 +327,7 @@ export function ActiveWorkoutView({
         {/* En-tête de l'exercice façon StrengthLog */}
         <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            {reorderMode && dragHandle}
+            {dragHandle}
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <p className="truncate text-title-large-emphasized text-on-surface">
                 {def.name}
@@ -696,7 +673,6 @@ export function ActiveWorkoutView({
       : null
 
   const setMenuData = getSetMenuObjects()
-  const exMenuObj = getExMenuObject()
 
   return (
     <div className={typing ? 'space-y-4 pb-[380px]' : 'space-y-4 pb-16'}>
@@ -812,51 +788,35 @@ export function ActiveWorkoutView({
         </p>
       )}
 
-      {reorderMode && (
-        <div className="flex items-center justify-between rounded-2xl border border-outline-variant bg-on-surface/[0.06] px-3.5 py-2 text-body-small text-on-surface">
-          <span>{t('Glisse les poignées pour réordonner', 'Drag the handles to reorder')}</span>
-          <button
-            type="button"
-            onClick={() => setReorderMode(false)}
-            className="font-bold text-on-surface"
-          >
-            {t('Terminé', 'Done')}
-          </button>
-        </div>
-      )}
-
-      {/* Liste des exercices */}
+      {/* Liste des exercices (poignée ⋮⋮ toujours active : maintenir puis glisser) */}
       {activeSession.entries.length === 0 ? (
         <BentoBox span={2} className="p-6 text-center text-body-medium text-outline">
           {t('Aucun exercice dans cette séance. Ajoute ton premier exercice ci-dessous.', 'No exercises in this workout. Add your first exercise below.')}
         </BentoBox>
-      ) : reorderMode ? (
-        <SortableList
-          items={activeSession.entries.map((e) => ({
-            ...e,
-            id: e.exerciseId,
-          }))}
-          onReorder={reorderActiveExercises}
-          className="space-y-3"
-          renderItem={(item, idx, handle) =>
-            renderExerciseCard(item, idx, handle)
-          }
-        />
       ) : (
-        <div className="space-y-3">
-          {groupSupersetBlocks(activeSession.entries).map((block) => {
-            const cards = activeSession.entries
-              .slice(block.start, block.start + block.count)
-              .map((entry, k) => renderExerciseCard(entry, block.start + k))
-            return block.supersetId ? (
-              <SupersetGroup key={block.supersetId} ordinal={block.ordinal}>
-                {cards}
-              </SupersetGroup>
-            ) : (
-              cards
-            )
-          })}
-        </div>
+        <SortableArea
+          ids={activeSession.entries.map((e) => e.exerciseId)}
+          onReorder={reorderActiveExercises}
+        >
+          <div className="space-y-3">
+            {groupSupersetBlocks(activeSession.entries).map((block) => {
+              const cards = activeSession.entries
+                .slice(block.start, block.start + block.count)
+                .map((entry, k) => (
+                  <SortableItem key={entry.exerciseId} id={entry.exerciseId}>
+                    {(handle) => renderExerciseCard(entry, block.start + k, handle)}
+                  </SortableItem>
+                ))
+              return block.supersetId ? (
+                <SupersetGroup key={block.supersetId} ordinal={block.ordinal}>
+                  {cards}
+                </SupersetGroup>
+              ) : (
+                cards
+              )
+            })}
+          </div>
+        </SortableArea>
       )}
 
       {/* Bouton + Ajouter un exercice */}
@@ -1200,324 +1160,16 @@ export function ActiveWorkoutView({
         </div>
       )}
 
-      {/* Menu contextuel Exercice ⋮ (pasted-image-15-04-41) */}
-      {exMenuTarget && exMenuObj && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/75 px-4 backdrop-blur-md"
-          onClick={() => setExMenuTarget(null)}
-        >
-          <div
-            className="w-full max-w-sm space-y-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="bento-surface rounded-2xl px-4 py-3 text-body-large font-bold text-on-surface">
-              {getExerciseById(exMenuTarget.exerciseId)?.name}
-            </div>
-
-            {exMenuTarget.subView === 'menu' && (
-              <div className="m3-menu">
-                <MenuItem
-                  icon={BarChart2}
-                  onClick={() =>
-                    setExMenuTarget({ ...exMenuTarget, subView: 'quick-stats' })
-                  }
-                >
-                  {t('Quick stats (RIR & e1RM)', 'Quick stats (RIR & e1RM)')}
-                </MenuItem>
-                <MenuItem
-                  icon={Star}
-                  onClick={() => {
-                    const id = exMenuTarget.exerciseId
-                    setExMenuTarget(null)
-                    setInspectExercise({ exerciseId: id, tab: 'records' })
-                  }}
-                >
-                  Records
-                </MenuItem>
-                <MenuItem
-                  icon={History}
-                  onClick={() => {
-                    const id = exMenuTarget.exerciseId
-                    setExMenuTarget(null)
-                    setInspectExercise({ exerciseId: id, tab: 'history' })
-                  }}
-                >
-                  {t('Historique', 'History')}
-                </MenuItem>
-                <MenuItem
-                  icon={Pencil}
-                  onClick={() =>
-                    setExMenuTarget({ ...exMenuTarget, subView: 'manage' })
-                  }
-                >
-                  {t("Gérer l'exercice", 'Manage exercise')}
-                </MenuItem>
-                <MenuItem
-                  icon={MessageSquare}
-                  onClick={() =>
-                    setExMenuTarget({ ...exMenuTarget, subView: 'comment' })
-                  }
-                >
-                  {t('Commentaire', 'Comment')}
-                </MenuItem>
-                {(() => {
-                  const at = activeSession.entries.findIndex(
-                    (e) => e.exerciseId === exMenuTarget.exerciseId,
-                  )
-                  const canLink = at >= 0 && at < activeSession.entries.length - 1
-                  const inGroup = Boolean(exMenuObj.supersetId)
-                  return (
-                    <>
-                      {canLink && (
-                        <MenuItem
-                          icon={Link2}
-                          onClick={() => {
-                            linkActiveExerciseWithNext(exMenuTarget.exerciseId)
-                            setExMenuTarget(null)
-                          }}
-                        >
-                          {t(
-                            'Créer un superset avec l’exercice suivant',
-                            'Create a superset with the next exercise',
-                          )}
-                        </MenuItem>
-                      )}
-                      {inGroup && (
-                        <MenuItem
-                          icon={Unlink}
-                          onClick={() => {
-                            unlinkActiveExercise(exMenuTarget.exerciseId)
-                            setExMenuTarget(null)
-                          }}
-                        >
-                          {t('Retirer du superset', 'Remove from superset')}
-                        </MenuItem>
-                      )}
-                    </>
-                  )
-                })()}
-                <MenuItem
-                  destructive
-                  icon={X}
-                  onClick={() => {
-                    removeActiveExercise(exMenuTarget.exerciseId)
-                    setExMenuTarget(null)
-                  }}
-                >
-                  {t('Supprimer', 'Delete')}
-                </MenuItem>
-              </div>
-            )}
-
-            {exMenuTarget.subView === 'quick-stats' && (() => {
-              const q = computeQuickExerciseStats(logs, exMenuTarget.exerciseId)
-              return (
-                <div className="bento-surface space-y-3 rounded-[22px] p-4">
-                  <div className="flex items-center justify-between text-body-medium font-semibold text-on-surface">
-                    <span>Quick stats</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExMenuTarget({ ...exMenuTarget, subView: 'menu' })
-                      }
-                      className="text-body-small text-on-surface-variant hover:text-on-surface"
-                    >
-                      {t('Retour', 'Back')}
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2.5 text-body-small">
-                    <div className="rounded-xl bg-surface-container-lowest/45 p-3">
-                      <p className="text-outline">{t('1RM estimé', 'Estimated 1RM')}</p>
-                      <p className="mt-1 text-body-large font-bold text-on-surface tabular-nums">
-                        {q.best1RM > 0 ? `${q.best1RM} kg` : '—'}
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-surface-container-lowest/45 p-3">
-                      <p className="text-outline">{t('RIR moyen récent', 'Recent avg RIR')}</p>
-                      <p className="mt-1 text-body-large font-bold text-on-surface tabular-nums">
-                        {q.lastAvgRir !== null ? q.lastAvgRir : t('Non saisi', 'Not entered')}
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-surface-container-lowest/45 p-3">
-                      <p className="text-outline">{t('Dernière perf', 'Last performance')}</p>
-                      <p className="mt-1 font-bold text-on-surface tabular-nums">
-                        {q.lastTopSetLabel ?? '—'}
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-surface-container-lowest/45 p-3">
-                      <p className="text-outline">{t('Volume dernier', 'Last volume')}</p>
-                      <p className="mt-1 font-bold text-on-surface tabular-nums">
-                        {formatFrenchNumber(q.lastVolumeKg)} kg
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )
-            })()}
-
-            {exMenuTarget.subView === 'comment' && (
-              <div className="bento-surface space-y-3 rounded-[22px] p-4">
-                <div className="flex items-center justify-between text-body-medium font-semibold text-on-surface">
-                  <span>{t('Commentaire exercice', 'Exercise comment')}</span>
-                  <button
-                    type="button"
-                    onClick={() => setExMenuTarget(null)}
-                    className="text-body-small font-semibold text-success"
-                  >
-                    {t('Enregistrer', 'Save')}
-                  </button>
-                </div>
-                <textarea
-                  rows={3}
-                  value={exMenuObj.note ?? ''}
-                  onChange={(e) =>
-                    updateActiveExerciseNote(
-                      exMenuTarget.exerciseId,
-                      e.target.value,
-                    )
-                  }
-                  placeholder={t('Ex: Perfect form, réglage siège cran 4…', 'E.g. Perfect form, seat set to notch 4…')}
-                  className="w-full rounded-xl border border-outline-variant/50 bg-surface-container-lowest/50 p-3 text-body-medium text-on-surface outline-none"
-                  autoFocus
-                />
-              </div>
-            )}
-
-            {exMenuTarget.subView === 'manage' && (
-              <div className="bento-surface space-y-3 rounded-[22px] p-4 text-body-small">
-                <div className="flex items-center justify-between text-body-medium font-semibold text-on-surface">
-                  <span>{t("Gérer l'exercice", 'Manage exercise')}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExMenuTarget({ ...exMenuTarget, subView: 'menu' })
-                    }
-                    className="text-body-small text-on-surface-variant hover:text-on-surface"
-                  >
-                    {t('Retour', 'Back')}
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const id = exMenuTarget.exerciseId
-                      setExMenuTarget(null)
-                      setExSearch('')
-                      setPickerState({ open: true, replacingExerciseId: id })
-                    }}
-                    className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest/45 py-2.5 font-medium text-on-surface"
-                  >
-                    {t("Remplacer l'exo", 'Replace exercise')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setExMenuTarget(null)
-                      setReorderMode(true)
-                    }}
-                    className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest/45 py-2.5 font-medium text-on-surface"
-                  >
-                    {t('Réordonner (DnD)', 'Reorder (drag)')}
-                  </button>
-                </div>
-
-                <label className="flex items-center justify-between rounded-xl bg-surface-container-lowest/45 px-3 py-2.5 text-on-surface-variant">
-                  <span>{t('Repos spécifique (sec)', 'Specific rest (sec)')}</span>
-                  <NumberInput
-                    integer
-                    min={15}
-                    placeholder={`${settings.defaultRestSeconds}`}
-                    value={exMenuObj.restSecondsOverride}
-                    onValueChange={(v) => updateActiveExerciseRest(exMenuTarget.exerciseId, v)}
-                    className="w-16 bg-transparent text-right font-semibold text-on-surface tabular-nums outline-none"
-                  />
-                </label>
-
-                <div className="space-y-2 rounded-xl bg-surface-container-lowest/45 p-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-on-surface">
-                      {t('Surcharge progressive', 'Progressive overload')}
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={
-                        (exMenuObj.overloadOverride ?? settings.defaultOverload)
-                          .enabled
-                      }
-                      onChange={(e) => {
-                        const cur =
-                          exMenuObj.overloadOverride ?? settings.defaultOverload
-                        updateActiveExerciseOverload(exMenuTarget.exerciseId, {
-                          ...cur,
-                          enabled: e.target.checked,
-                        })
-                      }}
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="flex items-center justify-between text-on-surface-variant">
-                      <span>+kg</span>
-                      <NumberInput
-                        min={0.5}
-                        emptyValue={2.5}
-                        value={
-                          (
-                            exMenuObj.overloadOverride ??
-                            settings.defaultOverload
-                          ).weightStepKg
-                        }
-                        onValueChange={(v) => {
-                          const cur =
-                            exMenuObj.overloadOverride ??
-                            settings.defaultOverload
-                          updateActiveExerciseOverload(
-                            exMenuTarget.exerciseId,
-                            {
-                              ...cur,
-                              weightStepKg:
-                                v,
-                            },
-                          )
-                        }}
-                        className="w-12 rounded bg-surface-container-lowest/50 px-1.5 py-1 text-right text-on-surface"
-                      />
-                    </label>
-                    <label className="flex items-center justify-between text-on-surface-variant">
-                      <span>{t('Reps cible', 'Target reps')}</span>
-                      <NumberInput
-                        min={1}
-                        integer
-                        emptyValue={10}
-                        value={
-                          (
-                            exMenuObj.overloadOverride ??
-                            settings.defaultOverload
-                          ).targetReps
-                        }
-                        onValueChange={(v) => {
-                          const cur =
-                            exMenuObj.overloadOverride ??
-                            settings.defaultOverload
-                          updateActiveExerciseOverload(
-                            exMenuTarget.exerciseId,
-                            {
-                              ...cur,
-                              targetReps: v,
-                            },
-                          )
-                        }}
-                        className="w-12 rounded bg-surface-container-lowest/50 px-1.5 py-1 text-right text-on-surface"
-                      />
-                    </label>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Menu ⋮ d'un exercice (bottom sheet M3) */}
+      <ExerciseMenuSheet
+        target={exMenuTarget}
+        onTargetChange={setExMenuTarget}
+        onInspect={(exerciseId, tab) => setInspectExercise({ exerciseId, tab })}
+        onReplace={(exerciseId) => {
+          setExSearch('')
+          setPickerState({ open: true, replacingExerciseId: exerciseId })
+        }}
+      />
 
       {/* Tiroir Réglages rapides de la séance */}
       <Sheet open={workoutConfigOpen} onOpenChange={setWorkoutConfigOpen}>

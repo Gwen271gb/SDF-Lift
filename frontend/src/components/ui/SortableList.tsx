@@ -23,10 +23,12 @@ interface SortableItemProps {
   id: string
   /** Segmented list: position decides the outer corners. */
   segment?: 'first' | 'middle' | 'last' | 'only'
+  /** Bigger touch target, for a handle in a card header. */
+  cardHandle?: boolean
   children: (dragHandle: ReactNode, isDragging: boolean) => ReactNode
 }
 
-function SortableItemWrapper({ id, segment, children }: SortableItemProps) {
+function SortableItemWrapper({ id, segment, cardHandle = false, children }: SortableItemProps) {
   const { t } = useI18n()
   const {
     attributes,
@@ -55,10 +57,12 @@ function SortableItemWrapper({ id, segment, children }: SortableItemProps) {
         'flex shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing',
         segment
           ? 'state-layer h-12 w-12 rounded-full text-on-surface-variant'
-          : 'h-8 w-7 rounded-lg text-outline hover:text-on-surface-variant',
+          : cardHandle
+            ? 'state-layer -ml-2 h-10 w-8 rounded-full text-on-surface-variant'
+            : 'h-8 w-7 rounded-lg text-outline hover:text-on-surface-variant',
       )}
     >
-      {segment ? <GripVertical className="h-6 w-6" /> : <GripVertical className="h-4 w-4" />}
+      <GripVertical className={segment ? 'h-6 w-6' : cardHandle ? 'h-5 w-5' : 'h-4 w-4'} />
     </button>
   )
 
@@ -89,10 +93,78 @@ function SortableItemWrapper({ id, segment, children }: SortableItemProps) {
     <div
       ref={setNodeRef}
       style={style}
-      className={cn(isDragging && 'opacity-85')}
+      className={cn(
+        isDragging &&
+          (cardHandle
+            ? 'relative [&>*]:scale-[1.02] [&>*]:shadow-[0_12px_28px_rgb(0_0_0/0.45)] [&>*]:transition-transform'
+            : 'opacity-85'),
+      )}
     >
       {children(handle, isDragging)}
     </div>
+  )
+}
+
+function useDragSensors() {
+  return useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 140, tolerance: 6 },
+    }),
+  )
+}
+
+function reorderedIds(ids: string[], event: DragEndEvent): string[] | null {
+  const { active, over } = event
+  if (!over || active.id === over.id) return null
+  const oldIdx = ids.indexOf(String(active.id))
+  const newIdx = ids.indexOf(String(over.id))
+  if (oldIdx < 0 || newIdx < 0) return null
+  return arrayMove(ids, oldIdx, newIdx)
+}
+
+/**
+ * Free-layout sortable area: the items (`SortableItem`) can sit anywhere in
+ * the children (e.g. inside superset groups), in the order given by `ids`.
+ */
+export function SortableArea({
+  ids,
+  onReorder,
+  children,
+}: {
+  ids: string[]
+  onReorder: (orderedIds: string[]) => void
+  children: ReactNode
+}) {
+  const sensors = useDragSensors()
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={(event) => {
+        const next = reorderedIds(ids, event)
+        if (next) onReorder(next)
+      }}
+    >
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+        {children}
+      </SortableContext>
+    </DndContext>
+  )
+}
+
+/** One item of a `SortableArea`; `children` receives the drag handle. */
+export function SortableItem({
+  id,
+  children,
+}: {
+  id: string
+  children: (dragHandle: ReactNode, isDragging: boolean) => ReactNode
+}) {
+  return (
+    <SortableItemWrapper id={id} cardHandle>
+      {children}
+    </SortableItemWrapper>
   )
 }
 
@@ -120,21 +192,11 @@ export function SortableList<T extends { id: string }>({
   className,
   segmented = false,
 }: SortableListProps<T>) {
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 140, tolerance: 6 },
-    }),
-  )
+  const sensors = useDragSensors()
 
   const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event
-    if (!over || active.id === over.id) return
-    const oldIdx = items.findIndex((i) => i.id === active.id)
-    const newIdx = items.findIndex((i) => i.id === over.id)
-    if (oldIdx < 0 || newIdx < 0) return
-    const reordered = arrayMove(items, oldIdx, newIdx)
-    onReorder(reordered.map((i) => i.id))
+    const next = reorderedIds(items.map((i) => i.id), event)
+    if (next) onReorder(next)
   }
 
   return (
