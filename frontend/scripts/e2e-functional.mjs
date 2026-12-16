@@ -310,6 +310,32 @@ async function runE2E() {
       'Superset can be created and removed from the exercise menu',
       groupLinked && (await page.locator('[data-superset-group]').count()) === 0,
     )
+    // Same exercise twice (raises, triceps, raises): the second one is its own card
+    {
+      const cards = page.locator('[id^="ex-card-"]')
+      const cardsBefore = await cards.count()
+      const firstName = ((await cards.first().locator('p').first().textContent()) || '').trim()
+      const firstSetsBefore = await cards.first().locator('[data-haptic-category="setCheck"]').count()
+      await page.getByRole('button', { name: 'Ajouter un exercice', exact: true }).click()
+      await waitSettle(page, 350)
+      await page.locator('input[placeholder="Rechercher…"]').fill(firstName)
+      await waitSettle(page, 250)
+      await page.getByRole('button', { name: new RegExp(`^${firstName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }).first().click()
+      await waitSettle(page, 400)
+      const cardsAfter = await cards.count()
+      await cards.last().getByRole('button', { name: /^Série$/ }).click()
+      await waitSettle(page, 250)
+      const firstSetsAfter = await cards.first().locator('[data-haptic-category="setCheck"]').count()
+      const lastName = ((await cards.last().locator('p').first().textContent()) || '').trim()
+      await cards.last().getByRole('button', { name: 'Menu exercice' }).click()
+      await page.getByRole('button', { name: /Supprimer l'exercice/i }).click()
+      await waitSettle(page, 350)
+      record(
+        'The same exercise can be added twice to a workout, each card on its own',
+        cardsAfter === cardsBefore + 1 && lastName === firstName && firstSetsAfter === firstSetsBefore && (await cards.count()) === cardsBefore,
+        `cards ${cardsBefore}->${cardsAfter} name="${firstName}"/"${lastName}" firstSets ${firstSetsBefore}->${firstSetsAfter}`,
+      )
+    }
     // In-app keypad: first key replaces the value, comma, backspace, step chips, OK closes
     const weightField = page.getByRole('button', { name: 'Charge (kg)' }).first()
     const weightBefore = ((await weightField.textContent()) || '').trim()

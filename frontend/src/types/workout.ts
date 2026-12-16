@@ -248,6 +248,11 @@ export interface ActiveSetDraft extends SetLog {
 }
 
 export interface ActiveExerciseDraft {
+  /**
+   * Identifies the entry: the same exercise can be in a workout several times.
+   * Missing on workouts started by older versions (use entryKey()).
+   */
+  key?: string
   exerciseId: string
   supersetId?: string
   note?: string

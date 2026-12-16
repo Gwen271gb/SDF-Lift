@@ -38,6 +38,7 @@ import {
 import { useI18n } from '@/lib/i18n'
 import { SupersetGroup } from '@/components/workout/SupersetGroup'
 import { groupSupersetBlocks, nextInGroupIndex } from '@/lib/superset'
+import { entryKey } from '@/lib/workoutEntries'
 import { getWorkoutColor, WORKOUT_COLORS } from '@/data/workoutColors'
 import {
   ExerciseDetailView,
@@ -110,6 +111,7 @@ export function ActiveWorkoutView({
 
   // Modales contextuelles (fidèles aux captures StrengthLog)
   const [setMenuTarget, setSetMenuTarget] = useState<{
+    /** entryKey of the exercise holding the set. */
     exerciseId: string
     setId: string
     subView: 'menu' | 'set-type' | 'quick-stats' | 'note'
@@ -120,6 +122,7 @@ export function ActiveWorkoutView({
   const [infoExId, setInfoExId] = useState<string | null>(null)
   const [pickerState, setPickerState] = useState<{
     open: boolean
+    /** entryKey of the exercise being replaced. */
     replacingExerciseId?: string
   }>({ open: false })
   const [exSearch, setExSearch] = useState('')
@@ -249,6 +252,7 @@ export function ActiveWorkoutView({
   // Séries non cochées mais remplies (reps > 0), regroupées par exercice
   const uncheckedByExercise = activeSession.entries
     .map((e) => ({
+      key: entryKey(e),
       exerciseId: e.exerciseId,
       count: e.sets.filter((s) => !s.completed && s.reps > 0).length,
     }))
@@ -295,7 +299,7 @@ export function ActiveWorkoutView({
   const getSetMenuObjects = () => {
     if (!setMenuTarget) return null
     const entry = activeSession.entries.find(
-      (e) => e.exerciseId === setMenuTarget.exerciseId,
+      (e) => entryKey(e) === setMenuTarget.exerciseId,
     )
     const setObj = entry?.sets.find((s) => s.id === setMenuTarget.setId)
     if (!entry || !setObj) return null
@@ -309,6 +313,8 @@ export function ActiveWorkoutView({
   ) => {
     const def = getExerciseById(entry.exerciseId)
     if (!def) return null
+    // Identifies this card: the same exercise can be in the workout twice.
+    const ek = entryKey(entry)
 
     const rule = entry.overloadOverride ?? settings.defaultOverload
     // Pas de suggestion de charge quand on corrige une séance passée
@@ -317,12 +323,12 @@ export function ActiveWorkoutView({
       : computeOverloadSuggestion(logs, entry.exerciseId, rule)
     const quick = computeQuickExerciseStats(logs, entry.exerciseId)
     const prior = prPriors.get(entry.exerciseId)
-    const pr = prior ? livePrState(entry.sets, prior, estimateOneRepMax, keypadTarget?.exerciseId === entry.exerciseId ? keypadTarget.setId : null) : null
+    const pr = prior ? livePrState(entry.sets, prior, estimateOneRepMax, keypadTarget?.exerciseId === ek ? keypadTarget.setId : null) : null
 
     let workingNum = 0
 
     return (
-      <div key={entry.exerciseId} id={`ex-card-${entry.exerciseId}`} className="scroll-mt-20">
+      <div key={ek} id={`ex-card-${ek}`} className="scroll-mt-20">
       <BentoBox span={2} className="overflow-hidden rounded-[32px] p-0">
         {/* En-tête de l'exercice façon StrengthLog */}
         <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
@@ -349,7 +355,7 @@ export function ActiveWorkoutView({
               label={t('Infos muscles', 'Muscle info')}
               onClick={() =>
                 setInfoExId((prev) =>
-                  prev === entry.exerciseId ? null : entry.exerciseId,
+                  prev === ek ? null : ek,
                 )
               }
             />
@@ -360,7 +366,7 @@ export function ActiveWorkoutView({
               label={t('Menu exercice', 'Exercise menu')}
               onClick={() =>
                 setExMenuTarget({
-                  exerciseId: entry.exerciseId,
+                  entryKey: ek,
                   subView: 'menu',
                 })
               }
@@ -376,7 +382,7 @@ export function ActiveWorkoutView({
             type="button"
             onClick={() =>
               setExMenuTarget({
-                exerciseId: entry.exerciseId,
+                entryKey: ek,
                 subView: 'comment',
               })
             }
@@ -388,7 +394,7 @@ export function ActiveWorkoutView({
         )}
 
         {/* Infos muscles dépliables */}
-        {infoExId === entry.exerciseId && (
+        {infoExId === ek && (
           <div className="border-b border-outline-variant/50 bg-surface-container-lowest/35 px-3.5 py-2 text-[11.5px] text-on-surface-variant">
             <span className="font-semibold text-on-surface">
               {t('Muscles : ', 'Muscles: ')}
@@ -417,7 +423,7 @@ export function ActiveWorkoutView({
         <div className="flex items-center justify-between px-3.5 py-2">
           <button
             type="button"
-            onClick={() => addSetToActiveExercise(entry.exerciseId, 'warmup')}
+            onClick={() => addSetToActiveExercise(ek, 'warmup')}
             className="flex items-center gap-1.5 text-body-small font-medium text-on-surface-variant hover:text-on-surface active:opacity-75"
           >
             <Plus className="h-3.5 w-3.5 text-on-surface-variant" />
@@ -431,7 +437,7 @@ export function ActiveWorkoutView({
                   ?.weightKg ??
                 entry.sets.find((s) => s.setType !== 'warmup')?.weightKg ??
                 60
-              addWarmupRampToActiveExercise(entry.exerciseId)
+              addWarmupRampToActiveExercise(ek)
               const pcts = settings.warmupRampSteps
                 .map((s) => `${s.percent}%`)
                 .join(' · ')
@@ -470,15 +476,15 @@ export function ActiveWorkoutView({
                   <button
                     type="button"
                     onClick={() => {
-                      toggleActiveSetCompleted(entry.exerciseId, s.id)
+                      toggleActiveSetCompleted(ek, s.id)
                       if (!s.completed) {
                         // Superset : enchainer sur l'exercice suivant du groupe
                         const at = activeSession.entries.findIndex(
-                          (e) => e.exerciseId === entry.exerciseId,
+                          (e) => entryKey(e) === ek,
                         )
                         const nextIdx = nextInGroupIndex(activeSession.entries, at)
                         if (nextIdx >= 0) {
-                          const nextId = activeSession.entries[nextIdx].exerciseId
+                          const nextId = entryKey(activeSession.entries[nextIdx])
                           window.setTimeout(() => {
                             document
                               .getElementById(`ex-card-${nextId}`)
@@ -538,14 +544,14 @@ export function ActiveWorkoutView({
                   <div className="flex flex-1 items-center justify-center gap-8 pl-2">
                     <PrWeightCell setId={s.id} mark={prMark} className="flex items-baseline justify-end gap-1">
                       <SetValueInput
-                        exerciseId={entry.exerciseId}
+                        exerciseId={ek}
                         setId={s.id}
                         field="weight"
                         value={s.weightKg}
                         keypad={settings.inAppKeypad ?? true}
                         ariaLabel={t('Charge (kg)', 'Weight (kg)')}
                         onValueChange={(v) =>
-                          updateActiveSet(entry.exerciseId, s.id, {
+                          updateActiveSet(ek, s.id, {
                             weightKg: v,
                           })
                         }
@@ -561,14 +567,14 @@ export function ActiveWorkoutView({
 
                     <div className="flex items-baseline justify-end gap-1">
                       <SetValueInput
-                        exerciseId={entry.exerciseId}
+                        exerciseId={ek}
                         setId={s.id}
                         field="reps"
                         value={s.reps}
                         keypad={settings.inAppKeypad ?? true}
                         ariaLabel={t('Répétitions', 'Reps')}
                         onValueChange={(v) =>
-                          updateActiveSet(entry.exerciseId, s.id, {
+                          updateActiveSet(ek, s.id, {
                             reps: v,
                           })
                         }
@@ -591,7 +597,7 @@ export function ActiveWorkoutView({
                         onClick={() =>
                           setPlateCalcTarget({
                             open: true,
-                            exerciseId: entry.exerciseId,
+                            exerciseId: ek,
                             setId: s.id,
                             weightKg: s.weightKg,
                           })
@@ -605,7 +611,7 @@ export function ActiveWorkoutView({
                       label={t('Options de la série', 'Set options')}
                       onClick={() =>
                         setSetMenuTarget({
-                          exerciseId: entry.exerciseId,
+                          exerciseId: ek,
                           setId: s.id,
                           subView: 'menu',
                         })
@@ -629,7 +635,7 @@ export function ActiveWorkoutView({
         <div className="flex items-center justify-between gap-2 px-3.5 py-2">
           <button
             type="button"
-            onClick={() => addSetToActiveExercise(entry.exerciseId, 'working')}
+            onClick={() => addSetToActiveExercise(ek, 'working')}
             className="flex items-center gap-1.5 text-body-small font-medium text-on-surface-variant hover:text-on-surface active:opacity-75"
           >
             <Plus className="h-3.5 w-3.5 text-on-surface-variant" />
@@ -795,7 +801,7 @@ export function ActiveWorkoutView({
         </BentoBox>
       ) : (
         <SortableArea
-          ids={activeSession.entries.map((e) => e.exerciseId)}
+          ids={activeSession.entries.map(entryKey)}
           onReorder={reorderActiveExercises}
         >
           <div className="space-y-3">
@@ -803,7 +809,7 @@ export function ActiveWorkoutView({
               const cards = activeSession.entries
                 .slice(block.start, block.start + block.count)
                 .map((entry, k) => (
-                  <SortableItem key={entry.exerciseId} id={entry.exerciseId}>
+                  <SortableItem key={entryKey(entry)} id={entryKey(entry)}>
                     {(handle) => renderExerciseCard(entry, block.start + k, handle)}
                   </SortableItem>
                 ))
@@ -890,7 +896,7 @@ export function ActiveWorkoutView({
         <div className="no-scrollbar m3-list mb-4 max-h-[34dvh] overflow-y-auto rounded-m3-large bg-surface-container">
           {uncheckedByExercise.map((item) => (
             <div
-              key={item.exerciseId}
+              key={item.key}
               className="flex items-center justify-between gap-3 px-4 py-3"
             >
               <span className="truncate text-body-large text-on-surface">
@@ -1165,9 +1171,9 @@ export function ActiveWorkoutView({
         target={exMenuTarget}
         onTargetChange={setExMenuTarget}
         onInspect={(exerciseId, tab) => setInspectExercise({ exerciseId, tab })}
-        onReplace={(exerciseId) => {
+        onReplace={(key) => {
           setExSearch('')
-          setPickerState({ open: true, replacingExerciseId: exerciseId })
+          setPickerState({ open: true, replacingExerciseId: key })
         }}
       />
 

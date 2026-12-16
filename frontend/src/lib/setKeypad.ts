@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 export type KeypadField = 'weight' | 'reps'
 
 export interface KeypadTarget {
+  /** Entry of the workout holding the set: its key, or its exercise id when it has none. */
   exerciseId: string
   setId: string
   field: KeypadField
@@ -67,13 +68,14 @@ export function stepKeypadValue(value: number, delta: number): number {
 
 export interface KeypadEntry {
   exerciseId: string
+  key?: string
   sets: Array<{ id: string }>
 }
 
 /** "Next": weight -> reps of the same set -> weight of the next set (then next exercise). */
 export function nextKeypadTarget(entries: KeypadEntry[], target: KeypadTarget): KeypadTarget | null {
   if (target.field === 'weight') return { ...target, field: 'reps' }
-  const order = entries.flatMap((e) => e.sets.map((s) => ({ exerciseId: e.exerciseId, setId: s.id })))
+  const order = entries.flatMap((e) => e.sets.map((s) => ({ exerciseId: e.key ?? e.exerciseId, setId: s.id })))
   const i = order.findIndex((o) => o.exerciseId === target.exerciseId && o.setId === target.setId)
   const next = i >= 0 ? order[i + 1] : undefined
   return next ? { ...next, field: 'weight' } : null
@@ -146,7 +148,7 @@ export function useNavHiddenWhileTyping() {
 }
 
 interface Controller {
-  entries: Array<{ exerciseId: string; sets: Array<{ id: string; weightKg: number; reps: number }> }>
+  entries: Array<{ exerciseId: string; key?: string; sets: Array<{ id: string; weightKg: number; reps: number }> }>
   /** Writes a value into the set. */
   commit: (target: KeypadTarget, value: number) => void
   /** -/+ step of each field. */
@@ -162,7 +164,7 @@ export function useSetKeypad({ entries, commit, steps, enabled }: Controller) {
 
   // Closed when the workout is left, or when its set disappears (deleted).
   const exists = Boolean(
-    target && entries.some((e) => e.exerciseId === target.exerciseId && e.sets.some((x) => x.id === target.setId)),
+    target && entries.some((e) => (e.key ?? e.exerciseId) === target.exerciseId && e.sets.some((x) => x.id === target.setId)),
   )
   useEffect(() => {
     if (target && (!enabled || !exists)) closeKeypad()
@@ -183,7 +185,7 @@ export function useSetKeypad({ entries, commit, steps, enabled }: Controller) {
 
   const valueOf = useCallback(
     (t: KeypadTarget): number => {
-      const set = entries.find((e) => e.exerciseId === t.exerciseId)?.sets.find((x) => x.id === t.setId)
+      const set = entries.find((e) => (e.key ?? e.exerciseId) === t.exerciseId)?.sets.find((x) => x.id === t.setId)
       if (!set) return 0
       return t.field === 'weight' ? set.weightKg : set.reps
     },

@@ -2,6 +2,7 @@ import { getCatalogLanguage, getExerciseById, getMuscleLabel } from '@/data/exer
 import { getWorkoutColor } from '@/data/workoutColors'
 import type { BodyMuscleId } from '@/features/stats/strengthlogBodyPaths'
 import { formatFrenchNumber } from '@/lib/utils'
+import { findExerciseEntry, mergeEntriesByExercise } from '@/lib/workoutEntries'
 import type {
   LoggedWorkout,
   OneRMFormula,
@@ -1037,7 +1038,7 @@ export function computeExerciseStats(
   let totalLifetimeVolumeKg = 0
 
   for (const w of sorted) {
-    const entry = w.entries.find((e) => e.exerciseId === exerciseId)
+    const entry = findExerciseEntry(w.entries, exerciseId)
     if (!entry) continue
     const validSets = entry.sets.filter((s) => s.reps > 0)
     if (validSets.length === 0) continue
@@ -1137,7 +1138,7 @@ export function computeWorkoutHighlights(
 
   const highlights: WorkoutHighlightPR[] = []
 
-  for (const entry of targetWorkout.entries) {
+  for (const entry of mergeEntriesByExercise(targetWorkout.entries)) {
     const validSets = entry.sets.filter((s) => s.reps > 0)
     if (validSets.length === 0) continue
     const def = getExerciseById(entry.exerciseId)
@@ -1146,7 +1147,7 @@ export function computeWorkoutHighlights(
     let priorBest1RM = 0
     let priorBestWeight = 0
     for (const pl of priorLogs) {
-      const pe = pl.entries.find((e) => e.exerciseId === entry.exerciseId)
+      const pe = findExerciseEntry(pl.entries, entry.exerciseId)
       if (!pe) continue
       for (const s of pe.sets) {
         if (s.reps <= 0) continue
@@ -1242,7 +1243,7 @@ function buildPeriodicReport(
 
   for (const w of periodLogs) {
     prsHitCount += computeWorkoutHighlights(w, allLogs).length
-    for (const e of w.entries) {
+    for (const e of mergeEntriesByExercise(w.entries)) {
       const def = getExerciseById(e.exerciseId)
       if (!def) continue
       const working = e.sets.filter((s) => !isWarmupSet(s))
@@ -1468,7 +1469,7 @@ export function computeMostTrainedExercises(
   const map = new Map<string, MostTrainedExerciseItem>()
 
   for (const w of logs) {
-    for (const e of w.entries) {
+    for (const e of mergeEntriesByExercise(w.entries)) {
       const def = getExerciseById(e.exerciseId)
       if (!def) continue
       const working = e.sets.filter((s) => !s.isWarmup)
@@ -1547,7 +1548,7 @@ export function computeExerciseRecordsTable(
       : logs.filter((w) => new Date(w.startedAt).getFullYear() === yearFilter)
 
   for (const w of filtered) {
-    const entry = w.entries.find((e) => e.exerciseId === exerciseId)
+    const entry = findExerciseEntry(w.entries, exerciseId)
     if (!entry) continue
     for (const s of entry.sets) {
       // Échauffements inclus dans les records/PRs (règle A2)
@@ -1623,7 +1624,7 @@ export function computeExerciseHistory(
   const history: ExerciseHistorySession[] = []
 
   for (const w of sorted) {
-    const entry = w.entries.find((e) => e.exerciseId === exerciseId)
+    const entry = findExerciseEntry(w.entries, exerciseId)
     if (!entry || entry.sets.length === 0) continue
 
     let best1RM = 0
@@ -1694,7 +1695,7 @@ export function computeAllPrHits(logs: LoggedWorkout[]): PrHitItem[] {
       year: 'numeric',
     })
 
-    for (const entry of w.entries) {
+    for (const entry of mergeEntriesByExercise(w.entries)) {
       const def = getExerciseById(entry.exerciseId)
       if (!def) continue
       const validSets = entry.sets.filter((s) => s.reps > 0)
@@ -1885,7 +1886,7 @@ export function computeQuickExerciseStats(
   let lastAvgRir: number | null = null
 
   for (const w of sorted) {
-    const entry = w.entries.find((e) => e.exerciseId === exerciseId)
+    const entry = findExerciseEntry(w.entries, exerciseId)
     if (!entry || entry.sets.length === 0) continue
 
     for (const s of entry.sets) {

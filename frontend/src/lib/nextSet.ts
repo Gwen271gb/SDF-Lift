@@ -9,12 +9,16 @@
 
 export interface NextSetEntry {
   exerciseId: string
+  /** Entry of the running workout (see workoutEntries.entryKey). */
+  key?: string
   supersetId?: string
   sets: Array<{ id: string; completed: boolean; weightKg: number; reps: number }>
 }
 
 export interface NextSet {
   exerciseId: string
+  /** Entry holding the set (the same exercise can appear twice). */
+  entryKey: string
   setId: string
   /** 1-based position of the set in its exercise. */
   setNumber: number
@@ -37,6 +41,7 @@ export function findNextSet(entries: NextSetEntry[]): NextSet | null {
         if (s && !s.completed) {
           return {
             exerciseId: e.exerciseId,
+            entryKey: e.key ?? e.exerciseId,
             setId: s.id,
             setNumber: r + 1,
             setCount: e.sets.length,
@@ -58,6 +63,7 @@ export function canValidateFromNotification(set: NextSet | null): boolean {
 
 export interface DescribedNextSet {
   exerciseId: string
+  entryKey: string
   setId: string
   /** Exercise name. */
   title: string
@@ -84,6 +90,7 @@ export function describeNextSet(
   const position = `${en ? 'set' : 'série'} ${next.setNumber}/${next.setCount}`
   return {
     exerciseId: next.exerciseId,
+    entryKey: next.entryKey,
     setId: next.setId,
     title: nameOf(next.exerciseId) ?? next.exerciseId,
     detail: load ? `${load} · ${position}` : position,

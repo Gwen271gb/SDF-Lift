@@ -21,6 +21,7 @@ import {
   supersetMapFromItems,
   unlinkAt,
 } from '@/lib/superset'
+import { entryKey, newEntryKey, newSetId } from '@/lib/workoutEntries'
 import { toast } from 'sonner'
 import {
   apiLogin,
@@ -401,27 +402,29 @@ interface AppDataContextValue {
   cancelActiveSession: () => void
   finishActiveSession: (options?: FinishSessionOptions) => LoggedWorkout | null
   saveActiveSessionAsTemplate: () => WorkoutTemplate | null
+  // Running workout: entries are identified by their key (entryKey in
+  // lib/workoutEntries), as the same exercise can be there several times.
   addExerciseToActiveSession: (exerciseId: string) => void
-  replaceActiveExercise: (oldExerciseId: string, newExerciseId: string) => void
-  removeActiveExercise: (exerciseId: string) => void
-  reorderActiveExercises: (orderedIds: string[]) => void
-  linkActiveExerciseWithNext: (exerciseId: string) => void
-  unlinkActiveExercise: (exerciseId: string) => void
-  updateActiveExerciseNote: (exerciseId: string, note: string) => void
+  replaceActiveExercise: (key: string, newExerciseId: string) => void
+  removeActiveExercise: (key: string) => void
+  reorderActiveExercises: (orderedKeys: string[]) => void
+  linkActiveExerciseWithNext: (key: string) => void
+  unlinkActiveExercise: (key: string) => void
+  updateActiveExerciseNote: (key: string, note: string) => void
   updateActiveExerciseOverload: (
-    exerciseId: string,
+    key: string,
     rule: ProgressiveOverloadRule,
   ) => void
-  updateActiveExerciseRest: (exerciseId: string, seconds?: number) => void
-  addSetToActiveExercise: (exerciseId: string, setType?: SetType) => void
-  addWarmupRampToActiveExercise: (exerciseId: string) => void
+  updateActiveExerciseRest: (key: string, seconds?: number) => void
+  addSetToActiveExercise: (key: string, setType?: SetType) => void
+  addWarmupRampToActiveExercise: (key: string) => void
   updateActiveSet: (
-    exerciseId: string,
+    key: string,
     setId: string,
     patch: Partial<ActiveSetDraft>,
   ) => void
-  toggleActiveSetCompleted: (exerciseId: string, setId: string) => void
-  removeActiveSet: (exerciseId: string, setId: string) => void
+  toggleActiveSetCompleted: (key: string, setId: string) => void
+  removeActiveSet: (key: string, setId: string) => void
   startRestTimer: (seconds?: number) => void
   toggleRestTimer: () => void
   adjustRestTimer: (deltaSeconds: number) => void
@@ -498,7 +501,7 @@ export function buildDraftSetsFromHistory(
     const found = w.entries.find((e) => e.exerciseId === exerciseId)
     if (found && found.sets.length > 0) {
       return found.sets.map((s, idx) => ({
-        id: `act-${exerciseId}-${idx}-${Date.now()}`,
+        id: newSetId('act', exerciseId, idx),
         reps: suggestion ? suggestion.suggestedReps : s.reps,
         weightKg:
           suggestion && s.setType !== 'warmup' && !s.isWarmup
@@ -513,7 +516,7 @@ export function buildDraftSetsFromHistory(
   }
 
   return Array.from({ length: fallbackCount }, (_, idx) => ({
-    id: `act-${exerciseId}-${idx}-${Date.now()}`,
+    id: newSetId('act', exerciseId, idx),
     reps: 10,
     weightKg: 40,
     setType: 'working' as SetType,
@@ -733,7 +736,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   )
   const nextSetRef = useRef(notificationNextSet)
   nextSetRef.current = notificationNextSet
-  const toggleSetRef = useRef<(exerciseId: string, setId: string) => void>(() => {})
+  const toggleSetRef = useRef<(key: string, setId: string) => void>(() => {})
   const lastValidatedRef = useRef({ setId: '', atMs: 0 })
 
   // Rest timer + next set in the Android notification shade (setting, on by default).
@@ -763,7 +766,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         const last = lastValidatedRef.current
         if (last.setId === next.setId && Date.now() - last.atMs < 3000) return
         lastValidatedRef.current = { setId: next.setId, atMs: Date.now() }
-        toggleSetRef.current(next.exerciseId, next.setId)
+        toggleSetRef.current(next.entryKey, next.setId)
       } else resetRestTimer(restTimerRef.current.durationSeconds)
     },
   })
@@ -1269,12 +1272,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         colorId = seed.fromLog.colorId
         templateId = seed.fromLog.templateId
         entries = seed.fromLog.entries.map((e) => ({
+          key: newEntryKey(e.exerciseId),
           exerciseId: e.exerciseId,
           supersetId: e.supersetId,
           note: e.note ?? state.exerciseNotes[e.exerciseId],
           sets: e.sets.map((s, idx) => ({
             ...s,
-            id: `act-${e.exerciseId}-${idx}-${Date.now()}`,
+            id: newSetId('act', e.exerciseId, idx),
             setType: s.setType ?? (s.isWarmup ? 'warmup' : 'working'),
             completed: false,
           })),
@@ -1287,6 +1291,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             seed.template?.overloadByExercise?.[exId] ??
             state.settings.defaultOverload
           return {
+            key: newEntryKey(exId),
             exerciseId: exId,
             supersetId: seed.template?.supersetByExercise?.[exId],
             note: state.exerciseNotes[exId],
@@ -1340,12 +1345,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         editingLogId: log.id,
         editDurationMinutes: log.durationMinutes,
         entries: log.entries.map((e) => ({
+          key: newEntryKey(e.exerciseId),
           exerciseId: e.exerciseId,
           supersetId: e.supersetId,
           note: e.note,
           sets: e.sets.map((s, idx) => ({
             ...s,
-            id: `edit-${e.exerciseId}-${idx}-${now}`,
+            id: newSetId('edit', e.exerciseId, idx),
             setType: s.setType ?? (s.isWarmup ? 'warmup' : 'working'),
             completed: true,
           })),
@@ -1548,11 +1554,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const addExerciseToActiveSession = (exerciseId: string) => {
       setState((prev) => {
         if (!prev.activeSession) return prev
-        if (
-          prev.activeSession.entries.some((e) => e.exerciseId === exerciseId)
-        ) {
-          return prev
-        }
+        // The same exercise may be added again (e.g. raises, triceps, raises).
         const sets = buildDraftSetsFromHistory(
           prev.logs,
           exerciseId,
@@ -1566,6 +1568,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             entries: [
               ...prev.activeSession.entries,
               {
+                key: newEntryKey(exerciseId),
                 exerciseId,
                 note: prev.exerciseNotes[exerciseId],
                 sets,
@@ -1577,7 +1580,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     }
 
     const replaceActiveExercise = (
-      oldExerciseId: string,
+      key: string,
       newExerciseId: string,
     ) => {
       setState((prev) => {
@@ -1593,8 +1596,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           activeSession: {
             ...prev.activeSession,
             entries: prev.activeSession.entries.map((e) =>
-              e.exerciseId === oldExerciseId
+              entryKey(e) === key
                 ? {
+                    key: newEntryKey(newExerciseId),
                     exerciseId: newExerciseId,
                     supersetId: e.supersetId,
                     note: prev.exerciseNotes[newExerciseId],
@@ -1607,7 +1611,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       })
     }
 
-    const removeActiveExercise = (exerciseId: string) => {
+    const removeActiveExercise = (key: string) => {
       setState((prev) => {
         if (!prev.activeSession) return prev
         return {
@@ -1616,7 +1620,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             ...prev.activeSession,
             entries: normalizeSupersets(
               prev.activeSession.entries.filter(
-                (e) => e.exerciseId !== exerciseId,
+                (e) => entryKey(e) !== key,
               ),
             ),
           },
@@ -1624,13 +1628,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       })
     }
 
-    const reorderActiveExercises = (orderedIds: string[]) => {
+    const reorderActiveExercises = (orderedKeys: string[]) => {
       setState((prev) => {
         if (!prev.activeSession) return prev
         const map = new Map(
-          prev.activeSession.entries.map((e) => [e.exerciseId, e]),
+          prev.activeSession.entries.map((e) => [entryKey(e), e]),
         )
-        const next = orderedIds
+        const next = orderedKeys
           .map((id) => map.get(id))
           .filter((e): e is ActiveExerciseDraft => Boolean(e))
         return {
@@ -1643,11 +1647,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       })
     }
 
-    const linkActiveExerciseWithNext = (exerciseId: string) => {
+    const linkActiveExerciseWithNext = (key: string) => {
       setState((prev) => {
         if (!prev.activeSession) return prev
         const entries = prev.activeSession.entries
-        const idx = entries.findIndex((e) => e.exerciseId === exerciseId)
+        const idx = entries.findIndex((e) => entryKey(e) === key)
         return {
           ...prev,
           activeSession: {
@@ -1658,11 +1662,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       })
     }
 
-    const unlinkActiveExercise = (exerciseId: string) => {
+    const unlinkActiveExercise = (key: string) => {
       setState((prev) => {
         if (!prev.activeSession) return prev
         const entries = prev.activeSession.entries
-        const idx = entries.findIndex((e) => e.exerciseId === exerciseId)
+        const idx = entries.findIndex((e) => entryKey(e) === key)
         return {
           ...prev,
           activeSession: {
@@ -1673,16 +1677,20 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       })
     }
 
-    const updateActiveExerciseNote = (exerciseId: string, note: string) => {
+    const updateActiveExerciseNote = (key: string, note: string) => {
       setState((prev) => {
         if (!prev.activeSession) return prev
+        const exerciseId = prev.activeSession.entries.find(
+          (e) => entryKey(e) === key,
+        )?.exerciseId
+        if (!exerciseId) return prev
         return {
           ...prev,
           exerciseNotes: { ...prev.exerciseNotes, [exerciseId]: note },
           activeSession: {
             ...prev.activeSession,
             entries: prev.activeSession.entries.map((e) =>
-              e.exerciseId === exerciseId ? { ...e, note } : e,
+              entryKey(e) === key ? { ...e, note } : e,
             ),
           },
         }
@@ -1690,7 +1698,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     }
 
     const updateActiveExerciseOverload = (
-      exerciseId: string,
+      key: string,
       rule: ProgressiveOverloadRule,
     ) => {
       setState((prev) => {
@@ -1700,7 +1708,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           activeSession: {
             ...prev.activeSession,
             entries: prev.activeSession.entries.map((e) =>
-              e.exerciseId === exerciseId ? { ...e, overloadOverride: rule } : e,
+              entryKey(e) === key ? { ...e, overloadOverride: rule } : e,
             ),
           },
         }
@@ -1708,7 +1716,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     }
 
     const updateActiveExerciseRest = (
-      exerciseId: string,
+      key: string,
       seconds?: number,
     ) => {
       setState((prev) => {
@@ -1718,7 +1726,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           activeSession: {
             ...prev.activeSession,
             entries: prev.activeSession.entries.map((e) =>
-              e.exerciseId === exerciseId
+              entryKey(e) === key
                 ? { ...e, restSecondsOverride: seconds }
                 : e,
             ),
@@ -1728,7 +1736,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     }
 
     const addSetToActiveExercise = (
-      exerciseId: string,
+      key: string,
       setType: SetType = 'working',
     ) => {
       setState((prev) => {
@@ -1738,13 +1746,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           activeSession: {
             ...prev.activeSession,
             entries: prev.activeSession.entries.map((e) => {
-              if (e.exerciseId !== exerciseId) return e
+              if (entryKey(e) !== key) return e
               const last =
                 setType === 'warmup'
                   ? e.sets.find((s) => s.setType === 'warmup')
                   : e.sets[e.sets.length - 1]
               const newSet: ActiveSetDraft = {
-                id: `act-${exerciseId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                id: newSetId('act', e.exerciseId, e.sets.length),
                 reps: setType === 'warmup' ? 10 : (last?.reps ?? 10),
                 weightKg:
                   setType === 'warmup'
@@ -1771,10 +1779,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       })
     }
 
-    const addWarmupRampToActiveExercise = (exerciseId: string) => {
+    const addWarmupRampToActiveExercise = (key: string) => {
       setState((prev) => {
         if (!prev.activeSession) return prev
-        const def = getExerciseById(exerciseId)
+        const target = prev.activeSession.entries.find((e) => entryKey(e) === key)
+        if (!target) return prev
+        const def = getExerciseById(target.exerciseId)
         const floorBar =
           def?.category === 'barbell' ? prev.settings.defaultBarWeightKg : 0
         const step = Math.max(0.5, prev.settings.weightRoundStepKg || 2.5)
@@ -1788,7 +1798,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           activeSession: {
             ...prev.activeSession,
             entries: prev.activeSession.entries.map((e) => {
-              if (e.exerciseId !== exerciseId) return e
+              if (entryKey(e) !== key) return e
               const workingWeight =
                 e.sets.find((s) => s.setType !== 'warmup' && s.weightKg > 0)
                   ?.weightKg ??
@@ -1801,7 +1811,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
                 configuredSteps,
               )
               const warmups: ActiveSetDraft[] = ramp.map((r, i) => ({
-                id: `act-wu-${exerciseId}-${Date.now()}-${i}`,
+                id: newSetId('act-wu', e.exerciseId, i),
                 weightKg: r.weightKg,
                 reps: r.reps,
                 setType: 'warmup',
@@ -1816,7 +1826,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     }
 
     const updateActiveSet = (
-      exerciseId: string,
+      key: string,
       setId: string,
       patch: Partial<ActiveSetDraft>,
     ) => {
@@ -1827,7 +1837,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           activeSession: {
             ...prev.activeSession,
             entries: prev.activeSession.entries.map((e) => {
-              if (e.exerciseId !== exerciseId) return e
+              if (entryKey(e) !== key) return e
               return {
                 ...e,
                 sets: e.sets.map((s) => {
@@ -1847,13 +1857,14 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       })
     }
 
-    const toggleActiveSetCompleted = (exerciseId: string, setId: string) => {
+    const toggleActiveSetCompleted = (key: string, setId: string) => {
       const sessionEntries = state.activeSession?.entries ?? []
-      const entryIdx = sessionEntries.findIndex((e) => e.exerciseId === exerciseId)
+      const entryIdx = sessionEntries.findIndex((e) => entryKey(e) === key)
       // Lu depuis l'etat courant (pas depuis l'updater, qui peut etre differe)
       const currentSet = sessionEntries[entryIdx]?.sets.find((s) => s.id === setId)
       const becameCompleted = Boolean(currentSet) && !currentSet?.completed
       const restOverride = sessionEntries[entryIdx]?.restSecondsOverride
+      const exerciseId = sessionEntries[entryIdx]?.exerciseId ?? ''
       // Superset : pas de repos tant que le dernier exercice du groupe n'est pas fait
       const skipRest = entryIdx >= 0 && !isLastInGroup(sessionEntries, entryIdx)
 
@@ -1864,7 +1875,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           activeSession: {
             ...prev.activeSession,
             entries: prev.activeSession.entries.map((e) => {
-              if (e.exerciseId !== exerciseId) return e
+              if (entryKey(e) !== key) return e
               return {
                 ...e,
                 sets: e.sets.map((s) => {
@@ -1894,7 +1905,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    const removeActiveSet = (exerciseId: string, setId: string) => {
+    const removeActiveSet = (key: string, setId: string) => {
       setState((prev) => {
         if (!prev.activeSession) return prev
         return {
@@ -1902,7 +1913,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           activeSession: {
             ...prev.activeSession,
             entries: prev.activeSession.entries.map((e) =>
-              e.exerciseId === exerciseId
+              entryKey(e) === key
                 ? { ...e, sets: e.sets.filter((s) => s.id !== setId) }
                 : e,
             ),

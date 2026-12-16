@@ -1,5 +1,6 @@
 import { hapticAlarm } from '@/lib/haptics'
 import { getCatalogLanguage } from '@/data/exerciseCatalog'
+import { findExerciseEntry } from '@/lib/workoutEntries'
 import type {
   LoggedWorkout,
   ProgressiveOverloadRule,
@@ -233,7 +234,7 @@ export function computeOverloadSuggestion(
 
   let lastSets: SetLog[] | null = null
   for (const w of sorted) {
-    const entry = w.entries.find((e) => e.exerciseId === exerciseId)
+    const entry = findExerciseEntry(w.entries, exerciseId)
     if (entry && entry.sets.length > 0) {
       lastSets = entry.sets.filter((s) => s.setType !== 'warmup' && !s.isWarmup)
       if (lastSets.length === 0) lastSets = entry.sets

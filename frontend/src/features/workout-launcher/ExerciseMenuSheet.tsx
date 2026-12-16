@@ -28,13 +28,15 @@ import { useI18n } from '@/lib/i18n'
 import { computeQuickExerciseStats } from '@/lib/statsEngine'
 import { formatFrenchNumber } from '@/lib/utils'
 import { formatRestMMSS } from '@/lib/workoutTools'
+import { entryKey } from '@/lib/workoutEntries'
 import { useAppData } from '@/store/AppDataContext'
 import type { ProgressiveOverloadRule } from '@/types/workout'
 
 export type ExerciseMenuView = 'menu' | 'quick-stats' | 'manage' | 'comment'
 
 export interface ExerciseMenuTarget {
-  exerciseId: string
+  /** entryKey of the exercise (it can be in the workout twice). */
+  entryKey: string
   subView: ExerciseMenuView
 }
 
@@ -42,7 +44,7 @@ interface ExerciseMenuSheetProps {
   target: ExerciseMenuTarget | null
   onTargetChange: (target: ExerciseMenuTarget | null) => void
   onInspect: (exerciseId: string, tab: ExerciseDetailTab) => void
-  onReplace: (exerciseId: string) => void
+  onReplace: (entryKey: string) => void
 }
 
 const NUMBER_FIELD =
@@ -70,18 +72,18 @@ export function ExerciseMenuSheet({ target, onTargetChange, onInspect, onReplace
 
   const view = target ?? shown
   const entries = activeSession?.entries ?? []
-  const at = view ? entries.findIndex((e) => e.exerciseId === view.exerciseId) : -1
+  const at = view ? entries.findIndex((e) => entryKey(e) === view.entryKey) : -1
   const entry = at >= 0 ? entries[at] : null
-  const def = view ? getExerciseById(view.exerciseId) : undefined
+  const def = entry ? getExerciseById(entry.exerciseId) : undefined
 
   const close = () => onTargetChange(null)
   const go = (subView: ExerciseMenuView) => view && onTargetChange({ ...view, subView })
 
-  const restEntry = restEditId ? entries.find((e) => e.exerciseId === restEditId) : undefined
+  const restEntry = restEditId ? entries.find((e) => entryKey(e) === restEditId) : undefined
 
   const rule: ProgressiveOverloadRule | null = entry ? (entry.overloadOverride ?? settings.defaultOverload) : null
   const setRule = (patch: Partial<ProgressiveOverloadRule>) => {
-    if (entry && rule) updateActiveExerciseOverload(entry.exerciseId, { ...rule, ...patch })
+    if (entry && rule) updateActiveExerciseOverload(entryKey(entry), { ...rule, ...patch })
   }
 
   const titles: Record<ExerciseMenuView, string> = {
@@ -94,6 +96,7 @@ export function ExerciseMenuSheet({ target, onTargetChange, onInspect, onReplace
   const renderBody = () => {
     if (!view || !entry || !rule) return null
     const id = entry.exerciseId
+    const key = entryKey(entry)
 
     if (view.subView === 'quick-stats') {
       const q = computeQuickExerciseStats(logs, id)
@@ -120,7 +123,7 @@ export function ExerciseMenuSheet({ target, onTargetChange, onInspect, onReplace
           <textarea
             rows={4}
             value={entry.note ?? ''}
-            onChange={(e) => updateActiveExerciseNote(id, e.target.value)}
+            onChange={(e) => updateActiveExerciseNote(key, e.target.value)}
             placeholder={t('Ex : réglage siège cran 4, prise serrée…', 'E.g. seat on notch 4, close grip…')}
             aria-label={t('Commentaire exercice', 'Exercise comment')}
             className="w-full resize-none rounded-m3-large bg-surface-container-highest p-4 text-body-large text-on-surface caret-primary outline-none placeholder:text-on-surface-variant/60 focus:shadow-[inset_0_0_0_2px_var(--md-sys-color-primary)]"
@@ -144,7 +147,7 @@ export function ExerciseMenuSheet({ target, onTargetChange, onInspect, onReplace
               type="button"
               onClick={() => {
                 close()
-                setRestEditId(id)
+                setRestEditId(key)
               }}
               className="state-layer flex min-h-[72px] min-w-0 flex-1 items-center gap-4 py-2 pl-4 text-left"
             >
@@ -170,7 +173,7 @@ export function ExerciseMenuSheet({ target, onTargetChange, onInspect, onReplace
                   size="sm"
                   variant="standard"
                   label={t('Revenir au repos par défaut', 'Back to the default rest')}
-                  onClick={() => updateActiveExerciseRest(id, undefined)}
+                  onClick={() => updateActiveExerciseRest(key, undefined)}
                 />
               </span>
             )}
@@ -267,7 +270,7 @@ export function ExerciseMenuSheet({ target, onTargetChange, onInspect, onReplace
             label={t("Remplacer l'exercice", 'Replace exercise')}
             onClick={() => {
               close()
-              onReplace(id)
+              onReplace(key)
             }}
           />
           {canLink && (
@@ -276,7 +279,7 @@ export function ExerciseMenuSheet({ target, onTargetChange, onInspect, onReplace
               label={t('Créer un superset', 'Create a superset')}
               description={t("Avec l'exercice suivant", 'With the next exercise')}
               onClick={() => {
-                linkActiveExerciseWithNext(id)
+                linkActiveExerciseWithNext(key)
                 close()
               }}
             />
@@ -286,7 +289,7 @@ export function ExerciseMenuSheet({ target, onTargetChange, onInspect, onReplace
               icon={Unlink}
               label={t('Retirer du superset', 'Remove from superset')}
               onClick={() => {
-                unlinkActiveExercise(id)
+                unlinkActiveExercise(key)
                 close()
               }}
             />
@@ -299,7 +302,7 @@ export function ExerciseMenuSheet({ target, onTargetChange, onInspect, onReplace
             destructive
             label={t("Supprimer l'exercice", 'Delete exercise')}
             onClick={() => {
-              removeActiveExercise(id)
+              removeActiveExercise(key)
               close()
             }}
           />
@@ -335,7 +338,7 @@ export function ExerciseMenuSheet({ target, onTargetChange, onInspect, onReplace
         open={restEditId !== null}
         onOpenChange={(open) => !open && setRestEditId(null)}
         initialSeconds={restEntry?.restSecondsOverride ?? settings.defaultRestSeconds}
-        title={restEditId ? getExerciseById(restEditId)?.name : undefined}
+        title={restEntry ? getExerciseById(restEntry.exerciseId)?.name : undefined}
         onConfirm={(secs) => restEditId && updateActiveExerciseRest(restEditId, secs)}
       />
     </>
