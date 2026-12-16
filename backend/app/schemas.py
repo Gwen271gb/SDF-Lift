@@ -66,6 +66,22 @@ class UserOut(BaseModel):
     display_name: str | None = None
     share_with_friends: bool = True
     is_admin: bool = False
+    # Version (server ms) of the profile picture, None without one.
+    avatar_version: int | None = None
+
+
+# Profile picture: the app sends a small square image (256 px) it has resized itself.
+MAX_AVATAR_BYTES = 200 * 1024
+
+
+class AvatarIn(BaseModel):
+    # data:image/(jpeg|png|webp);base64,...  (checked in routes.decode_avatar)
+    image: str = Field(max_length=MAX_AVATAR_BYTES * 4 // 3 + 64)
+
+
+class AvatarOut(BaseModel):
+    image: str
+    version: int
 
 
 class AdminUnlockIn(BaseModel):
@@ -138,6 +154,7 @@ class FriendOut(BaseModel):
     display_name: str | None
     workouts_last_30d: int
     last_workout_at: str | None
+    avatar_version: int | None = None
 
 
 class FeedSet(BaseModel):
@@ -154,6 +171,7 @@ class FeedExercise(BaseModel):
 class FeedItem(BaseModel):
     username: str
     display_name: str | None
+    avatar_version: int | None = None
     id: str
     title: str
     startedAt: str

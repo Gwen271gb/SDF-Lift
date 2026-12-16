@@ -29,6 +29,8 @@ import { AuthDrawer } from '@/features/auth/AuthDrawer'
 import { AccountSection } from '@/features/auth/AccountSection'
 import { AdminPanelView } from '@/features/admin/AdminPanel'
 import { FriendsView } from '@/features/friends/FriendsView'
+import { MyAvatarButton } from '@/features/profile/MyAvatarButton'
+import { setMyAvatar, useMyAvatar } from '@/lib/avatar'
 import { useI18n } from '@/lib/i18n'
 import { formatAgo } from '@/lib/sync'
 import { useAppData } from '@/store/AppDataContext'
@@ -97,6 +99,7 @@ export function ProfileView({
 
   const displayName = settings.displayName?.trim() ?? ''
   const initial = (displayName.charAt(0) || 'S').toUpperCase()
+  const myAvatar = useMyAvatar()
 
   if (subView === 'my-1rms') {
     return (
@@ -240,9 +243,8 @@ export function ProfileView({
 
       <BentoBox span={2} className="space-y-3 p-4">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.08] text-base font-bold text-white">
-            {initial}
-          </div>
+          <MyAvatarButton initial={initial} />
+
           <div className="min-w-0 flex-1">
             <input
               type="text"
@@ -255,7 +257,16 @@ export function ProfileView({
             <p className="text-xs text-zinc-500">
               {logs.length}{' '}
               {t('séances enregistrées', 'logged workouts')}
-            </p>
+            </p>            {myAvatar && (
+              <button
+                type="button"
+                onClick={() => setMyAvatar(null)}
+                className="mt-0.5 text-xs font-semibold text-zinc-300"
+              >
+                {t('Retirer la photo', 'Remove photo')}
+              </button>
+            )}
+
           </div>
         </div>
 

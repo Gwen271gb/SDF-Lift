@@ -29,6 +29,8 @@ import { AuthDrawer } from '@/features/auth/AuthDrawer'
 import { AccountSection } from '@/features/auth/AccountSection'
 import { AdminPanelView } from '@/features/admin/AdminPanel'
 import { FriendsView } from '@/features/friends/FriendsView'
+import { MyAvatarButton } from '@/features/profile/MyAvatarButton'
+import { setMyAvatar, useMyAvatar } from '@/lib/avatar'
 import { useI18n } from '@/lib/i18n'
 import { formatAgo } from '@/lib/sync'
 import { useAppData } from '@/store/AppDataContext'
@@ -98,6 +100,7 @@ export function ProfileView({
 
   const displayName = settings.displayName?.trim() ?? ''
   const initial = (displayName.charAt(0) || 'S').toUpperCase()
+  const myAvatar = useMyAvatar()
 
   if (subView === 'my-1rms') {
     return (
@@ -214,14 +217,7 @@ export function ProfileView({
       {/* Identity hero: big shaped avatar, editable name, key figures */}
       <section className="space-y-[3px]">
         <div className="flex items-center gap-4 rounded-t-[32px] rounded-b-[6px] bg-surface-container p-5">
-          <MaterialShape
-            shape="sunny"
-            fill="fill-primary"
-            rotate={12}
-            className="h-20 w-20 text-display-small-emphasized text-on-primary"
-          >
-            {initial}
-          </MaterialShape>
+          <MyAvatarButton initial={initial} />
           <div className="min-w-0 flex-1">
             <input
               type="text"
@@ -232,8 +228,17 @@ export function ProfileView({
               className="w-full bg-transparent text-headline-medium-emphasized text-on-surface outline-none placeholder:text-on-surface-variant/60"
             />
             <p className="text-body-medium text-on-surface-variant">
-              {t('Touche ton prénom pour le modifier', 'Tap your name to edit it')}
+              {t('Touche ta photo ou ton prénom pour les modifier', 'Tap your photo or name to edit them')}
             </p>
+            {myAvatar && (
+              <button
+                type="button"
+                onClick={() => setMyAvatar(null)}
+                className="mt-1 text-label-large text-primary"
+              >
+                {t('Retirer la photo', 'Remove photo')}
+              </button>
+            )}
           </div>
         </div>
         <div className="grid grid-cols-2 gap-[3px]">

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import JSON, true as sa_true, false as sa_false, BigInteger, Boolean, ForeignKey, Index, Integer, String
+from sqlalchemy import JSON, true as sa_true, false as sa_false, BigInteger, Boolean, ForeignKey, Index, Integer, LargeBinary, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -22,6 +22,19 @@ class User(Base):
     disabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false(), nullable=False)
     # Last authenticated request (ms), refreshed at most every few minutes.
     last_seen_at: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Server time (ms) of the profile picture, None without one: its version, given in the
+    # user payloads so the apps know when to fetch it again. The image is in `avatars`.
+    avatar_updated_at: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+
+
+class Avatar(Base):
+    """Profile picture of a user (small image resized by the app), one per user."""
+
+    __tablename__ = "avatars"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    mime: Mapped[str] = mapped_column(String(16))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 class Doc(Base):

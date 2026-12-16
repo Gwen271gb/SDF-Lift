@@ -16,7 +16,8 @@ import { MonthlyDotCalendarCard } from '@/features/home/MonthlyDotCalendarCard'
 import { OverviewCard } from '@/features/home/OverviewCard'
 import { WeekStrip } from '@/features/home/WeekStrip'
 import { HomeHero } from '@/features/home/HomeHero'
-import { MaterialShape } from '@/components/ui/MaterialShape'
+import { MaterialShape, shapeMask } from '@/components/ui/MaterialShape'
+import { useMyAvatar } from '@/lib/avatar'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { MuscleHeatmapCard } from '@/features/stats/MuscleHeatmapCard'
 import { DEFAULT_HOME_WIDGETS, useAppData } from '@/store/AppDataContext'
@@ -54,6 +55,7 @@ export function HomeView({
   const { settings, updateSettings, logs } = useAppData()
   const { t, isEn } = useI18n()
   const displayName = settings.displayName?.trim() ?? ''
+  const myAvatar = useMyAvatar()
   const isEmptyAccount = logs.length === 0
   const [customizeOpen, setCustomizeOpen] = useState(false)
   const { referenceNow } = useAppData()
@@ -167,13 +169,23 @@ export function HomeView({
               )}
             </h1>
           </div>
-          <MaterialShape
-            shape="cookie9"
-            fill="fill-tertiary-container"
-            className="mt-1 h-14 w-14 text-title-large-emphasized text-on-tertiary-container"
-          >
-            {displayName ? displayName.charAt(0).toUpperCase() : 'SL'}
-          </MaterialShape>
+          {myAvatar ? (
+            <img
+              src={myAvatar}
+              alt=""
+              draggable={false}
+              style={shapeMask('cookie9')}
+              className="mt-1 h-14 w-14 shrink-0 object-cover"
+            />
+          ) : (
+            <MaterialShape
+              shape="cookie9"
+              fill="fill-tertiary-container"
+              className="mt-1 h-14 w-14 text-title-large-emphasized text-on-tertiary-container"
+            >
+              {displayName ? displayName.charAt(0).toUpperCase() : 'SL'}
+            </MaterialShape>
+          )}
         </div>
         <div className="mt-4 flex items-center gap-2">
           <Button

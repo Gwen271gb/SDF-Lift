@@ -10,6 +10,8 @@ export interface MeOut {
   share_with_friends: boolean
   /** Admin panel available (role granted on the server only). */
   is_admin?: boolean
+  /** Version of the profile picture, null without one (absent on older servers). */
+  avatar_version?: number | null
 }
 
 export interface FriendOut {
@@ -17,11 +19,13 @@ export interface FriendOut {
   display_name: string | null
   workouts_last_30d: number
   last_workout_at: string | null
+  avatar_version?: number | null
 }
 
 export interface FeedWorkout {
   username: string
   display_name: string | null
+  avatar_version?: number | null
   id: string
   title: string
   startedAt: string
@@ -46,6 +50,15 @@ export const apiPatchMe = (patch: { display_name?: string; share_with_friends?: 
 
 export const apiChangePassword = (current_password: string, new_password: string) =>
   call<TokenOut>('/me/password', { method: 'POST', body: { current_password, new_password } })
+
+/** `image`: data URL of a small square picture (see avatar.ts). */
+export const apiPutAvatar = (image: string) => call<MeOut>('/me/avatar', { method: 'PUT', body: { image } })
+
+export const apiDeleteAvatar = () => call<MeOut>('/me/avatar', { method: 'DELETE' })
+
+/** 404 if the user has no picture (or does not share with friends). */
+export const apiUserAvatar = (username: string) =>
+  call<{ image: string; version: number }>(`/users/${encodeURIComponent(username)}/avatar`)
 
 export const apiFriends = () => call<FriendOut[]>('/friends')
 

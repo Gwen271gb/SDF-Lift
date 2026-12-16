@@ -14,6 +14,7 @@ import { OverviewCard } from '@/features/home/OverviewCard'
 import { WeekStrip } from '@/features/home/WeekStrip'
 import { MuscleHeatmapCard } from '@/features/stats/MuscleHeatmapCard'
 import { DEFAULT_HOME_WIDGETS, useAppData } from '@/store/AppDataContext'
+import { useMyAvatar } from '@/lib/avatar'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { HomeWidgetConfig, LoggedWorkout } from '@/types/workout'
@@ -69,6 +70,7 @@ export function HomeView({
   const { settings, updateSettings, logs } = useAppData()
   const { t, isEn } = useI18n()
   const displayName = settings.displayName?.trim() ?? ''
+  const myAvatar = useMyAvatar()
   const isEmptyAccount = logs.length === 0
   const [customizeOpen, setCustomizeOpen] = useState(false)
 
@@ -163,9 +165,19 @@ export function HomeView({
       >
         <header className="flex items-center justify-between pt-1">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-xs font-bold text-white">
-              {displayName ? displayName.charAt(0).toUpperCase() : 'SL'}
-            </div>
+            {myAvatar ? (
+              <img
+                src={myAvatar}
+                alt=""
+                draggable={false}
+                className="h-9 w-9 shrink-0 rounded-full border border-white/10 object-cover"
+              />
+            ) : (
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-xs font-bold text-white">
+                {displayName ? displayName.charAt(0).toUpperCase() : 'SL'}
+              </div>
+            )}
+
             <h1 className="truncate text-[19px] font-bold tracking-tight text-white">
               {displayName
                 ? t(`Salut ${displayName}`, `Hi ${displayName}`)

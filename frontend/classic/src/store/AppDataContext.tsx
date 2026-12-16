@@ -41,6 +41,7 @@ import {
   type SyncSnapshot,
 } from '@/lib/sync'
 import { useDisplayNameSync } from '@/lib/useDisplayNameSync'
+import { clearAvatars, resetMyAvatar, useAvatarSync } from '@/lib/avatar'
 import { useSyncEngine,type SyncStatus } from '@/lib/useSyncEngine'
 import {
   getCatalogLanguage,
@@ -840,6 +841,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     nameOf: (id) => getExerciseById(id)?.name,
     show: ({ title, body }) => toast(title, { description: body, duration: 6000 }),
   })
+  useAvatarSync(auth?.username ?? null, state.dataMode === 'real')
   useDisplayNameSync(
     auth?.username ?? null,
     state.dataMode === 'real',
@@ -852,7 +854,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     saveAuth(a)
     const previousUser = loadSyncMeta().username
     const otherAccount = previousUser !== null && previousUser !== a.username
-    if (otherAccount) resetSync()
+    if (otherAccount) {
+      resetSync()
+      // Sinon la photo du compte précédent serait envoyée sur celui-ci
+      resetMyAvatar()
+    }
     setState((prev) => {
       // Un autre compte ne doit pas hériter des données locales du précédent.
       if (prev.dataMode === 'real' && !otherAccount) return prev
@@ -1904,6 +1910,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       clearAuth()
       clearServerKey()
       clearSyncMeta()
+      clearAvatars()
       resetSync()
       setAuth(null)
       setState(createEmptyState())

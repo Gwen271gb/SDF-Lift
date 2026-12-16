@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import base64
+import binascii
 import json
+import re
 import time
 from typing import Annotated
 
@@ -13,9 +16,12 @@ from .config import Settings
 from .db import get_db
 from .deps import ACCOUNT_DISABLED, current_user, get_key_fingerprint, get_settings, rate_limit_auth, require_server_key
 from .friends import days_ago, find_prs, parse_iso, summarize_workout
-from .models import Doc, User
+from .models import Avatar, Doc, User
 from .schemas import (
+    MAX_AVATAR_BYTES,
     MAX_TIMESTAMP_MS,
+    AvatarIn,
+    AvatarOut,
     DocOut,
     DocRef,
     FeedItem,
@@ -75,7 +81,39 @@ def _user_out(user: User) -> UserOut:
         display_name=user.display_name,
         share_with_friends=user.share_with_friends,
         is_admin=user.is_admin,
+        avatar_version=user.avatar_updated_at,
     )
+
+
+# Magic bytes of the accepted image types: the declared type must match the content.
+_AVATAR_TYPES = {
+    "image/jpeg": lambda b: b.startswith(b"\xff\xd8\xff"),
+    "image/png": lambda b: b.startswith(b"\x89PNG\r\n\x1a\n"),
+    "image/webp": lambda b: b[:4] == b"RIFF" and b[8:12] == b"WEBP",
+}
+_DATA_URL = re.compile(r"^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$")
+
+
+def decode_avatar(image: str) -> tuple[str, bytes]:
+    """(mime, bytes) of a data URL sent by the app; 422 if it is not a small jpeg/png/webp."""
+    match = _DATA_URL.match(image)
+    if match is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "image must be a jpeg, png or webp data URL")
+    mime = match.group(1)
+    try:
+        data = base64.b64decode(match.group(2), validate=True)
+    except binascii.Error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "image is not valid base64") from None
+    if len(data) > MAX_AVATAR_BYTES:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "image is too large")
+    if not _AVATAR_TYPES[mime](data):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "image content does not match its type")
+    return mime, data
+
+
+def _next_avatar_version(user: User) -> int:
+    # Always increases, even for two changes in the same millisecond.
+    return max(_now_ms(), (user.avatar_updated_at or 0) + 1)
 
 
 @router.get("/health")
@@ -159,6 +197,46 @@ def change_password(
     return _token(user, cfg, fp)
 
 
+@router.put("/me/avatar", response_model=UserOut)
+def set_avatar(body: AvatarIn, user: CurrentUser, db: DB) -> UserOut:
+    mime, data = decode_avatar(body.image)
+    row = db.get(Avatar, user.id)
+    if row is None:
+        db.add(Avatar(user_id=user.id, mime=mime, data=data))
+    else:
+        row.mime = mime
+        row.data = data
+    user.avatar_updated_at = _next_avatar_version(user)
+    db.commit()
+    return _user_out(user)
+
+
+@router.delete("/me/avatar", response_model=UserOut)
+def delete_avatar(user: CurrentUser, db: DB) -> UserOut:
+    row = db.get(Avatar, user.id)
+    if row is not None:
+        db.delete(row)
+    user.avatar_updated_at = None
+    db.commit()
+    return _user_out(user)
+
+
+@router.get("/users/{username}/avatar", response_model=AvatarOut)
+def get_avatar(username: str, user: CurrentUser, db: DB) -> AvatarOut:
+    """Profile picture of yourself or of a friend (same visibility as the friends list)."""
+    target = db.scalar(select(User).where(User.username == username.lower()))
+    visible = target is not None and (
+        target.id == user.id or (target.share_with_friends and not target.disabled)
+    )
+    row = db.get(Avatar, target.id) if visible and target is not None else None
+    if target is None or row is None or target.avatar_updated_at is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No profile picture")
+    return AvatarOut(
+        image=f"data:{row.mime};base64,{base64.b64encode(row.data).decode()}",
+        version=target.avatar_updated_at,
+    )
+
+
 def _sharing_workouts(db: Session, me: User, username: str | None = None) -> list[tuple[User, dict]]:
     query = (
         select(User, Doc)
@@ -204,6 +282,7 @@ def friends(user: CurrentUser, db: DB) -> list[FriendOut]:
                 display_name=u.display_name,
                 workouts_last_30d=sum(1 for i in items if i["_dt"] >= cutoff),
                 last_workout_at=last["startedAt"] if last else None,
+                avatar_version=u.avatar_updated_at,
             )
         )
     return result
@@ -228,7 +307,11 @@ def friends_feed(
     ]
     items.sort(key=lambda p: p[1]["_dt"], reverse=True)
     return [
-        FeedItem(username=u.username, display_name=u.display_name, **{k: v for k, v in i.items() if not k.startswith("_")})
+        FeedItem(
+            username=u.username,
+            display_name=u.display_name,
+            avatar_version=u.avatar_updated_at,
+            **{k: v for k, v in i.items() if not k.startswith("_")})
         for u, i in items[:limit]
     ]
 

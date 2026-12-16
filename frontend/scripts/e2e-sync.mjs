@@ -346,6 +346,9 @@ async function main() {
     })
     const tokB = reg.json.access_token
     await jpost('/api/me', { display_name: 'Bobby' }, tokB, 'PATCH')
+    // 1×1 PNG: B's profile picture, uploaded before A opens the friends list.
+    const PNG_1PX = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+    await jpost('/api/me/avatar', { image: `data:image/png;base64,${PNG_1PX}` }, tokB, 'PUT')
     await jpost(
       '/api/sync',
       {
@@ -386,6 +389,15 @@ async function main() {
       (await pageA.getByTestId('friend-row').filter({ hasText: 'Bobby' }).count()) === 1,
     )
     record(
+      "Friends list shows B's profile picture",
+      Boolean(
+        await pollUntil(
+          async () => (await pageA.getByTestId('friend-row').filter({ hasText: 'Bobby' }).locator('img').count()) === 1,
+          8000,
+        ),
+      ),
+    )
+    record(
       'Feed card shows best set (82,5 kg × 8)',
       (await pageA.getByText(/82,5 kg × 8/).count()) > 0,
     )
@@ -415,6 +427,24 @@ async function main() {
     await pageA.getByRole('button', { name: 'Retour' }).click()
     await pageA.getByRole('button', { name: 'Retour' }).click()
 
+    // ---------- Profile picture chosen on A: resized, shown, sent to the server ----------
+    await pageA.getByTestId('my-avatar-input').setInputFiles({
+      name: 'me.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(PNG_1PX, 'base64'),
+    })
+    record(
+      'Chosen photo replaces the initial in the profile',
+      Boolean(await pollUntil(async () => (await pageA.getByTestId('my-avatar-button').locator('img').count()) === 1, 5000)),
+    )
+    const tokA = await pageA.evaluate(() => JSON.parse(localStorage.getItem('sdf_lift_auth_v1') || '{}').token)
+    const avatarOnServer = await pollUntil(async () => {
+      const r = await fetch(`${API_URL}/api/users/e2euser/avatar`, { headers: { Authorization: `Bearer ${tokA}` } })
+      if (r.status !== 200) return null
+      const j = await r.json()
+      return j.image.startsWith('data:image/jpeg;base64,') ? j : null
+    }, 8000)
+    record('Photo is sent to the server as a resized JPEG', Boolean(avatarOnServer))
     // ---------- Password change through the UI, token rotation + re-login ----------
     const oldTokenOnA = await pageA.evaluate(() => JSON.parse(localStorage.getItem('sdf_lift_auth_v1') || '{}').token)
     await pageA.getByRole('button', { name: 'Changer le mot de passe' }).click()

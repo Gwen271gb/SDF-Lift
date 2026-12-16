@@ -11,6 +11,7 @@ import {
   type FeedWorkout,
   type FriendOut,
 } from '@/lib/api.account'
+import { useUserAvatar } from '@/lib/avatar'
 import { useI18n } from '@/lib/i18n'
 import { formatAgo } from '@/lib/sync'
 import { cn, formatFrenchNumber } from '@/lib/utils'
@@ -48,10 +49,26 @@ function bestSet(sets: FeedWorkout['exercises'][number]['sets']) {
   return best
 }
 
-function Avatar({ name }: { name: string }) {
+/** A friend's profile picture, else their initial. */
+function Avatar({
+  person,
+}: {
+  person: { username: string; display_name: string | null; avatar_version?: number | null }
+}) {
+  const image = useUserAvatar(person.username, person.avatar_version)
+  if (image) {
+    return (
+      <img
+        src={image}
+        alt=""
+        draggable={false}
+        className="h-10 w-10 shrink-0 rounded-full border border-white/10 object-cover"
+      />
+    )
+  }
   return (
     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.08] text-sm font-bold text-white">
-      {(name.charAt(0) || '?').toUpperCase()}
+      {(nameOf(person).charAt(0) || '?').toUpperCase()}
     </div>
   )
 }
@@ -336,7 +353,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
           }
         />
         <BentoBox span={2} className="flex items-center gap-3 p-4">
-          <Avatar name={nameOf(friend)} />
+          <Avatar person={friend} />
           <div className="min-w-0 flex-1">
             <p className="text-[13px] text-zinc-300">
               {friend.workouts_last_30d} {t('séances / 30 j', 'workouts / 30 d')}
@@ -488,7 +505,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
                     className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-white/[0.04]"
                     data-testid="friend-row"
                   >
-                    <Avatar name={nameOf(f)} />
+                    <Avatar person={f} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14px] font-semibold text-white">{nameOf(f)}</p>
                       <p className="text-xs text-zinc-500">

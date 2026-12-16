@@ -1,4 +1,4 @@
-import { MaterialShape, type MaterialShapeName } from '@/components/ui/MaterialShape'
+import { MaterialShape, shapeMask, type MaterialShapeName } from '@/components/ui/MaterialShape'
 import { cn } from '@/lib/utils'
 
 const SHAPES: MaterialShapeName[] = ['sunny', 'cookie9', 'clover4', 'flower', 'puffy', 'cookie6', 'softBurst', 'clover8']
@@ -28,12 +28,25 @@ interface PersonAvatarProps {
   name: string
   size?: keyof typeof SIZE
   className?: string
+  /** Profile picture (data URL): cropped to the same shape instead of the initial. */
+  image?: string | null
 }
 
 /** Expressive avatar of a person: their initial on a Material shape, shape and tone derived from their id. */
-export function PersonAvatar({ id, name, size = 'md', className }: PersonAvatarProps) {
+export function PersonAvatar({ id, name, size = 'md', className, image }: PersonAvatarProps) {
   const h = hash(id)
   const [fill, text] = TONES[(h >>> 4) % TONES.length].split(' ')
+  if (image) {
+    return (
+      <img
+        src={image}
+        alt=""
+        draggable={false}
+        style={shapeMask(SHAPES[h % SHAPES.length])}
+        className={cn('shrink-0 object-cover', SIZE[size], className)}
+      />
+    )
+  }
   return (
     <MaterialShape
       shape={SHAPES[h % SHAPES.length]}

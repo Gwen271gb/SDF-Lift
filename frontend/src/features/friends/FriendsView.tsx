@@ -4,6 +4,7 @@ import { AuthDrawer } from '@/features/auth/AuthDrawer'
 import { WeekCalendar } from '@/components/workout/WeekCalendar'
 import { getExerciseById } from '@/data/exerciseCatalog'
 import { apiFeed, apiFriends, type FeedWorkout, type FriendOut } from '@/lib/api.account'
+import { useUserAvatar } from '@/lib/avatar'
 import { useI18n } from '@/lib/i18n'
 import { formatDurationMinutes } from '@/lib/statsEngine'
 import { formatAgo } from '@/lib/sync'
@@ -37,6 +38,20 @@ type FeedSet = FeedWorkout['exercises'][number]['sets'][number]
 
 function nameOf(p: { display_name: string | null; username: string }): string {
   return p.display_name?.trim() || p.username
+}
+
+/** A friend's avatar: their profile picture when they have one, else their initial. */
+function FriendAvatar({
+  person,
+  size,
+  className,
+}: {
+  person: { username: string; display_name: string | null; avatar_version?: number | null }
+  size?: 'sm' | 'md' | 'lg'
+  className?: string
+}) {
+  const image = useUserAvatar(person.username, person.avatar_version)
+  return <PersonAvatar id={person.username} name={nameOf(person)} image={image} size={size} className={className} />
 }
 
 function bestSet(sets: FeedSet[]) {
@@ -183,7 +198,7 @@ function FriendWorkoutView({ w, onBack }: { w: FeedWorkout; onBack: () => void }
           <WorkoutAvatar shapeKey={w.title} name={w.title} colorId={w.colorId} size="lg" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <PersonAvatar id={w.username} name={nameOf(w)} size="sm" className="h-7 w-7 text-label-large-emphasized" />
+              <FriendAvatar person={w} size="sm" className="h-7 w-7 text-label-large-emphasized" />
               <span className="truncate text-title-medium text-on-surface">{nameOf(w)}</span>
             </div>
             <p className="mt-1 text-body-medium text-on-surface-variant">{dateLabel(w.startedAt, true)}</p>
@@ -362,7 +377,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
         <PageHeader title={nameOf(friend)} onBack={() => setFriendId(null)} actions={refresh} />
         <BentoBox span={2} className="space-y-4 rounded-m3-extra-large p-4">
           <div className="flex items-center gap-4">
-            <PersonAvatar id={friend.username} name={nameOf(friend)} size="lg" />
+            <FriendAvatar person={friend} size="lg" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-headline-small-emphasized text-on-surface">{nameOf(friend)}</p>
               <p className="truncate text-body-medium text-on-surface-variant">@{friend.username}</p>
@@ -506,7 +521,7 @@ export function FriendsView({ onBack }: FriendsViewProps) {
                   return (
                     <div key={f.username} data-testid="friend-row">
                       <ListItem
-                        leading={<PersonAvatar id={f.username} name={nameOf(f)} />}
+                        leading={<FriendAvatar person={f} />}
                         headline={<span className="block truncate text-title-medium">{nameOf(f)}</span>}
                         supporting={
                           <span className="block truncate">
