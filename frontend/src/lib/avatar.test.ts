@@ -70,4 +70,20 @@ describe('syncMyAvatar', () => {
     await avatar.syncMyAvatar('alice')
     expect(mine().dirty).toBe(true)
   })
+
+  it('rejects non-image, SVG, external URL, and oversized avatars', async () => {
+    expect(avatar.isSafeAvatarDataUrl('data:image/jpeg;base64,AAA')).toBe(true)
+    expect(avatar.isSafeAvatarDataUrl('https://evil.example/track.png')).toBe(false)
+    expect(avatar.isSafeAvatarDataUrl('data:image/svg+xml;base64,PHN2Zz4=')).toBe(false)
+    expect(avatar.isSafeAvatarDataUrl('javascript:alert(1)')).toBe(false)
+    expect(avatar.isSafeAvatarDataUrl('data:image/jpeg;base64,' + 'A'.repeat(300_001))).toBe(false)
+
+    avatar.setMyAvatar('https://evil.example/track.png')
+    expect(mine().image).toBeNull()
+
+    api.apiGetMe.mockResolvedValue({ avatar_version: 9 })
+    api.apiUserAvatar.mockResolvedValue({ image: 'https://evil.example/track.png', version: 9 })
+    await avatar.syncMyAvatar('alice')
+    expect(mine().image).toBeNull()
+  })
 })

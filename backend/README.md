@@ -5,7 +5,7 @@ Deployment on a Raspberry Pi: see `../DEPLOY.md`.
 
 ## Run locally
 ```powershell
-python -m venv .venv; .\.venv\Scripts\pip install -r requirements.txt
+python -m venv .venv; .\.venv\Scripts\pip install -r requirements-dev.txt
 $env:JWT_SECRET=(python -c "import secrets; print(secrets.token_urlsafe(48))"); $env:SERVER_KEY="friends"
 .\.venv\Scripts\alembic upgrade head
 .\.venv\Scripts\uvicorn app.main:app --reload

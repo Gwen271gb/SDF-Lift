@@ -135,15 +135,44 @@ interface GithubRelease {
   assets: GithubAsset[]
 }
 
+const GITHUB_RELEASES_PREFIX = `https://github.com/${GITHUB_REPO}/releases/`
+const GITHUB_DOWNLOAD_PREFIX = `https://github.com/${GITHUB_REPO}/releases/download/`
+
+/** Only accept release page URLs belonging to this app's GitHub repository. */
+export function isTrustedReleaseUrl(raw: unknown): raw is string {
+  if (typeof raw !== 'string') return false
+  try {
+    const u = new URL(raw)
+    return (
+      u.protocol === 'https:' &&
+      u.hostname.toLowerCase() === 'github.com' &&
+      !u.username &&
+      !u.password &&
+      u.href.startsWith(GITHUB_RELEASES_PREFIX) &&
+      !u.pathname.includes('..')
+    )
+  } catch {
+    return false
+  }
+}
+
+/** Only accept APK download URLs under this app's GitHub Releases download path. */
+export function isTrustedApkUrl(raw: unknown): raw is string {
+  if (!isTrustedReleaseUrl(raw)) return false
+  return raw.startsWith(GITHUB_DOWNLOAD_PREFIX)
+}
+
 /** Pure mapping of the GitHub API payload (prefers a signed, non-debug APK). */
 export function releaseFromGithub(payload: GithubRelease): ReleaseInfo {
-  const apks = payload.assets.filter((a) => a.name.toLowerCase().endsWith('.apk'))
+  const apks = payload.assets.filter(
+    (a) => a.name.toLowerCase().endsWith('.apk') && isTrustedApkUrl(a.browser_download_url),
+  )
   const apk = apks.find((a) => !/debug/i.test(a.name)) ?? apks[0] ?? null
   return {
     version: normalizeVersion(payload.tag_name),
     tag: payload.tag_name,
     name: payload.name?.trim() || payload.tag_name,
-    htmlUrl: payload.html_url,
+    htmlUrl: isTrustedReleaseUrl(payload.html_url) ? payload.html_url : RELEASES_PAGE_URL,
     apkUrl: apk?.browser_download_url ?? null,
     apkSizeBytes: apk?.size ?? null,
     publishedAt: payload.published_at ?? '',
@@ -178,11 +207,19 @@ function readPersisted(): PersistedUpdateState {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return fallback
     const parsed = JSON.parse(raw) as Partial<PersistedUpdateState>
+    const rawLatest = parsed.latest ?? null
+    const latest: ReleaseInfo | null = rawLatest
+      ? {
+          ...rawLatest,
+          htmlUrl: isTrustedReleaseUrl(rawLatest.htmlUrl) ? rawLatest.htmlUrl : RELEASES_PAGE_URL,
+          apkUrl: isTrustedApkUrl(rawLatest.apkUrl) ? rawLatest.apkUrl : null,
+        }
+      : null
     return {
       autoCheck: parsed.autoCheck !== false,
       autoInstall: parsed.autoInstall !== false,
       lastCheckedAt: typeof parsed.lastCheckedAt === 'number' ? parsed.lastCheckedAt : null,
-      latest: parsed.latest ?? null,
+      latest,
       notifiedVersion: parsed.notifiedVersion ?? null,
       lastRunVersion: parsed.lastRunVersion ?? null,
     }
@@ -316,7 +353,7 @@ function errorCode(e: unknown): string {
 function downloadRelease(release: ReleaseInfo): Promise<boolean> {
   if (downloadedVersion === release.version) return Promise.resolve(true)
   if (downloading && install.version === release.version) return downloading
-  if (!release.apkUrl) {
+  if (!release.apkUrl || !isTrustedApkUrl(release.apkUrl)) {
     setInstall({ phase: 'error', version: release.version, error: 'no-apk' })
     return Promise.resolve(false)
   }
@@ -401,7 +438,7 @@ export function useInstallHold(hold: boolean) {
 }
 
 export function openReleasePage(release: ReleaseInfo | null = snapshot.latest) {
-  const url = release?.htmlUrl ?? RELEASES_PAGE_URL
+  const url = release && isTrustedReleaseUrl(release.htmlUrl) ? release.htmlUrl : RELEASES_PAGE_URL
   if (isNative) window.location.href = url
   else window.open(url, '_blank', 'noopener,noreferrer')
 }

@@ -31,6 +31,18 @@ def json_depth(value: Any) -> int:
     return depth
 
 
+def clean_json(value: Any) -> Any:
+    """Replaces lone surrogates (an emoji cut in half by the app) in every string: they cannot be
+    encoded in a response. Replaced, not refused, so a sync is never stuck. Depth checked before."""
+    if isinstance(value, str):
+        return value.encode("utf-8", "replace").decode("utf-8")
+    if isinstance(value, dict):
+        return {clean_json(k): clean_json(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [clean_json(v) for v in value]
+    return value
+
+
 class Kind(str, Enum):
     workout_log = "workout_log"
     template = "template"
@@ -215,6 +227,7 @@ class DocIn(BaseModel):
             return v
         if json_depth(v) > MAX_DOC_DEPTH:
             raise ValueError(f"data is nested deeper than {MAX_DOC_DEPTH} levels")
+        v = clean_json(v)
         try:
             # allow_nan=False: NaN / Infinity are not JSON (the app never sends them) and
             # one stored NaN broke the friends feed of every user.
@@ -232,6 +245,11 @@ class DocOut(BaseModel):
     updated_at: int
     deleted: bool
     data: dict[str, Any] | None
+
+    @field_validator("data")
+    @classmethod
+    def _clean_data(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
+        return clean_json(v)  # docs stored before clean_json was applied on push
 
 
 class SyncPush(BaseModel):

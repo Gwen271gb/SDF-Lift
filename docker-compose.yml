@@ -13,3 +13,19 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     restart: unless-stopped
+    # If the API were ever compromised: no privileges, read-only system, only ./data is writable.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 200
+    # Ignored (with a warning) when the kernel has no memory cgroup, the Raspberry Pi OS default.
+    mem_limit: 1g
+    # Bots filling the access log must not fill the SD card.
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

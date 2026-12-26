@@ -57,6 +57,20 @@ def extract_client_ip(request: Request) -> str:
     return hop or "unknown"
 
 
+def rate_limit_key(ip: str) -> str:
+    """IPv6 clients are counted per /64: one home connection owns 2**64 addresses, so counting
+    single addresses would let it try passwords without limit."""
+    try:
+        addr = ipaddress.ip_address(ip.partition("%")[0])
+    except ValueError:
+        return ip[:64]
+    if isinstance(addr, ipaddress.IPv6Address):
+        if addr.ipv4_mapped is not None:
+            return str(addr.ipv4_mapped)
+        return str(ipaddress.ip_network((addr, 64), strict=False))
+    return str(addr)
+
+
 class SlidingWindowRateLimiter:
     """Thread-safe in-memory sliding-window rate limiter (per-minute and per-hour limits)."""
 
@@ -103,6 +117,8 @@ class SlidingWindowRateLimiter:
             now = self._clock()
             if len(self._hits) > _MAX_TRACKED_KEYS:
                 self._prune_stale_keys(now)
+                while len(self._hits) > _MAX_TRACKED_KEYS:  # still full: forget the oldest
+                    del self._hits[next(iter(self._hits))]
 
             hour_cutoff = now - 3600.0
             min_cutoff = now - 60.0

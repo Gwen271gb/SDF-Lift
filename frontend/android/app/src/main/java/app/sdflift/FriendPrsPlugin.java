@@ -39,8 +39,8 @@ public class FriendPrsPlugin extends Plugin {
         String token = call.getString("token");
         String account = call.getString("account");
 
-        if (!enabled || baseUrl == null || token == null || account == null) {
-            // Signed out or turned off: forget the token, stop the checks.
+        if (!enabled || baseUrl == null || token == null || account == null || !FriendPrsWorker.isAllowedBaseUrl(baseUrl)) {
+            // Signed out, turned off or invalid URL: forget the token, stop the checks.
             prefs.edit().putBoolean("enabled", false).remove("token").apply();
             work.cancelUniqueWork(PERIODIC_WORK);
             work.cancelUniqueWork(NOW_WORK);

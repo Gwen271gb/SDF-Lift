@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from .config import Settings
 from .db import get_db
 from .models import User
-from .rate_limit import SlidingWindowRateLimiter, extract_client_ip
+from .rate_limit import SlidingWindowRateLimiter, extract_client_ip, rate_limit_key
 from .security import decode_admin_token, decode_token, keys_match
 
 bearer = HTTPBearer(auto_error=False)
@@ -21,15 +21,23 @@ def get_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
+def too_many_attempts(retry_after: int) -> HTTPException:
+    return HTTPException(
+        status.HTTP_429_TOO_MANY_REQUESTS,
+        "Too many attempts. Please try again later.",
+        headers={"Retry-After": str(retry_after)},
+    )
+
+
+def get_account_limiter(request: Request) -> SlidingWindowRateLimiter:
+    return request.app.state.account_limiter
+
+
 def rate_limit_auth(request: Request) -> None:
     limiter: SlidingWindowRateLimiter = request.app.state.rate_limiter
-    retry_after = limiter.check(extract_client_ip(request))
+    retry_after = limiter.check(rate_limit_key(extract_client_ip(request)))
     if retry_after is not None:
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            "Too many attempts. Please try again later.",
-            headers={"Retry-After": str(retry_after)},
-        )
+        raise too_many_attempts(retry_after)
 
 
 SERVER_KEY_HEADER = "X-Server-Key"

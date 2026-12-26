@@ -8,6 +8,8 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -26,7 +28,12 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
+import java.security.MessageDigest;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * In-app updates: downloads the APK of a GitHub release and installs it over
@@ -46,6 +53,9 @@ public class AppUpdaterPlugin extends Plugin {
     static final String PREFS = "app_updater";
     static final String UPDATES_DIR = "updates";
     static final String ACTION_STATUS = "app.sdflift.UPDATE_STATUS";
+    private static final String ALLOWED_REPO_PATH_PREFIX = "/Gwen271gb/SDF-Lift/releases/download/";
+    private static final long MAX_APK_BYTES = 100L * 1024 * 1024;
+    private static final int MAX_REDIRECTS = 5;
     /** Lets the status receiver talk to the page while the app is alive. */
     static AppUpdaterPlugin instance;
     static boolean inForeground = false;
@@ -135,7 +145,7 @@ public class AppUpdaterPlugin extends Plugin {
     public void download(PluginCall call) {
         String url = call.getString("url");
         String version = call.getString("version");
-        if (url == null || version == null || !url.startsWith("https://")) {
+        if (url == null || version == null || !isAllowedInitialUrl(url)) {
             call.reject("bad-arguments");
             return;
         }
@@ -159,7 +169,39 @@ public class AppUpdaterPlugin extends Plugin {
         }).start();
     }
 
-    private void downloadTo(String url, File target) throws Exception {
+    /** Only accept release download URLs from this app's official GitHub repository. */
+    static boolean isAllowedInitialUrl(String raw) {
+        try {
+            URI uri = new URI(raw);
+            if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
+            if (uri.getRawUserInfo() != null) return false;
+            String host = uri.getHost();
+            if (host == null || !"github.com".equalsIgnoreCase(host)) return false;
+            String path = uri.getPath();
+            return path != null && path.startsWith(ALLOWED_REPO_PATH_PREFIX) && !path.contains("..");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Redirect targets from GitHub Releases must stay HTTPS on GitHub-owned hosts. */
+    static boolean isAllowedRedirectUrl(String raw) {
+        try {
+            URI uri = new URI(raw);
+            if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
+            if (uri.getRawUserInfo() != null) return false;
+            String host = uri.getHost();
+            if (host == null) return false;
+            String h = host.toLowerCase(Locale.ROOT);
+            return h.equals("github.com")
+                || h.equals("objects.githubusercontent.com")
+                || h.equals("release-assets.githubusercontent.com");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void downloadTo(String initialUrl, File target) throws Exception {
         File dir = target.getParentFile();
         if (dir != null) {
             // Only the newest download is kept.
@@ -168,23 +210,41 @@ public class AppUpdaterPlugin extends Plugin {
             dir.mkdirs();
         }
         File part = new File(target.getPath() + ".part");
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        conn.setInstanceFollowRedirects(true);
-        conn.setConnectTimeout(20000);
-        conn.setReadTimeout(30000);
-        conn.setRequestProperty("Accept", "application/octet-stream");
+        String currentUrl = initialUrl;
+        HttpURLConnection conn = null;
         try {
-            int code = conn.getResponseCode();
-            if (code < 200 || code >= 300) throw new Exception("http-" + code);
+            int code = 0;
+            for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+                conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(20000);
+                conn.setReadTimeout(30000);
+                conn.setRequestProperty("Accept", "application/octet-stream");
+                code = conn.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String loc = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    conn = null;
+                    if (loc == null) throw new Exception("bad-redirect");
+                    String next = new URL(new URL(currentUrl), loc).toString();
+                    if (!isAllowedRedirectUrl(next)) throw new Exception("disallowed-redirect");
+                    currentUrl = next;
+                    continue;
+                }
+                break;
+            }
+            if (conn == null || code < 200 || code >= 300) throw new Exception("http-" + code);
             long total = conn.getContentLengthLong();
+            if (total > MAX_APK_BYTES) throw new Exception("apk-too-large");
             long received = 0;
             long lastEmit = 0;
             byte[] buffer = new byte[64 * 1024];
             try (InputStream in = conn.getInputStream(); OutputStream out = new FileOutputStream(part)) {
                 int n;
                 while ((n = in.read(buffer)) > 0) {
-                    out.write(buffer, 0, n);
                     received += n;
+                    if (received > MAX_APK_BYTES) throw new Exception("apk-too-large");
+                    out.write(buffer, 0, n);
                     long now = System.currentTimeMillis();
                     if (now - lastEmit > 200) {
                         lastEmit = now;
@@ -196,23 +256,63 @@ public class AppUpdaterPlugin extends Plugin {
                 }
             }
             if (!part.renameTo(target)) throw new Exception("rename-failed");
+        } catch (Exception e) {
+            part.delete();
+            throw e;
         } finally {
-            conn.disconnect();
+            if (conn != null) conn.disconnect();
         }
     }
 
-    /** Same package and a newer version code than the running app. */
+    /** Same package, matching signing certificate, and a newer version code than the running app. */
+    @SuppressWarnings("deprecation")
     private boolean isValidUpdate(File apk) {
-        if (!apk.exists() || apk.length() == 0) return false;
+        if (!apk.exists() || apk.length() == 0 || apk.length() > MAX_APK_BYTES) return false;
         try {
             PackageManager pm = getContext().getPackageManager();
-            PackageInfo archive = pm.getPackageArchiveInfo(apk.getPath(), 0);
+            int flags = Build.VERSION.SDK_INT >= 28
+                ? PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES
+                : PackageManager.GET_SIGNATURES;
+            PackageInfo archive = pm.getPackageArchiveInfo(apk.getPath(), flags);
             if (archive == null || !getContext().getPackageName().equals(archive.packageName)) return false;
-            PackageInfo installed = pm.getPackageInfo(getContext().getPackageName(), 0);
-            return versionCode(archive) > versionCode(installed);
+            PackageInfo installed = pm.getPackageInfo(getContext().getPackageName(), flags);
+            if (versionCode(archive) <= versionCode(installed)) return false;
+            return signaturesMatch(installed, archive);
         } catch (Exception e) {
             return false;
         }
+    }
+
+    private static boolean signaturesMatch(PackageInfo installed, PackageInfo archive) throws Exception {
+        Set<String> installedDigests = signerDigests(installed);
+        Set<String> archiveDigests = signerDigests(archive);
+        // Some Android versions do not return the certificates of an APK file. That must not block
+        // updates for good: Android itself refuses an APK signed with another key at install time.
+        if (archiveDigests.isEmpty()) return true;
+        return installedDigests.equals(archiveDigests);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Set<String> signerDigests(PackageInfo info) throws Exception {
+        Set<String> out = new HashSet<>();
+        Signature[] sigs = null;
+        if (Build.VERSION.SDK_INT >= 28) {
+            SigningInfo si = info.signingInfo;
+            if (si != null) {
+                sigs = si.hasMultipleSigners() ? si.getApkContentsSigners() : si.getSigningCertificateHistory();
+            }
+        } else {
+            sigs = info.signatures;
+        }
+        if (sigs == null) return out;
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        for (Signature s : sigs) {
+            byte[] digest = md.digest(s.toByteArray());
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) sb.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+            out.add(sb.toString());
+        }
+        return out;
     }
 
     @SuppressWarnings("deprecation")

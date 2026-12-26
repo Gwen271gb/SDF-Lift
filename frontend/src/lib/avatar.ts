@@ -15,6 +15,13 @@ const CACHE_KEY = 'sdf_lift_avatars_v1'
 
 /** Side of the square picture sent to the server (px). */
 export const AVATAR_SIZE = 256
+const MAX_AVATAR_DATA_URL_LEN = 300_000
+const SAFE_AVATAR_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/
+
+/** Only accept small jpeg/png/webp base64 data URLs (blocks external URLs / SVGs / oversized strings). */
+export function isSafeAvatarDataUrl(v: unknown): v is string {
+  return typeof v === 'string' && v.length <= MAX_AVATAR_DATA_URL_LEN && SAFE_AVATAR_RE.test(v)
+}
 
 interface MyAvatar {
   image: string | null
@@ -44,8 +51,26 @@ function write(key: string, value: unknown) {
 }
 
 const EMPTY: MyAvatar = { image: null, version: null, dirty: false }
-let mine: MyAvatar = read<MyAvatar>(MY_KEY, EMPTY)
-let cache: Cache = read<Cache>(CACHE_KEY, {})
+function sanitizeMine(raw: MyAvatar): MyAvatar {
+  return {
+    image: isSafeAvatarDataUrl(raw?.image) ? raw.image : null,
+    version: typeof raw?.version === 'number' ? raw.version : null,
+    dirty: Boolean(raw?.dirty),
+  }
+}
+function sanitizeCache(raw: Cache): Cache {
+  const out: Cache = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const [k, v] of Object.entries(raw)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue
+    if (v && typeof v.v === 'number') {
+      out[k] = { v: v.v, image: isSafeAvatarDataUrl(v.image) ? v.image : null }
+    }
+  }
+  return out
+}
+let mine: MyAvatar = sanitizeMine(read<MyAvatar>(MY_KEY, EMPTY))
+let cache: Cache = sanitizeCache(read<Cache>(CACHE_KEY, {}))
 const listeners = new Set<() => void>()
 
 function emit() {
@@ -78,6 +103,7 @@ export function useMyAvatar(): string | null {
 
 /** Sets (or removes, with null) my picture; sent to the server by useAvatarSync. */
 export function setMyAvatar(image: string | null) {
+  if (image !== null && !isSafeAvatarDataUrl(image)) return
   setMine({ image, version: null, dirty: true })
 }
 
@@ -116,7 +142,9 @@ export async function syncMyAvatar(username: string): Promise<void> {
       return
     }
     const got = await apiUserAvatar(username)
-    if (!mine.dirty) setMine({ image: got.image, version: got.version, dirty: false })
+    if (!mine.dirty && isSafeAvatarDataUrl(got.image)) {
+      setMine({ image: got.image, version: got.version, dirty: false })
+    }
   } catch {
     /* offline / server error: next round */
   } finally {
@@ -162,7 +190,9 @@ function fetchAvatar(username: string, version: number) {
   const key = `${username}:${version}`
   if (inFlight.has(key)) return
   const p = apiUserAvatar(username)
-    .then((got) => setCached(username, got.version, got.image))
+    .then((got) => {
+      if (isSafeAvatarDataUrl(got.image)) setCached(username, got.version, got.image)
+    })
     .catch((err: unknown) => {
       // 404: no picture (or no longer shared). Other errors: retried on the next render.
       if (err instanceof ApiError && err.status === 404) setCached(username, version, null)

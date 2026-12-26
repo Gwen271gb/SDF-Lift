@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ApiError, type TokenOut } from './api'
+import { ApiError, loadAuth, type TokenOut } from './api'
 import { call } from './api.account'
 
 /**
@@ -30,10 +30,16 @@ export interface AdminLogEntry {
 
 export const ADMIN_UNLOCK_REQUIRED = 'admin_unlock_required'
 
-let adminToken: { token: string; expiresAt: number } | null = null
+let adminToken: { token: string; expiresAt: number; username: string } | null = null
 
 export function isAdminUnlocked(): boolean {
-  return adminToken !== null && adminToken.expiresAt > Date.now()
+  if (adminToken === null) return false
+  const auth = loadAuth()
+  if (!auth || auth.username !== adminToken.username || adminToken.expiresAt <= Date.now()) {
+    adminToken = null
+    return false
+  }
+  return true
 }
 
 export function lockAdmin(): void {
@@ -79,12 +85,17 @@ export function formatAdminWait(seconds: number): string {
 }
 
 export async function apiAdminUnlock(password: string): Promise<void> {
+  const auth = loadAuth()
   const res = await call<{ admin_token: string; expires_in: number }>('/admin/unlock', {
     method: 'POST',
     body: { password },
   }).catch(noteRateLimited)
   // A little margin so a request never leaves with a token about to expire.
-  adminToken = { token: res.admin_token, expiresAt: Date.now() + (res.expires_in - 20) * 1000 }
+  adminToken = {
+    token: res.admin_token,
+    expiresAt: Date.now() + (res.expires_in - 20) * 1000,
+    username: auth?.username ?? '',
+  }
 }
 
 function adminCall<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
@@ -97,7 +108,10 @@ function adminCall<T>(path: string, init: { method?: string; body?: unknown } = 
 
 export const apiAdminUsers = () => adminCall<AdminUser[]>('/admin/users')
 
-export const apiAdminLog = (limit = 100) => adminCall<AdminLogEntry[]>(`/admin/log?limit=${limit}`)
+export const apiAdminLog = (limit = 100) => {
+  const safeLimit = Math.max(1, Math.min(500, Math.floor(Number.isFinite(limit) ? limit : 100)))
+  return adminCall<AdminLogEntry[]>(`/admin/log?limit=${safeLimit}`)
+}
 
 export const apiAdminResetPassword = (id: number) =>
   adminCall<{ username: string; temporary_password: string }>(`/admin/users/${id}/reset-password`, {

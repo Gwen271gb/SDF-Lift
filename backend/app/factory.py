@@ -10,7 +10,7 @@ from .config import Settings
 from .db import make_engine
 from .admin import router as admin_router
 from .deps import ADMIN_TOKEN_HEADER, SERVER_KEY_HEADER
-from .limits import BodySizeLimitMiddleware
+from .limits import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from .rate_limit import SlidingWindowRateLimiter
 from .routes import router
 from .serverkey import load_server_key
@@ -39,6 +39,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # whatever the IP, on top of the per-IP limit above. Always on: RATE_LIMIT_ENABLED=false
     # (dev sandbox, tests) does not lift it.
     app.state.admin_password_limiter = SlidingWindowRateLimiter(per_minute=2, per_hour=10)
+    # Wrong passwords per account, whatever the IP: many addresses cannot share the guessing.
+    app.state.account_limiter = SlidingWindowRateLimiter(
+        per_minute=10, per_hour=30, enabled=settings.rate_limit_enabled
+    )
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -47,7 +51,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_headers=["Authorization", "Content-Type", SERVER_KEY_HEADER, ADMIN_TOKEN_HEADER],
             expose_headers=["Retry-After"],  # the app shows how long to wait after a 429
         )
-    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_body_bytes)
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        max_bytes=settings.max_body_bytes,
+        small_bytes=settings.max_small_body_bytes,
+        jwt_secret=settings.jwt_secret,
+    )
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.include_router(router)
     app.include_router(admin_router)

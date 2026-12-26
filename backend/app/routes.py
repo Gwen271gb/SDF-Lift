@@ -14,9 +14,19 @@ from sqlalchemy.orm import Session
 
 from .config import Settings
 from .db import get_db
-from .deps import ACCOUNT_DISABLED, current_user, get_key_fingerprint, get_settings, rate_limit_auth, require_server_key
-from .friends import days_ago, find_prs, parse_iso, summarize_workout
+from .deps import (
+    ACCOUNT_DISABLED,
+    current_user,
+    get_account_limiter,
+    get_key_fingerprint,
+    get_settings,
+    rate_limit_auth,
+    require_server_key,
+    too_many_attempts,
+)
+from .friends import clean_text, days_ago, find_prs, parse_iso, summarize_workout
 from .models import Avatar, Doc, User
+from .rate_limit import SlidingWindowRateLimiter
 from .schemas import (
     MAX_AVATAR_BYTES,
     MAX_TIMESTAMP_MS,
@@ -48,6 +58,7 @@ DB = Annotated[Session, Depends(get_db)]
 Cfg = Annotated[Settings, Depends(get_settings)]
 CurrentUser = Annotated[User, Depends(current_user)]
 KeyFingerprint = Annotated[str, Depends(get_key_fingerprint)]
+AccountLimiter = Annotated[SlidingWindowRateLimiter, Depends(get_account_limiter)]
 
 # Bumped when the app <-> server contract changes in a breaking way.
 API_VERSION = 2
@@ -146,6 +157,8 @@ def register(body: RegisterIn, db: DB, cfg: Cfg, fp: KeyFingerprint) -> TokenOut
     username = body.username.lower()
     if db.scalar(select(User).where(User.username == username)) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Username already taken")
+    if (db.scalar(select(func.count()).select_from(User)) or 0) >= cfg.max_users:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "server_full")
     user = User(username=username, password_hash=hash_password(body.password), created_at=_now_ms())
     db.add(user)
     try:
@@ -157,10 +170,16 @@ def register(body: RegisterIn, db: DB, cfg: Cfg, fp: KeyFingerprint) -> TokenOut
 
 
 @router.post("/auth/login", response_model=TokenOut, dependencies=_KEYED)
-def login(body: LoginIn, db: DB, cfg: Cfg, fp: KeyFingerprint) -> TokenOut:
-    user = db.scalar(select(User).where(User.username == body.username.lower()))
+def login(body: LoginIn, db: DB, cfg: Cfg, fp: KeyFingerprint, limiter: AccountLimiter) -> TokenOut:
+    username = body.username.lower()
+    # Same answer whether or not the account exists.
+    retry_after = limiter.blocked(username)
+    if retry_after is not None:
+        raise too_many_attempts(retry_after)
+    user = db.scalar(select(User).where(User.username == username))
     ok = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
     if user is None or not ok:
+        limiter.record(username)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid username or password")
     if user.disabled:
         # Told only after the right password, so it does not reveal which accounts exist.
@@ -187,9 +206,13 @@ def update_me(body: MeUpdate, user: CurrentUser, db: DB) -> UserOut:
 
 @router.post("/me/password", response_model=TokenOut, dependencies=[Depends(rate_limit_auth)])
 def change_password(
-    body: PasswordChange, user: CurrentUser, db: DB, cfg: Cfg, fp: KeyFingerprint
+    body: PasswordChange, user: CurrentUser, db: DB, cfg: Cfg, fp: KeyFingerprint, limiter: AccountLimiter
 ) -> TokenOut:
+    retry_after = limiter.blocked(user.username)
+    if retry_after is not None:
+        raise too_many_attempts(retry_after)
     if not verify_password(body.current_password, user.password_hash):
+        limiter.record(user.username)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
     user.password_hash = hash_password(body.new_password)
     user.token_version = (user.token_version or 0) + 1
@@ -357,7 +380,7 @@ def friends_prs(
         for uid, doc_id, data in rows:
             name = data.get("name") if isinstance(data, dict) else None
             if (uid, doc_id) in wanted and isinstance(name, str):
-                names[(uid, doc_id)] = name[:120]
+                names[(uid, doc_id)] = clean_text(name[:120])
     return FriendPrsOut(
         server_time=server_time,
         items=[

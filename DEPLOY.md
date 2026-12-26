@@ -1,4 +1,4 @@
-﻿# Déploiement sur Raspberry Pi
+# Déploiement sur Raspberry Pi
 
 Résultat : le serveur Motion tourne sur ton Pi.
 - **API** (FastAPI + SQLite) dans Docker, joignable seulement en local (`127.0.0.1:8000`).
@@ -95,7 +95,13 @@ Pas de domaine ? Un sous-domaine gratuit (ex. DuckDNS) fonctionne aussi ; si ton
 3. Public Hostname : `lift.mondomaine.fr`, service **HTTP**, URL `localhost:8080`. `cloudflared` doit tourner **sur le Pi** : l'API ne croit l'adresse du visiteur envoyée par Cloudflare (`CF-Connecting-IP`, utilisée pour limiter les essais de connexion) que pour les requêtes arrivées par `localhost`.
 4. Dans l'app : `https://lift.mondomaine.fr`.
 
-## 6. Dépannage
+## 6. Sécurité
+- **Ne publie jamais** la clé du serveur, l'adresse publique du serveur ni le fichier `.env` (captures d'écran comprises). Clé vue par quelqu'un d'autre : change-la (panneau admin › Serveur).
+- Préfère le **Cloudflare Tunnel** (option B) : aucun port ouvert et l'IP de ta box reste cachée. Sur la box, ne redirige jamais le port 8080 ni le port 22 (SSH).
+- Les inscriptions s'arrêtent à 100 comptes (`MAX_USERS` dans `.env`).
+- Serveur installé avant l'ajout de la règle `Content-Security-Policy` : `motion-update` ne touche pas à ta config Caddy. Recopie la ligne `Content-Security-Policy` de `/opt/motion/deploy/motion.caddy` dans le bloc `header` de `/etc/caddy/conf.d/motion.caddy`, puis `sudo systemctl reload caddy`.
+
+## 7. Dépannage
 - **L'API ne démarre pas** : `cd /opt/motion && docker compose logs api`. Souvent `JWT_SECRET` trop court ou `SERVER_KEY` vide / `change-me` dans `.env`.
 - **`/api/...` renvoie 502** : l'API n'est pas prête ou arrêtée (`docker compose ps`).
 - **Caddy refuse de recharger** : `caddy validate --config /etc/caddy/Caddyfile` indique la ligne fautive.

@@ -10,6 +10,8 @@ MAX_TITLE_CHARS = 120
 MAX_ID_CHARS = 128
 MAX_EXERCISES = 60
 MAX_SETS = 60
+# Far above any real weight, rep count or duration: a larger value is bogus.
+MAX_NUMBER = 1_000_000
 
 
 def parse_iso(value: Any) -> datetime | None:
@@ -30,11 +32,17 @@ def _num(v: Any, default: float = 0) -> float:
         f = float(v)
     except OverflowError:  # int too large for a float
         return default
-    return f if math.isfinite(f) else default
+    return f if math.isfinite(f) and abs(f) <= MAX_NUMBER else default
+
+
+def clean_text(value: str) -> str:
+    """Lone surrogates (half an emoji) cannot be encoded: one in a title used to make the feed
+    fail for every user."""
+    return value.encode("utf-8", "replace").decode("utf-8")
 
 
 def _text(v: Any, limit: int) -> str | None:
-    return v[:limit] if isinstance(v, str) else None
+    return clean_text(v[:limit]) if isinstance(v, str) else None
 
 
 def summarize_workout(doc_id: str, data: Any) -> dict[str, Any] | None:
@@ -62,11 +70,11 @@ def summarize_workout(doc_id: str, data: Any) -> dict[str, Any] | None:
             if t is None:
                 t = "warmup" if s.get("isWarmup") is True else "working"
             sets.append({"weightKg": _num(s.get("weightKg")), "reps": int(_num(s.get("reps"))), "type": t})
-        exercises.append({"exerciseId": e["exerciseId"][:MAX_ID_CHARS], "sets": sets})
+        exercises.append({"exerciseId": clean_text(e["exerciseId"][:MAX_ID_CHARS]), "sets": sets})
     return {
         "id": doc_id,
         "title": _text(data.get("title"), MAX_TITLE_CHARS) or "",
-        "startedAt": started,
+        "startedAt": clean_text(started),
         "durationMinutes": _num(data.get("durationMinutes")),
         "colorId": _text(data.get("colorId"), 32),
         "exercises": exercises,

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { compareVersions, formatTimeAgo, parseVersion, releaseFromGithub } from '@/lib/appUpdate'
+import {
+  compareVersions,
+  formatTimeAgo,
+  isTrustedApkUrl,
+  isTrustedReleaseUrl,
+  parseVersion,
+  releaseFromGithub,
+  RELEASES_PAGE_URL,
+} from '@/lib/appUpdate'
 
 describe('appUpdate versions', () => {
   it('parses tags with or without v and missing parts', () => {
@@ -22,25 +30,27 @@ describe('releaseFromGithub', () => {
   const base = {
     tag_name: 'v0.2.0',
     name: '',
-    html_url: 'https://github.com/x/y/releases/tag/v0.2.0',
+    html_url: 'https://github.com/Gwen271gb/SDF-Lift/releases/tag/v0.2.0',
     body: 'notes',
     published_at: '2026-12-05T10:00:00Z',
     draft: false,
     prerelease: false,
   }
+  const dl = (name: string) =>
+    `https://github.com/Gwen271gb/SDF-Lift/releases/download/v0.2.0/${name}`
 
   it('prefers a signed APK over a debug one', () => {
     const r = releaseFromGithub({
       ...base,
       assets: [
-        { name: 'Motion-v0.2.0-debug.apk', browser_download_url: 'debug', size: 1 },
-        { name: 'Motion-v0.2.0.apk', browser_download_url: 'release', size: 2 },
-        { name: 'notes.txt', browser_download_url: 'txt', size: 3 },
+        { name: 'Motion-v0.2.0-debug.apk', browser_download_url: dl('Motion-v0.2.0-debug.apk'), size: 1 },
+        { name: 'Motion-v0.2.0.apk', browser_download_url: dl('Motion-v0.2.0.apk'), size: 2 },
+        { name: 'notes.txt', browser_download_url: dl('notes.txt'), size: 3 },
       ],
     })
     expect(r.version).toBe('0.2.0')
     expect(r.name).toBe('v0.2.0')
-    expect(r.apkUrl).toBe('release')
+    expect(r.apkUrl).toBe(dl('Motion-v0.2.0.apk'))
     expect(r.apkSizeBytes).toBe(2)
   })
 
@@ -48,10 +58,31 @@ describe('releaseFromGithub', () => {
     expect(
       releaseFromGithub({
         ...base,
-        assets: [{ name: 'a-debug.apk', browser_download_url: 'debug', size: 1 }],
+        assets: [{ name: 'a-debug.apk', browser_download_url: dl('a-debug.apk'), size: 1 }],
       }).apkUrl,
-    ).toBe('debug')
+    ).toBe(dl('a-debug.apk'))
     expect(releaseFromGithub({ ...base, assets: [] }).apkUrl).toBeNull()
+  })
+
+  it('rejects untrusted or non-GitHub release and APK URLs', () => {
+    const r = releaseFromGithub({
+      ...base,
+      html_url: 'javascript:alert(1)',
+      assets: [
+        { name: 'Motion-v0.2.0.apk', browser_download_url: 'https://evil.example/Motion.apk', size: 1 },
+        {
+          name: 'Motion-v0.2.0-other.apk',
+          browser_download_url: 'https://github.com/attacker/other/releases/download/v1/a.apk',
+          size: 1,
+        },
+      ],
+    })
+    expect(r.htmlUrl).toBe(RELEASES_PAGE_URL)
+    expect(r.apkUrl).toBeNull()
+    expect(isTrustedReleaseUrl('https://github.com/Gwen271gb/SDF-Lift/releases/tag/v1.0.0')).toBe(true)
+    expect(isTrustedReleaseUrl('https://github.com/Gwen271gb/SDF-Lift/releases/../../evil')).toBe(false)
+    expect(isTrustedApkUrl('http://github.com/Gwen271gb/SDF-Lift/releases/download/v1/a.apk')).toBe(false)
+    expect(isTrustedApkUrl('https://user@github.com/Gwen271gb/SDF-Lift/releases/download/v1/a.apk')).toBe(false)
   })
 })
 

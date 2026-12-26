@@ -260,6 +260,9 @@ async function send(
   body: unknown,
 ): Promise<HttpResult> {
   if (isNativeApp()) {
+    const hasSecretHeader = Boolean(
+      headers.Authorization || headers['X-Server-Key'] || headers['X-Admin-Token'],
+    )
     let res: { status: number; data: unknown; headers?: Record<string, string> }
     try {
       res = await CapacitorHttp.request({
@@ -269,6 +272,7 @@ async function send(
         data: body,
         connectTimeout: 10_000,
         readTimeout: TIMEOUT_MS,
+        disableRedirects: hasSecretHeader,
       })
     } catch (err) {
       throw new TypeError(err instanceof Error ? err.message : 'network-error')

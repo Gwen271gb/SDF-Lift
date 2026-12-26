@@ -57,6 +57,10 @@ class Settings:
     max_batch_docs: int = 500
     # Largest request body (sync batches from the app stay under ~8 MB).
     max_body_bytes: int = 32 * 1024 * 1024
+    # Everything but an authenticated sync batch (the largest other body is a profile picture).
+    max_small_body_bytes: int = 512 * 1024
+    # Registration closes past this many accounts (a leaked server key must not fill the disk).
+    max_users: int = 100
     enable_docs: bool = False
     rate_limit_enabled: bool = True
     rate_limit_per_minute: int = 5
@@ -87,6 +91,7 @@ class Settings:
             server_key=server_key,
             database_url=os.environ.get("DATABASE_URL", "").strip() or DEFAULT_DATABASE_URL,
             cors_origins=origins,
+            max_users=_parse_positive_int("MAX_USERS", 100),
             enable_docs=enable_docs,
             rate_limit_enabled=rate_limit_enabled,
             rate_limit_per_minute=_parse_positive_int("RATE_LIMIT_PER_MINUTE", 5),

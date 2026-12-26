@@ -16,8 +16,10 @@ import androidx.core.content.ContextCompat;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -42,6 +44,7 @@ public class FriendPrsWorker extends Worker {
     private static final int MAX_SEEN = 300;
     private static final int MAX_SHOWN = 3;
     private static final int ID_SUMMARY = 4200;
+    private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
     public FriendPrsWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);
@@ -54,13 +57,17 @@ public class FriendPrsWorker extends Worker {
         SharedPreferences prefs = ctx.getSharedPreferences(FriendPrsPlugin.PREFS, Context.MODE_PRIVATE);
         String baseUrl = prefs.getString("baseUrl", null);
         String token = prefs.getString("token", null);
-        if (!prefs.getBoolean("enabled", false) || baseUrl == null || token == null) return Result.success();
+        if (!prefs.getBoolean("enabled", false) || baseUrl == null || token == null || !isAllowedBaseUrl(baseUrl)) {
+            return Result.success();
+        }
 
         boolean firstCheck = !prefs.contains("since");
         long since = prefs.getLong("since", 0);
         JSONObject body;
+        HttpURLConnection conn = null;
         try {
-            HttpURLConnection conn = (HttpURLConnection) new URL(baseUrl + "/friends/prs?since=" + since).openConnection();
+            conn = (HttpURLConnection) new URL(baseUrl + "/friends/prs?since=" + since).openConnection();
+            conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(15_000);
             conn.setReadTimeout(20_000);
             conn.setRequestProperty("Authorization", "Bearer " + token);
@@ -72,9 +79,10 @@ public class FriendPrsWorker extends Worker {
             }
             if (status != 200) return Result.success(); // older server without the route, server down…
             body = new JSONObject(read(conn.getInputStream()));
-            conn.disconnect();
         } catch (Exception e) {
             return Result.success(); // offline: next period
+        } finally {
+            if (conn != null) conn.disconnect();
         }
 
         Set<String> seen = new LinkedHashSet<>();
@@ -180,13 +188,49 @@ public class FriendPrsWorker extends Worker {
         return en ? text : text.replace('.', ',');
     }
 
-    private static String read(InputStream in) throws java.io.IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-        in.close();
-        return out.toString(StandardCharsets.UTF_8.name());
+    /** HTTPS everywhere, or plain HTTP on LAN / private hosts only (matches src/lib/api.ts). */
+    static boolean isAllowedBaseUrl(String raw) {
+        try {
+            URI uri = new URI(raw);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || host == null || uri.getRawUserInfo() != null) return false;
+            if ("https".equalsIgnoreCase(scheme)) return true;
+            if (!"http".equalsIgnoreCase(scheme)) return false;
+            String h = host.toLowerCase(Locale.ROOT).replaceAll("^\\[|\\]$", "");
+            if ("localhost".equals(h) || "::1".equals(h)) return true;
+            if (h.matches("^[a-z0-9-]+$") || h.matches("^.*\\.(local|lan|home|internal|home\\.arpa)$")) return true;
+            String[] parts = h.split("\\.");
+            if (parts.length != 4) return false;
+            int[] o = new int[4];
+            for (int i = 0; i < 4; i++) {
+                o[i] = Integer.parseInt(parts[i]);
+                if (o[i] < 0 || o[i] > 255) return false;
+            }
+            int a = o[0], b = o[1];
+            return a == 127
+                || a == 10
+                || (a == 192 && b == 168)
+                || (a == 172 && b >= 16 && b <= 31)
+                || (a == 100 && b >= 64 && b <= 127);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static String read(InputStream in) throws IOException {
+        try (InputStream stream = in) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            int total = 0;
+            while ((n = stream.read(buf)) > 0) {
+                total += n;
+                if (total > MAX_RESPONSE_BYTES) throw new IOException("response-too-large");
+                out.write(buf, 0, n);
+            }
+            return out.toString(StandardCharsets.UTF_8.name());
+        }
     }
 
     private static JSONArray parseArray(String raw) {

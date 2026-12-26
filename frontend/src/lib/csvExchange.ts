@@ -125,6 +125,9 @@ function resolveImportedColor(raw?: string): WorkoutColorToken {
 }
 
 export const MAX_CSV_IMPORT_BYTES = 5 * 1024 * 1024
+const MAX_CSV_ROWS = 100_000
+const MAX_CSV_TEXT_CHARS = 120
+const MAX_CSV_NOTE_CHARS = 2000
 
 export interface CsvImportResult {
   workouts: LoggedWorkout[]
@@ -218,9 +221,11 @@ export function parseStrengthLogCsv(csvText: string): CsvImportResult {
   const repairedIds = new Set<string>()
 
   const resolveExerciseId = (rawName: string): string => {
-    const clean = rawName.trim()
+    const clean = rawName.trim().slice(0, MAX_CSV_TEXT_CHARS)
     const key = clean.toLowerCase()
-    if (STRENGTHLOG_ALIASES[key]) return STRENGTHLOG_ALIASES[key]
+    if (Object.prototype.hasOwnProperty.call(STRENGTHLOG_ALIASES, key)) {
+      return STRENGTHLOG_ALIASES[key]
+    }
     if (nameToId.has(key)) {
       const id = nameToId.get(key)!
       // Exercises created by imports before v0.3.2 all got "machine / chest":
@@ -265,9 +270,10 @@ export function parseStrengthLogCsv(csvText: string): CsvImportResult {
   let setsCount = 0
   const fallbackDate = `${toLocalIso(new Date()).slice(0, 10)}T18:00:00`
 
-  for (let i = 1; i < rows.length; i += 1) {
+  const maxRow = Math.min(rows.length, MAX_CSV_ROWS + 1)
+  for (let i = 1; i < maxRow; i += 1) {
     const row = rows[i]
-    const rawEx = row[exCol]?.trim()
+    const rawEx = row[exCol]?.trim().slice(0, MAX_CSV_TEXT_CHARS)
     if (!rawEx) continue
 
     const rawDate = dateCol >= 0 ? (row[dateCol] ?? '').trim() : ''
@@ -276,14 +282,16 @@ export function parseStrengthLogCsv(csvText: string): CsvImportResult {
 
     const workoutTitle =
       titleCol >= 0 && row[titleCol]?.trim()
-        ? row[titleCol].trim()
+        ? row[titleCol].trim().slice(0, MAX_CSV_TEXT_CHARS)
         : getCatalogLanguage() === 'en'
         ? 'Imported workout'
         : 'Séance importée'
 
+    const parsedWeight = parseFloat((row[weightCol] ?? '0').replace(',', '.'))
     const weightVal =
-      parseFloat((row[weightCol] ?? '0').replace(',', '.')) || 0
-    const repsVal = parseInt(row[repsCol] ?? '0', 10) || 0
+      Number.isFinite(parsedWeight) && parsedWeight >= 0 && parsedWeight <= 10_000 ? parsedWeight : 0
+    const parsedReps = parseInt(row[repsCol] ?? '0', 10)
+    const repsVal = Number.isFinite(parsedReps) ? Math.min(10_000, parsedReps) : 0
     if (repsVal <= 0) continue
 
     const rawType = setTypeCol >= 0 ? (row[setTypeCol] ?? '').toLowerCase() : ''
@@ -304,7 +312,7 @@ export function parseStrengthLogCsv(csvText: string): CsvImportResult {
         ? parseFloat(row[rirCol].replace(',', '.'))
         : undefined
     const noteVal =
-      noteCol >= 0 && row[noteCol]?.trim() ? row[noteCol].trim() : undefined
+      noteCol >= 0 && row[noteCol]?.trim() ? row[noteCol].trim().slice(0, MAX_CSV_NOTE_CHARS) : undefined
 
     let durationRaw = durationCol >= 0 && row[durationCol] ? parseInt(row[durationCol], 10) : NaN
     if (!Number.isFinite(durationRaw) && start?.ms != null && endCol >= 0) {
@@ -316,7 +324,7 @@ export function parseStrengthLogCsv(csvText: string): CsvImportResult {
     const workoutKey = `${rawDate || isoDate.slice(0, 10)}::${workoutTitle}`
     let bucket = workoutMap.get(workoutKey)
     if (!bucket) {
-      const workoutNote = workoutNoteCol >= 0 ? (row[workoutNoteCol] ?? '').trim() : ''
+      const workoutNote = workoutNoteCol >= 0 ? (row[workoutNoteCol] ?? '').trim().slice(0, MAX_CSV_NOTE_CHARS) : ''
       bucket = {
         // Stable id: importing the same file twice does not duplicate workouts.
         id:
