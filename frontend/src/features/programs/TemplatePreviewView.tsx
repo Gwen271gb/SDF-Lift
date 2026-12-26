@@ -33,13 +33,14 @@ export function TemplatePreviewView({ template, onBack, onStart, onEdit }: Props
 
   const exercises: PreviewExercise[] = useMemo(
     () =>
-      template.exerciseIds.map((exId) => ({
+      template.exerciseIds.map((exId, i, ids) => ({
         exerciseId: exId,
         sets: buildDraftSetsFromHistory(
           logs,
           exId,
           template.targetSetsPerExercise?.[exId] ?? 3,
           template.overloadByExercise?.[exId] ?? settings.defaultOverload,
+          ids.slice(0, i).filter((id) => id === exId).length,
         ).map((s) => ({ weightKg: s.weightKg, reps: s.reps, warmup: s.setType === 'warmup' || Boolean(s.isWarmup) })),
       })),
     [template, logs, settings.defaultOverload],
@@ -164,11 +165,11 @@ export function TemplatePreviewView({ template, onBack, onStart, onEdit }: Props
 
       {/* The sets it will start with */}
       <div className="space-y-3">
-        {exercises.map((ex) => {
+        {exercises.map((ex, exIdx) => {
           const def = getExerciseById(ex.exerciseId)
           let working = 0
           return (
-            <section key={ex.exerciseId} className="overflow-hidden rounded-[24px] bg-surface-container">
+            <section key={`${ex.exerciseId}-${exIdx}`} className="overflow-hidden rounded-[24px] bg-surface-container">
               <header className="flex items-center justify-between gap-2 py-2 pr-2 pl-4">
                 <h2 className="min-w-0 truncate text-title-medium-emphasized text-on-surface">
                   {def?.name ?? ex.exerciseId}

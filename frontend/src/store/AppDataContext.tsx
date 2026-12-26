@@ -491,6 +491,8 @@ export function buildDraftSetsFromHistory(
   exerciseId: string,
   fallbackCount: number,
   overloadRule: ProgressiveOverloadRule,
+  /** 0 = first appearance of the exercise in the workout, 1 = second… */
+  occurrence = 0,
 ): ActiveSetDraft[] {
   const sorted = [...logs].sort(
     (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
@@ -498,7 +500,9 @@ export function buildDraftSetsFromHistory(
   const suggestion = computeOverloadSuggestion(logs, exerciseId, overloadRule)
 
   for (const w of sorted) {
-    const found = w.entries.find((e) => e.exerciseId === exerciseId)
+    // Same appearance last time (2nd lateral raises <- 2nd lateral raises), else the last one.
+    const all = w.entries.filter((e) => e.exerciseId === exerciseId && e.sets.length > 0)
+    const found = all[Math.min(occurrence, all.length - 1)]
     if (found && found.sets.length > 0) {
       return found.sets.map((s, idx) => ({
         id: newSetId('act', exerciseId, idx),
@@ -1286,7 +1290,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       } else if (seed.template) {
         title = seed.template.name
         colorId = seed.template.colorId
-        entries = seed.template.exerciseIds.map((exId) => {
+        entries = seed.template.exerciseIds.map((exId, i, ids) => {
           const rule =
             seed.template?.overloadByExercise?.[exId] ??
             state.settings.defaultOverload
@@ -1301,6 +1305,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
               exId,
               seed.template?.targetSetsPerExercise?.[exId] ?? 3,
               rule,
+              ids.slice(0, i).filter((id) => id === exId).length,
             ),
           }
         })
@@ -1560,6 +1565,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           exerciseId,
           3,
           prev.settings.defaultOverload,
+          prev.activeSession.entries.filter((e) => e.exerciseId === exerciseId).length,
         )
         return {
           ...prev,

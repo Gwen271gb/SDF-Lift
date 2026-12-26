@@ -98,7 +98,9 @@ export function WorkoutBuilderDrawer({
       setNotes(editingTemplate.notes ?? '')
       setColorId(editingTemplate.colorId)
       setFavorite(editingTemplate.favorite)
-      setExerciseIds(editingTemplate.exerciseIds)
+      // The editor lists each exercise once (a template saved from a workout
+      // can hold one twice): duplicates would break drag and drop.
+      setExerciseIds([...new Set(editingTemplate.exerciseIds)])
       setTargetSets(editingTemplate.targetSetsPerExercise ?? {})
       setOverloadByEx(editingTemplate.overloadByExercise ?? {})
       setSupersetByEx(editingTemplate.supersetByExercise ?? {})

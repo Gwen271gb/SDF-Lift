@@ -323,11 +323,12 @@ export function WorkoutDetailView({
         {groupSupersetBlocks(liveWorkout.entries).map((block) => {
           const cards = liveWorkout.entries
             .slice(block.start, block.start + block.count)
-            .map((entry) => {
+            .map((entry, k) => {
               const def = getExerciseById(entry.exerciseId)
               if (!def) return null
               return (
-                <BentoBox key={entry.exerciseId} span={2} className="space-y-3 p-2 pt-4">
+                // Index too: the same exercise can be in a workout twice.
+                <BentoBox key={`${entry.exerciseId}-${block.start + k}`} span={2} className="space-y-3 p-2 pt-4">
                   <div className="flex items-start justify-between gap-2 px-2">
                     <p className="text-title-medium-emphasized text-on-surface">{def.name}</p>
                     {entry.note && <Badge className="max-w-[55%] truncate">{entry.note}</Badge>}

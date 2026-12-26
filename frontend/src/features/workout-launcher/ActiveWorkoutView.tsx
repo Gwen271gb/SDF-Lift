@@ -308,7 +308,7 @@ export function ActiveWorkoutView({
 
   const renderExerciseCard = (
     entry: ActiveExerciseDraft,
-    _idx: number,
+    entryIdx: number,
     dragHandle?: React.ReactNode,
   ) => {
     const def = getExerciseById(entry.exerciseId)
@@ -323,7 +323,14 @@ export function ActiveWorkoutView({
       : computeOverloadSuggestion(logs, entry.exerciseId, rule)
     const quick = computeQuickExerciseStats(logs, entry.exerciseId)
     const prior = prPriors.get(entry.exerciseId)
-    const pr = prior ? livePrState(entry.sets, prior, estimateOneRepMax, keypadTarget?.exerciseId === ek ? keypadTarget.setId : null) : null
+    // Same exercise earlier in this workout: its done sets raise the record to beat.
+    const earlierSets = activeSession.entries
+      .slice(0, entryIdx)
+      .filter((e) => e.exerciseId === entry.exerciseId)
+      .flatMap((e) => e.sets.filter((s) => s.completed))
+    const pr = prior
+      ? livePrState([...earlierSets, ...entry.sets], prior, estimateOneRepMax, keypadTarget?.exerciseId === ek ? keypadTarget.setId : null)
+      : null
 
     let workingNum = 0
 
