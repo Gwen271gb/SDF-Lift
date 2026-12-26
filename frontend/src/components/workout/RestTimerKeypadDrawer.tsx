@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/Button'
 import { usePressShape } from '@/components/ui/pressShape'
 import { cn } from '@/lib/utils'
 import { useEffect, useState } from 'react'
-import { Check, Delete, Settings, X } from 'lucide-react'
+import { Check, Delete, Settings, SkipForward, X } from 'lucide-react'
 import { Drawer } from 'vaul'
 import { useI18n } from '@/lib/i18n'
 import {
+  formatRestMMSS,
   parseKeypadDigitsToSeconds,
   secondsToKeypadDisplay,
 } from '@/lib/workoutTools'
@@ -21,6 +22,13 @@ interface RestTimerKeypadDrawerProps {
   title?: string
   onConfirm: (seconds: number) => void
   onOpenSettings?: () => void
+  /**
+   * Rest already started: its starting duration and where it is now, shown in
+   * small under the clock (the big digits are what gets typed).
+   */
+  runningRest?: { durationSeconds: number; currentSeconds: number; countUp: boolean }
+  /** Ends the current rest (like the notification's Skip). */
+  onSkip?: () => void
 }
 
 const KEYPAD_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
@@ -32,6 +40,8 @@ export function RestTimerKeypadDrawer({
   title,
   onConfirm,
   onOpenSettings,
+  runningRest,
+  onSkip,
 }: RestTimerKeypadDrawerProps) {
   const { t } = useI18n()
   const [seconds, setSeconds] = useState(initialSeconds)
@@ -111,10 +121,24 @@ export function RestTimerKeypadDrawer({
       </Drawer.Description>
 
       {/* Barre supérieure : titre optionnel + accès Paramètres ⚙ + Fermer × */}
-      <div className="flex items-center justify-between">
-        <span className="truncate text-body-small font-medium text-on-surface-variant">
-          {title ?? ''}
-        </span>
+      <div className="flex items-center justify-between gap-2">
+        {onSkip ? (
+          <Button
+            variant="tonal"
+            size="sm"
+            icon={SkipForward}
+            onClick={() => {
+              onSkip()
+              onOpenChange(false)
+            }}
+          >
+            {t('Passer le repos', 'Skip rest')}
+          </Button>
+        ) : (
+          <span className="truncate text-body-small font-medium text-on-surface-variant">
+            {title ?? ''}
+          </span>
+        )}
         <div className="flex items-center gap-2">
           {onOpenSettings && (
             <IconButton
@@ -150,6 +174,18 @@ export function RestTimerKeypadDrawer({
           <p className="mt-2 text-label-large text-on-surface-variant">{t('Secondes', 'Seconds')}</p>
         </div>
       </div>
+
+      {runningRest && (
+        <p data-rest-started-from className="-mt-2 mb-4 text-center text-body-medium text-on-surface-variant/80 tabular-nums">
+          {runningRest.countUp
+            ? t('Objectif', 'Target')
+            : t('Lancé sur', 'Started at')}{' '}
+          {formatRestMMSS(runningRest.durationSeconds)}
+          {' · '}
+          {runningRest.countUp ? t('écoulé', 'elapsed') : t('reste', 'left')}{' '}
+          {formatRestMMSS(runningRest.currentSeconds)}
+        </p>
+      )}
 
       <div className="mb-4 grid grid-cols-2 gap-2">
         <Button variant="tonal" size="sm" onClick={() => handleDelta(-30)} className="tabular-nums">

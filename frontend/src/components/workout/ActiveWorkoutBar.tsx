@@ -28,6 +28,7 @@ export function ActiveWorkoutBar({
     restTimer,
     toggleRestTimer,
     startRestTimer,
+    resetRestTimer,
   } = useAppData()
 
   const { t } = useI18n()
@@ -141,6 +142,8 @@ export function ActiveWorkoutBar({
             <WavyProgress
               progress={progress}
               animated={restTimer.running}
+              // Whole bar in the theme's primary color (track = a faded primary).
+              trackClassName="stroke-primary/30"
               className="mt-3"
             />
           )}
@@ -158,7 +161,7 @@ export function ActiveWorkoutBar({
             <span
               data-timer-progress="true"
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 bg-on-surface/[0.1] transition-[width] duration-700 ease-linear"
+              className="pointer-events-none absolute inset-y-0 left-0 bg-primary/30 transition-[width] duration-700 ease-linear"
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           )}
@@ -238,6 +241,21 @@ export function ActiveWorkoutBar({
         }
         onConfirm={(nextSec) => startRestTimer(nextSec)}
         onOpenSettings={onOpenTimerSettings}
+        // A rest under way: show where it started from, and let it be skipped.
+        runningRest={
+          restState === 'idle'
+            ? undefined
+            : {
+                durationSeconds: restTimer.durationSeconds,
+                currentSeconds: restTimer.remainingSeconds,
+                countUp: Boolean(settings.restTimerCountUp),
+              }
+        }
+        onSkip={
+          restState === 'idle'
+            ? undefined
+            : () => resetRestTimer(restTimer.durationSeconds)
+        }
       />
     </div>
   )

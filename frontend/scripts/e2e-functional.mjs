@@ -415,6 +415,19 @@ async function runE2E() {
       `timer=${timerAfterSlowTyping}`,
     )
 
+    // Running rest: the keypad shows where it started from, and can skip it
+    await restPill.click()
+    await waitSettle(page, 400)
+    const startedFrom = ((await page.locator('[data-rest-started-from]').textContent()) || '').trim()
+    await page.getByRole('button', { name: 'Passer le repos' }).click()
+    await waitSettle(page, 400)
+    const restStateAfterSkip = await page.locator('[data-active-workout-bar]').getAttribute('data-rest-state')
+    record(
+      'Rest keypad shows the starting time of a running rest and skips it',
+      /^Lancé sur 01:45 · reste 01:[0-4]\d$/.test(startedFrom) && restStateAfterSkip === 'idle',
+      `caption="${startedFrom}" state=${restStateAfterSkip}`,
+    )
+
     // Tap timer again -> click ⚙ deep-link into Timer Settings
     await restPill.click()
     await waitSettle(page, 300)
