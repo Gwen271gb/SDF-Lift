@@ -81,6 +81,7 @@ import { usePageMotionKey } from '@/lib/pageMotion'
 import { useI18n } from '@/lib/i18n'
 import { livePrDisplay } from '@/lib/livePr'
 import { cn } from '@/lib/utils'
+import { toDateKey } from '@/lib/weekCalendar'
 import { useAppData } from '@/store/AppDataContext'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -1717,7 +1718,7 @@ export function SettingsView({
                 className="flex"
                 onClick={() => {
                   triggerFileDownload(
-                    `sdf-lift-export-${new Date().toISOString().slice(0, 10)}.csv`,
+                    `sdf-lift-export-${toDateKey(new Date())}.csv`,
                     exportLogsToCsv(logs),
                     'text/csv;charset=utf-8;',
                   )
@@ -1733,7 +1734,7 @@ export function SettingsView({
                 className="flex"
                 onClick={() => {
                   triggerFileDownload(
-                    `sdf-lift-backup-${new Date().toISOString().slice(0, 10)}.json`,
+                    `sdf-lift-backup-${toDateKey(new Date())}.json`,
                     JSON.stringify(
                       { templates, logs, customExercises, settings },
                       null,

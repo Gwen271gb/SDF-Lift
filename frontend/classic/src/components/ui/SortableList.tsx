@@ -8,6 +8,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type Modifier,
 } from '@dnd-kit/core'
 import {
   SortableContext,
@@ -78,6 +79,10 @@ interface SortableListProps<T extends { id: string }> {
   className?: string
 }
 
+/** Lists are vertical: a dragged item only moves up and down, never sideways. */
+const verticalOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 })
+const DRAG_MODIFIERS = [verticalOnly]
+
 export function SortableList<T extends { id: string }>({
   items,
   onReorder,
@@ -105,6 +110,7 @@ export function SortableList<T extends { id: string }>({
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
+      modifiers={DRAG_MODIFIERS}
       onDragEnd={handleDragEnd}
     >
       <SortableContext

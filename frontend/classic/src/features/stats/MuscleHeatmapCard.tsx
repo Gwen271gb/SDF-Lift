@@ -15,6 +15,7 @@ import {
 } from '@/lib/statsEngine'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { toDateKey } from '@/lib/weekCalendar'
 import { useAppData } from '@/store/AppDataContext'
 import {
   formatSets,
@@ -56,7 +57,7 @@ export function MuscleHeatmapCard({
     const sorted = [...logs].sort(
       (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
     )
-    const todayPrefix = referenceNow.toISOString().slice(0, 10)
+    const todayPrefix = toDateKey(referenceNow)
     const todayLogs = sorted.filter((l) => l.startedAt.startsWith(todayPrefix))
     if (todayLogs.length > 0) return todayLogs
     return sorted.slice(0, 1)
