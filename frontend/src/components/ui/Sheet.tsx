@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   type ComponentPropsWithoutRef,
+  type CSSProperties,
   type ReactNode,
 } from 'react'
 import { X, type LucideIcon } from 'lucide-react'
@@ -10,6 +11,7 @@ import { AppDrawerPortal } from '@/components/layout/AppDrawerPortal'
 import { IconButton } from '@/components/ui/IconButton'
 import { BackPriority, useBackHandler } from '@/lib/backStack'
 import { useI18n } from '@/lib/i18n'
+import { useKeyboardInset } from '@/lib/keyboardInset'
 import { cn } from '@/lib/utils'
 
 interface SheetContextValue {
@@ -56,8 +58,15 @@ export function Sheet({
 }: SheetProps) {
   // System back closes the sheet instead of leaving the screen.
   useBackHandler(open, () => onOpenChange(false), BackPriority.sheet)
+  const keyboardInset = useKeyboardInset(open)
+  const style: CSSProperties = {}
+  if (maxHeight) style.maxHeight = maxHeight
+  if (keyboardInset > 0) {
+    style.bottom = keyboardInset
+    if (maxHeight) style.maxHeight = `min(${maxHeight}, calc(100% - ${keyboardInset}px - 1rem))`
+  }
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange}>
+    <Drawer.Root open={open} onOpenChange={onOpenChange} repositionInputs={false}>
       <AppDrawerPortal>
         <Drawer.Overlay
           className={cn(
@@ -67,7 +76,7 @@ export function Sheet({
         />
         <Drawer.Content
           {...contentProps}
-          style={maxHeight ? { maxHeight } : undefined}
+          style={style}
           className={cn(
             'fixed inset-x-0 bottom-0 mx-auto flex max-w-md flex-col rounded-t-m3-extra-large bg-surface-container-low text-on-surface outline-none',
             elevated ? 'z-[75]' : 'z-50',

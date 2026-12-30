@@ -54,6 +54,7 @@ import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData, type FinishSessionOptions } from '@/store/AppDataContext'
 import { FinishWorkoutView } from './FinishWorkoutView'
 import { ExerciseMenuSheet, type ExerciseMenuTarget } from './ExerciseMenuSheet'
+import { SetNoteSheet } from './SetNoteSheet'
 import type { ActiveExerciseDraft, SetType } from '@/types/workout'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
@@ -961,7 +962,7 @@ export function ActiveWorkoutView({
       </Sheet>
 
       {/* Menu contextuel Série ⋮ (pasted-image-15-01-28 & 15-01-29) */}
-      {setMenuTarget && setMenuData && (
+      {setMenuTarget && setMenuData && setMenuTarget.subView !== 'note' && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/75 px-4 backdrop-blur-md"
           onClick={() => setSetMenuTarget(null)}
@@ -1140,38 +1141,24 @@ export function ActiveWorkoutView({
                 </div>
               </div>
             )}
-
-            {setMenuTarget.subView === 'note' && (
-              <div className="bento-surface space-y-3 rounded-[22px] p-4">
-                <div className="flex items-center justify-between text-body-medium font-semibold text-on-surface">
-                  <span>{t('Note sur la série', 'Set note')}</span>
-                  <button
-                    type="button"
-                    onClick={() => setSetMenuTarget(null)}
-                    className="text-body-small font-semibold text-success"
-                  >
-                    OK
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  value={setMenuData.setObj.note ?? ''}
-                  onChange={(e) =>
-                    updateActiveSet(
-                      setMenuTarget.exerciseId,
-                      setMenuTarget.setId,
-                      { note: e.target.value },
-                    )
-                  }
-                  placeholder={t('Ex: Pause en bas, tempo contrôlé…', 'E.g. Pause at the bottom, controlled tempo…')}
-                  className="w-full rounded-xl border border-outline-variant/50 bg-surface-container-lowest/50 px-3 py-2.5 text-body-medium text-on-surface outline-none"
-                  autoFocus
-                />
-              </div>
-            )}
           </div>
         </div>
       )}
+
+      <SetNoteSheet
+        target={
+          setMenuTarget?.subView === 'note' && setMenuData
+            ? {
+                setLabel: `${setMenuData.setObj.weightKg} kg × ${setMenuData.setObj.reps} reps`,
+                note: setMenuData.setObj.note ?? '',
+              }
+            : null
+        }
+        onChange={(note) =>
+          setMenuTarget && updateActiveSet(setMenuTarget.exerciseId, setMenuTarget.setId, { note })
+        }
+        onClose={() => setSetMenuTarget(null)}
+      />
 
       {/* Menu ⋮ d'un exercice (bottom sheet M3) */}
       <ExerciseMenuSheet
