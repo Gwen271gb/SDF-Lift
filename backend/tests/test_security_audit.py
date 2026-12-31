@@ -250,3 +250,105 @@ def test_jwt_alg_none_and_forged_signature_rejected(client, auth):
     parts = real.split(".")
     tampered = f"{parts[0]}.{parts[1]}.{'A' * len(parts[2])}"
     assert client.get("/api/me", headers={"Authorization": f"Bearer {tampered}"}).status_code == 401
+
+
+def test_display_name_rejects_control_and_bidi_chars(client, auth):
+    h = auth("alice")
+    for bad in ("Alice\x00", "Alice\r\nFake", "Alice\x1b[31m", "Alice\u202eAdmin"):
+        assert client.patch("/api/me", json={"display_name": bad}, headers=h).status_code == 422, repr(bad)
+    # Normal accents/emojis and clearing with "" still work
+    assert client.patch("/api/me", json={"display_name": "Élodie 💪"}, headers=h).status_code == 200
+    assert client.patch("/api/me", json={"display_name": ""}, headers=h).status_code == 200
+
+
+def test_doc_id_and_updated_at_validation(client, auth):
+    h = auth("alice")
+    for bad_id in ("   ", "w\x001", "w\n1", "w\u202e1"):
+        r = client.post(
+            "/api/sync",
+            json={"docs": [{"kind": "template", "id": bad_id, "updated_at": 1000, "data": {}}]},
+            headers=h,
+        )
+        assert r.status_code == 422, repr(bad_id)
+    # Boolean updated_at must not be coerced to int 1
+    r_bool = client.post(
+        "/api/sync",
+        json={"docs": [{"kind": "template", "id": "t1", "updated_at": True, "data": {}}]},
+        headers=h,
+    )
+    assert r_bool.status_code == 422
+
+
+def test_admin_server_key_rejects_non_ascii_or_header_injection(client, auth):
+    from sqlalchemy import update
+    from sqlalchemy.orm import Session
+    from app.models import User
+
+    h = auth("alice")
+    with Session(client.app.state.engine) as db:
+        db.execute(update(User).where(User.username == "alice").values(is_admin=True))
+        db.commit()
+    adm_tok = client.post("/api/admin/unlock", json={"password": "password123"}, headers=h).json()["admin_token"]
+    adm_headers = {**h, "X-Admin-Token": adm_tok}
+    for bad_key in ("clé-secrète-0123456789", "key-with\r\ninjection-0123", "key with spaces 012345"):
+        r = client.post(
+            "/api/admin/server-key",
+            json={"password": "password123", "new_key": bad_key},
+            headers=adm_headers,
+        )
+        assert r.status_code == 422, repr(bad_key)
+
+
+def test_feed_and_prs_strip_control_and_bidi_chars_from_stored_workouts(client, auth):
+    from datetime import datetime, timedelta, timezone
+
+    h_alice = auth("alice")
+    h_bob = auth("bob")
+    now = datetime.now(timezone.utc)
+    w1 = {
+        "title": "Push\r\n\x1b[31m\u202eDay",
+        "startedAt": (now - timedelta(days=2)).isoformat(),
+        "durationMinutes": 45,
+        "entries": [{"exerciseId": "custom-1", "sets": [{"weightKg": 80, "reps": 5}]}],
+    }
+    w2 = {
+        "title": "Push\x00PR\u202e",
+        "startedAt": (now - timedelta(days=1)).isoformat(),
+        "durationMinutes": 50,
+        "entries": [{"exerciseId": "custom-1", "sets": [{"weightKg": 90, "reps": 5}]}],
+    }
+    ex = {"id": "custom-1", "name": "Bench\r\n\u202ePress"}
+    r = client.post(
+        "/api/sync",
+        json={
+            "docs": [
+                {"kind": "custom_exercise", "id": "custom-1", "updated_at": 1000, "data": ex},
+                {"kind": "workout_log", "id": "w1", "updated_at": 1000, "data": w1},
+                {"kind": "workout_log", "id": "w2", "updated_at": 2000, "data": w2},
+            ]
+        },
+        headers=h_alice,
+    )
+    assert r.status_code == 200
+    feed = client.get("/api/friends/feed", headers=h_bob).json()
+    assert feed[0]["title"] == "PushPR"
+    assert feed[1]["title"] == "Push[31mDay"
+    prs = client.get("/api/friends/prs", headers=h_bob).json()["items"]
+    assert prs[0]["workout_title"] == "PushPR"
+    assert prs[0]["exerciseName"] == "BenchPress"
+
+
+def test_passwords_and_login_bounds(client):
+    from tests.conftest import KEY
+
+    # Empty login fields rejected with 422 before Argon2
+    assert client.post("/api/auth/login", json={"username": "", "password": ""}, headers={"X-Server-Key": KEY}).status_code == 422
+    # Null byte in password rejected with 422
+    assert (
+        client.post(
+            "/api/auth/register",
+            json={"username": "charlie", "password": "password\x00123"},
+            headers={"X-Server-Key": KEY},
+        ).status_code
+        == 422
+    )

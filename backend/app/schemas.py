@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from enum import Enum
 from typing import Any
 
@@ -14,6 +15,25 @@ MAX_DOC_DEPTH = 32
 # Client timestamps are JS milliseconds: anything above Number.MAX_SAFE_INTEGER is bogus
 # (and above 2**63 it overflowed the database column: HTTP 500).
 MAX_TIMESTAMP_MS = 2**53 - 1
+
+# ASCII C0/DEL, C1 controls, and Unicode BiDi override/isolate controls that can spoof UI/notifications.
+_CONTROL_OR_BIDI_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+
+
+def strip_controls(value: str) -> str:
+    """Remove control/BiDi characters and replace lone surrogates for safe rendering."""
+    safe = value.encode("utf-8", "replace").decode("utf-8")
+    return _CONTROL_OR_BIDI_RE.sub("", safe)
+
+
+def _has_control_or_surrogate(value: str) -> bool:
+    if _CONTROL_OR_BIDI_RE.search(value):
+        return True
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return True
+    return False
 
 
 def json_depth(value: Any) -> int:
@@ -55,10 +75,17 @@ class RegisterIn(BaseModel):
     username: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_.-]+$")
     password: str = Field(min_length=8, max_length=128)
 
+    @field_validator("password")
+    @classmethod
+    def _no_null_bytes(cls, v: str) -> str:
+        if "\x00" in v:
+            raise ValueError("password must not contain null bytes")
+        return v
+
 
 class LoginIn(BaseModel):
-    username: str = Field(max_length=32)
-    password: str = Field(max_length=128)
+    username: str = Field(min_length=1, max_length=32)
+    password: str = Field(min_length=1, max_length=128)
 
 
 class ServerInfo(BaseModel):
@@ -88,7 +115,7 @@ MAX_AVATAR_BYTES = 200 * 1024
 
 class AvatarIn(BaseModel):
     # data:image/(jpeg|png|webp);base64,...  (checked in routes.decode_avatar)
-    image: str = Field(max_length=MAX_AVATAR_BYTES * 4 // 3 + 64)
+    image: str = Field(min_length=1, max_length=MAX_AVATAR_BYTES * 4 // 3 + 64)
 
 
 class AvatarOut(BaseModel):
@@ -97,7 +124,7 @@ class AvatarOut(BaseModel):
 
 
 class AdminUnlockIn(BaseModel):
-    password: str = Field(max_length=128)
+    password: str = Field(min_length=1, max_length=128)
 
 
 class AdminUnlockOut(BaseModel):
@@ -127,7 +154,7 @@ class AdminDisable(BaseModel):
 
 
 class AdminDelete(BaseModel):
-    confirm_username: str = Field(max_length=32)
+    confirm_username: str = Field(min_length=1, max_length=32)
 
 
 class AdminLogOut(BaseModel):
@@ -139,9 +166,22 @@ class AdminLogOut(BaseModel):
 
 
 class AdminServerKeyIn(BaseModel):
-    password: str = Field(max_length=128)
+    password: str = Field(min_length=1, max_length=128)
     # Empty = the server generates a random key.
     new_key: str | None = Field(default=None, max_length=256)
+
+    @field_validator("new_key")
+    @classmethod
+    def _ascii_header_safe_key(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        stripped = v.strip()
+        if not stripped:
+            return v
+        # Sent in the X-Server-Key HTTP header: non-ASCII or control/space chars would break clients.
+        if not all(0x21 <= ord(c) <= 0x7E for c in stripped):
+            raise ValueError("new_key must contain printable ASCII characters only")
+        return v
 
 
 class AdminServerKeyOut(BaseModel):
@@ -155,10 +195,26 @@ class MeUpdate(BaseModel):
     display_name: str | None = Field(default=None, max_length=48)
     share_with_friends: bool | None = None
 
+    @field_validator("display_name")
+    @classmethod
+    def _safe_display_name(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        if _has_control_or_surrogate(v):
+            raise ValueError("display_name must not contain control characters")
+        return v
+
 
 class PasswordChange(BaseModel):
-    current_password: str = Field(max_length=128)
+    current_password: str = Field(min_length=1, max_length=128)
     new_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def _no_null_bytes(cls, v: str) -> str:
+        if "\x00" in v:
+            raise ValueError("password must not contain null bytes")
+        return v
 
 
 class FriendOut(BaseModel):
@@ -167,6 +223,11 @@ class FriendOut(BaseModel):
     workouts_last_30d: int
     last_workout_at: str | None
     avatar_version: int | None = None
+
+    @field_validator("display_name")
+    @classmethod
+    def _clean_display_name(cls, v: str | None) -> str | None:
+        return strip_controls(v) if v is not None else None
 
 
 class FeedSet(BaseModel):
@@ -179,6 +240,11 @@ class FeedExercise(BaseModel):
     exerciseId: str
     sets: list[FeedSet]
 
+    @field_validator("exerciseId")
+    @classmethod
+    def _clean_exercise_id(cls, v: str) -> str:
+        return strip_controls(v)
+
 
 class FeedItem(BaseModel):
     username: str
@@ -190,6 +256,16 @@ class FeedItem(BaseModel):
     durationMinutes: float
     colorId: str | None
     exercises: list[FeedExercise]
+
+    @field_validator("display_name", "colorId")
+    @classmethod
+    def _clean_optional_text(cls, v: str | None) -> str | None:
+        return strip_controls(v) if v is not None else None
+
+    @field_validator("title")
+    @classmethod
+    def _clean_title(cls, v: str) -> str:
+        return strip_controls(v)
 
 
 class FriendPr(BaseModel):
@@ -206,6 +282,16 @@ class FriendPr(BaseModel):
     reps: int
     e1rmKg: float
 
+    @field_validator("display_name", "exerciseName")
+    @classmethod
+    def _clean_optional_text(cls, v: str | None) -> str | None:
+        return strip_controls(v) if v is not None else None
+
+    @field_validator("workout_title", "exerciseId")
+    @classmethod
+    def _clean_text(cls, v: str) -> str:
+        return strip_controls(v)
+
 
 class FriendPrsOut(BaseModel):
     # Pass it back as `since` next time.
@@ -219,6 +305,20 @@ class DocIn(BaseModel):
     updated_at: int = Field(ge=0, le=MAX_TIMESTAMP_MS)  # client ms timestamp
     deleted: bool = False
     data: dict[str, Any] | None = None
+
+    @field_validator("id")
+    @classmethod
+    def _safe_id(cls, v: str) -> str:
+        if not v.strip() or _has_control_or_surrogate(v):
+            raise ValueError("id must be non-blank and free of control characters")
+        return v
+
+    @field_validator("updated_at", mode="before")
+    @classmethod
+    def _reject_bool_timestamp(cls, v: Any) -> Any:
+        if isinstance(v, bool):
+            raise ValueError("updated_at must be an integer, not a boolean")
+        return v
 
     @field_validator("data")
     @classmethod
