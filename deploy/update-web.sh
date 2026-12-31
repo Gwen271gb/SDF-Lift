@@ -38,6 +38,12 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 echo "Downloading $name..."
 curl -fsSL "$url" -o "$tmp/web.zip"
+# Defense in depth: refuse an archive with absolute paths or ".." components
+# (zip slip) before extracting, even though the bundle comes from our own release.
+if unzip -Z1 "$tmp/web.zip" | grep -qE '^/|(^|/)\.\.(/|$)'; then
+  echo "Invalid bundle (unsafe paths)." >&2
+  exit 1
+fi
 mkdir "$tmp/web"
 unzip -q "$tmp/web.zip" -d "$tmp/web"
 [ -f "$tmp/web/index.html" ] || { echo "Invalid bundle (no index.html)." >&2; exit 1; }
