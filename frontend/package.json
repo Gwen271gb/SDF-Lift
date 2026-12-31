@@ -1,7 +1,7 @@
 {
   "name": "sdf-lift-app-frontend",
   "private": true,
-  "version": "0.3.24",
+  "version": "0.3.25",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "node scripts/e2e-functional.mjs",
+    "test:e2e-classic": "node scripts/e2e-classic.mjs",
     "test:e2e-admin": "node scripts/e2e-admin.mjs",
     "audit:visual": "node scripts/visual-audit.mjs",
     "icons": "node scripts/generate-icons.mjs",
