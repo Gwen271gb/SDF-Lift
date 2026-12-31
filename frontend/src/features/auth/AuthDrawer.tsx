@@ -104,7 +104,7 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
             inputMode="url"
             value={server.value}
             onChange={server.set}
-            placeholder={flow.native ? '192.168.1.6:8088' : t('Ce serveur (laisser vide)', 'This server (leave empty)')}
+            placeholder={flow.native ? '192.168.1.50:8088' : t('Ce serveur (laisser vide)', 'This server (leave empty)')}
             autoComplete="url"
             autoCapitalize="none"
             autoCorrect="off"
@@ -114,8 +114,8 @@ export function AuthDrawer({ open, onOpenChange, replacesDemo, onSuccess }: Auth
             supportingText={
               flow.native
                 ? t(
-                    'IP et port de ton serveur sur le réseau local (ex. 192.168.1.6:8088), ou son adresse https://.',
-                    'IP and port of your server on the local network (e.g. 192.168.1.6:8088), or its https:// address.',
+                    'IP et port de ton serveur sur le réseau local (ex. 192.168.1.50:8088), ou son adresse https://.',
+                    'IP and port of your server on the local network (e.g. 192.168.1.50:8088), or its https:// address.',
                   )
                 : t(
                     'Laisse vide pour utiliser le serveur de cette page.',

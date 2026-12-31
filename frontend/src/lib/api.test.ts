@@ -132,19 +132,19 @@ describe('server URL validation and API base resolution', () => {
   })
 
   it('adds the scheme people omit', () => {
-    expect(withScheme('192.168.1.6:8088')).toBe('http://192.168.1.6:8088')
+    expect(withScheme('192.168.1.50:8088')).toBe('http://192.168.1.50:8088')
     expect(withScheme('lift.example.com')).toBe('https://lift.example.com')
     expect(withScheme('https://lift.example.com')).toBe('https://lift.example.com')
     expect(withScheme('  ')).toBe('')
   })
 
   it('stores the server key per server', () => {
-    saveServerUrl('http://192.168.1.6:8088')
+    saveServerUrl('http://192.168.1.50:8088')
     saveServerKey('  secret-key ')
     expect(loadServerKey()).toBe('secret-key')
     saveServerUrl('http://192.168.1.7:8088')
     expect(loadServerKey()).toBeNull() // another server: key must be entered again
-    saveServerUrl('http://192.168.1.6:8088')
+    saveServerUrl('http://192.168.1.50:8088')
     expect(loadServerKey()).toBe('secret-key')
     clearServerKey()
     expect(loadServerKey()).toBeNull()

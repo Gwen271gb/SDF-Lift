@@ -1,9 +1,13 @@
 import base64
+import struct
 
 from app.schemas import MAX_AVATAR_BYTES
 
-JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 100
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 100
+# Minimal valid 16x16 JPEG (SOF0) and PNG (IHDR) headers so dimension checks pass.
+_SOF0 = struct.pack(">BHHB", 8, 16, 16, 3)
+JPEG = b"\xff\xd8\xff\xc0" + struct.pack(">H", len(_SOF0) + 2) + _SOF0 + b"\xff\xd9"
+_IHDR = struct.pack(">IIBBBBB", 16, 16, 8, 2, 0, 0, 0)
+PNG = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", len(_IHDR)) + b"IHDR" + _IHDR + b"\x00\x00\x00\x00"
 
 
 def data_url(data: bytes, mime: str = "image/jpeg") -> str:

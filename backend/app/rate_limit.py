@@ -11,6 +11,16 @@ from fastapi import Request
 
 _MAX_TRACKED_KEYS = 10_000
 
+_TRUSTED_PROXY_NETS = (
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("fc00::/7"),
+    ipaddress.ip_network("fe80::/10"),
+)
+
 
 def _is_trusted_proxy(host: str) -> bool:
     if not host:
@@ -19,7 +29,9 @@ def _is_trusted_proxy(host: str) -> bool:
         return True
     try:
         ip = ipaddress.ip_address(host)
-        return ip.is_loopback or ip.is_private
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+            ip = ip.ipv4_mapped
+        return any(ip in net for net in _TRUSTED_PROXY_NETS)
     except ValueError:
         return False
 
@@ -31,6 +43,11 @@ def _is_loopback(host: str) -> bool:
         return False
 
 
+def _last(value: str) -> str:
+    parts = [p.strip() for p in value.split(",") if p.strip()]
+    return parts[-1] if parts else ""
+
+
 def _first(value: str) -> str:
     return value.split(",")[0].strip()
 
@@ -39,9 +56,11 @@ def extract_client_ip(request: Request) -> str:
     """Return the client IP used for rate limiting.
 
     Chain: client -> [cloudflared on the Pi] -> Caddy -> API (Docker, private peer).
-    - X-Forwarded-For is honored only from a local proxy: Caddy sets it to the address that
-      connected to it and ignores the value sent by the client, so it cannot be forged.
-    - CF-Connecting-IP is honored only when that address is loopback, i.e. the request came
+    - X-Forwarded-For is honored only from a local proxy. We walk it from right to left and
+      take the rightmost non-private/non-loopback IP (or the last entry if all hops are local),
+      so a spoofed leading X-Forwarded-For header sent by an external client can never bypass
+      the rate limiter or fake loopback, while multi-hop local proxies still resolve the client.
+    - CF-Connecting-IP is honored only when the last hop is loopback, i.e. the request came
       through cloudflared running on the same machine (Cloudflare overwrites the header).
       Sent by anyone else (LAN, open ports), it is ignored: otherwise a client could pick a
       new fake IP for every attempt and never be rate-limited.
@@ -49,7 +68,17 @@ def extract_client_ip(request: Request) -> str:
     peer = request.client.host if request.client else ""
     if not _is_trusted_proxy(peer):
         return peer or "unknown"
-    hop = _first(request.headers.get("x-forwarded-for", "")) or peer
+    parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+    if not parts:
+        hop = peer
+    else:
+        last_hop = parts[-1]
+        if _is_loopback(last_hop):
+            cf_ip = _first(request.headers.get("cf-connecting-ip", ""))
+            if cf_ip:
+                return cf_ip
+            return last_hop
+        hop = next((p for p in reversed(parts) if not _is_trusted_proxy(p)), last_hop)
     if _is_loopback(hop):
         cf_ip = _first(request.headers.get("cf-connecting-ip", ""))
         if cf_ip:

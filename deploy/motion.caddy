@@ -21,7 +21,10 @@
 		request_body {
 			max_size 32MB
 		}
-		reverse_proxy 127.0.0.1:8000
+		reverse_proxy 127.0.0.1:8000 {
+			# Overwrite any client-supplied X-Forwarded-For so rate limiting cannot be spoofed.
+			header_up X-Forwarded-For {remote_host}
+		}
 	}
 
 	# Web app (files from the latest release, see deploy/update-web.sh)
@@ -46,7 +49,7 @@
 #
 # lift.example.com {
 # 	import motion_app
-# 	header Strict-Transport-Security "max-age=31536000"
+# 	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 # }
 #
 # With Cloudflare Tunnel instead (no port to open), keep this commented: point the tunnel's

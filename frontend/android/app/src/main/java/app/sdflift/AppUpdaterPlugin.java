@@ -186,11 +186,15 @@ public class AppUpdaterPlugin extends Plugin {
         try {
             URI uri = new URI(raw);
             if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
-            if (uri.getRawUserInfo() != null) return false;
+            if (uri.getRawUserInfo() != null || uri.getPort() != -1) return false;
             String host = uri.getHost();
             if (host == null || !"github.com".equalsIgnoreCase(host)) return false;
             String path = uri.getPath();
-            return path != null && path.startsWith(ALLOWED_REPO_PATH_PREFIX) && !path.contains("..");
+            return path != null
+                && path.startsWith(ALLOWED_REPO_PATH_PREFIX)
+                && path.toLowerCase(Locale.ROOT).endsWith(".apk")
+                && !path.contains("..")
+                && !path.contains("\\");
         } catch (Exception e) {
             return false;
         }
@@ -201,7 +205,7 @@ public class AppUpdaterPlugin extends Plugin {
         try {
             URI uri = new URI(raw);
             if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
-            if (uri.getRawUserInfo() != null) return false;
+            if (uri.getRawUserInfo() != null || uri.getPort() != -1) return false;
             String host = uri.getHost();
             if (host == null) return false;
             String h = host.toLowerCase(Locale.ROOT);
@@ -297,6 +301,7 @@ public class AppUpdaterPlugin extends Plugin {
 
     private static boolean signaturesMatch(PackageInfo installed, PackageInfo archive) throws Exception {
         Set<String> installedDigests = signerDigests(installed);
+        if (installedDigests.isEmpty()) return false;
         Set<String> archiveDigests = signerDigests(archive);
         // Some Android versions do not return the certificates of an APK file. That must not block
         // updates for good: Android itself refuses an APK signed with another key at install time.
@@ -308,12 +313,12 @@ public class AppUpdaterPlugin extends Plugin {
     private static Set<String> signerDigests(PackageInfo info) throws Exception {
         Set<String> out = new HashSet<>();
         Signature[] sigs = null;
-        if (Build.VERSION.SDK_INT >= 28) {
+        if (Build.VERSION.SDK_INT >= 28 && info.signingInfo != null) {
             SigningInfo si = info.signingInfo;
-            if (si != null) {
-                sigs = si.hasMultipleSigners() ? si.getApkContentsSigners() : si.getSigningCertificateHistory();
-            }
-        } else {
+            sigs = si.hasMultipleSigners() ? si.getApkContentsSigners() : si.getSigningCertificateHistory();
+        }
+        // On Android 9-12, getPackageArchiveInfo can leave signingInfo null while populating signatures.
+        if (sigs == null || sigs.length == 0) {
             sigs = info.signatures;
         }
         if (sigs == null) return out;
@@ -382,6 +387,7 @@ public class AppUpdaterPlugin extends Plugin {
     private void commit(String version, boolean background) {
         Context ctx = getContext();
         File apk = apkFile(version);
+        if (!isValidUpdate(apk)) throw new SecurityException("invalid-apk");
         PackageInstaller installer = ctx.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
             PackageInstaller.SessionParams.MODE_FULL_INSTALL

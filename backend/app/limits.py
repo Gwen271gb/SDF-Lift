@@ -14,8 +14,8 @@ class BodySizeLimitMiddleware:
     """Refuses request bodies over max_bytes with 413, whether announced or streamed.
 
     Bodies are parsed before the server key, the rate limit or the session are checked, so only
-    a sync batch sent with a validly signed session token may be large (max_bytes); any other
-    request is held to small_bytes. Otherwise a stranger could exhaust the memory of the Pi.
+    a POST sync batch sent with a validly signed session token may be large (max_bytes); any
+    other request is held to small_bytes. Otherwise a stranger could exhaust the memory of the Pi.
     """
 
     def __init__(self, app: ASGIApp, max_bytes: int, small_bytes: int, jwt_secret: str) -> None:
@@ -25,7 +25,7 @@ class BodySizeLimitMiddleware:
         self.jwt_secret = jwt_secret
 
     def _limit(self, scope: Scope, headers: dict[bytes, bytes]) -> int:
-        if scope["path"] != SYNC_PATH:
+        if scope.get("method") != "POST" or scope["path"] != SYNC_PATH:
             return self.small_bytes
         scheme, _, token = headers.get(b"authorization", b"").decode("latin-1").partition(" ")
         if scheme.lower() != "bearer" or decode_token(token.strip(), self.jwt_secret) is None:
@@ -40,7 +40,7 @@ class BodySizeLimitMiddleware:
         limit = self._limit(scope, headers)
         length = headers.get(b"content-length")
         if length is not None and length.isdigit() and int(length) > limit:
-            await JSONResponse({"detail": "Request body too large"}, status.HTTP_413_CONTENT_TOO_LARGE)(
+            await JSONResponse({"detail": "Request body too large"}, status_code=status.HTTP_413_CONTENT_TOO_LARGE)(
                 scope, receive, send
             )
             return
@@ -76,6 +76,8 @@ class SecurityHeadersMiddleware:
                 headers["Cache-Control"] = "no-store"
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers["X-Frame-Options"] = "DENY"
+                headers["Referrer-Policy"] = "no-referrer"
+                headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
             await send(message)
 
         await self.app(scope, receive, send_with_headers)

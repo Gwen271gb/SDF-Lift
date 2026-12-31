@@ -205,7 +205,7 @@ def admin_log(
     ]
 
 
-@router.post("/server-key", response_model=AdminServerKeyOut)
+@router.post("/server-key", response_model=AdminServerKeyOut, dependencies=[Depends(rate_limit_auth)])
 def change_server_key(
     body: AdminServerKeyIn, request: Request, admin: Admin, db: DB, cfg: Cfg
 ) -> AdminServerKeyOut:

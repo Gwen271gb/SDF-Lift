@@ -4,6 +4,7 @@ import base64
 import binascii
 import json
 import re
+import struct
 import time
 from typing import Annotated
 
@@ -70,6 +71,7 @@ API_VERSION = 2
 # Per-account storage quota (live docs and their JSON size). Years of daily training stay far
 # below it; it stops one account from filling the server's disk.
 MAX_DOCS_PER_USER = 20_000
+MAX_TOTAL_ROWS_PER_USER = MAX_DOCS_PER_USER * 2
 MAX_BYTES_PER_USER = 64 * 1024 * 1024
 
 # Pre-computed hash so login timing does not reveal whether a username exists.
@@ -107,6 +109,56 @@ _AVATAR_TYPES = {
     "image/webp": lambda b: b[:4] == b"RIFF" and b[8:12] == b"WEBP",
 }
 _DATA_URL = re.compile(r"^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$")
+# The app resizes profile pictures to 256 px; reject decompression bombs (e.g. 10000x10000 PNGs).
+MAX_AVATAR_DIMENSION = 1024
+
+
+def _image_dimensions(mime: str, data: bytes) -> tuple[int, int] | None:
+    if mime == "image/png":
+        if len(data) < 24 or data[12:16] != b"IHDR":
+            return None
+        w, h = struct.unpack(">II", data[16:24])
+        return w, h
+    if mime == "image/webp":
+        if len(data) < 30:
+            return None
+        chunk = data[12:16]
+        if chunk == b"VP8 " and len(data) >= 30 and data[23:26] == b"\x9d\x01\x2a":
+            w, h = struct.unpack("<HH", data[26:30])
+            return w & 0x3FFF, h & 0x3FFF
+        if chunk == b"VP8L" and len(data) >= 25 and data[20] == 0x2F:
+            bits = struct.unpack("<I", data[21:25])[0]
+            return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+        if chunk == b"VP8X" and len(data) >= 30:
+            w = 1 + int.from_bytes(data[24:27], "little")
+            h = 1 + int.from_bytes(data[27:30], "little")
+            return w, h
+        return None
+    if mime == "image/jpeg":
+        i = 2
+        n = len(data)
+        while i + 4 <= n:
+            while i < n and data[i] == 0xFF:
+                i += 1
+            if i >= n:
+                return None
+            marker = data[i]
+            i += 1
+            if marker in (0xD8, 0xD9, 0x01) or 0xD0 <= marker <= 0xD7:
+                continue
+            if i + 2 > n:
+                return None
+            seg_len = struct.unpack(">H", data[i : i + 2])[0]
+            if seg_len < 2 or i + seg_len > n:
+                return None
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                if seg_len < 7:
+                    return None
+                h, w = struct.unpack(">HH", data[i + 3 : i + 7])
+                return w, h
+            i += seg_len
+        return None
+    return None
 
 
 def decode_avatar(image: str) -> tuple[str, bytes]:
@@ -123,6 +175,9 @@ def decode_avatar(image: str) -> tuple[str, bytes]:
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "image is too large")
     if not _AVATAR_TYPES[mime](data):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "image content does not match its type")
+    dims = _image_dimensions(mime, data)
+    if dims is None or dims[0] < 1 or dims[1] < 1 or dims[0] > MAX_AVATAR_DIMENSION or dims[1] > MAX_AVATAR_DIMENSION:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "image dimensions are invalid or too large")
     return mime, data
 
 
@@ -271,7 +326,7 @@ def _sharing_friends(db: Session, me: User, username: str | None = None) -> list
         User.id != me.id,
     )
     if username is not None:
-        query = query.where(User.username == username)
+        query = query.where(User.username == username.lower())
     return list(db.scalars(query.order_by(User.username)))
 
 
@@ -355,7 +410,7 @@ def friends_prs(
     Pass the returned `server_time` back as `since`; the app also keeps the ids it has
     already shown, since an edited workout comes back with a newer sync time.
     """
-    server_time = _now_ms() - FRIEND_PR_OVERLAP_MS
+    server_time = max(0, _now_ms() - FRIEND_PR_OVERLAP_MS)
     others = _sharing_friends(db, user)
     digests = activity.load(db, others)
     cutoff = days_ago(FRIEND_PR_MAX_AGE_DAYS)
@@ -438,15 +493,16 @@ def _size(data: dict | None) -> int:
     return 0 if data is None else len(json.dumps(data))
 
 
-def _usage(db: Session, user: User) -> tuple[int, int]:
-    """Live docs and stored JSON size (characters, as _size) of an account."""
-    docs, size = db.execute(
+def _usage(db: Session, user: User) -> tuple[int, int, int]:
+    """Live docs, stored JSON size (characters, as _size) and total rows (with tombstones)."""
+    docs, size, total_rows = db.execute(
         select(
             func.coalesce(func.sum(case((Doc.deleted.is_(False), 1), else_=0)), 0),
             func.coalesce(func.sum(func.length(cast(Doc.data, Text))), 0),
+            func.count(),
         ).where(Doc.user_id == user.id)
     ).one()
-    return int(docs), int(size)
+    return int(docs), int(size), int(total_rows)
 
 
 def _stored_docs(db: Session, user: User, body: SyncPush) -> dict[tuple[str, str], Doc]:
@@ -468,9 +524,9 @@ def sync_push(body: SyncPush, user: CurrentUser, db: DB, activity: Activity) -> 
     last_stamp, server_time = _lock_and_stamp(db, user)
     usage = activity.usage.get(user.id)
     if usage is not None and (usage.synced_at, usage.created_at) == (last_stamp, user.created_at):
-        used_docs, used_bytes = usage.docs, usage.size
+        used_docs, used_bytes, total_rows = usage.docs, usage.size, usage.total_rows
     else:
-        used_docs, used_bytes = _usage(db, user)
+        used_docs, used_bytes, total_rows = _usage(db, user)
     rows = _stored_docs(db, user, body)
     for d in body.docs:
         key = (d.kind.value, d.id)
@@ -479,16 +535,24 @@ def sync_push(body: SyncPush, user: CurrentUser, db: DB, activity: Activity) -> 
         if row is not None and d.updated_at < row.updated_at:
             rejected.append(Rejected(kind=d.kind, id=d.id, reason="stale"))
             continue
+        if row is None and d.deleted:
+            # Never stored on the server: no other device has it, so do not create a phantom tombstone.
+            accepted.append(DocRef(kind=d.kind, id=d.id))
+            continue
         live_before = row is not None and not row.deleted
         add_docs = (0 if d.deleted else 1) - (1 if live_before else 0)
         add_bytes = _size(data) - (_size(row.data) if row is not None else 0)
-        if (add_docs > 0 and used_docs + add_docs > MAX_DOCS_PER_USER) or (
-            add_bytes > 0 and used_bytes + add_bytes > MAX_BYTES_PER_USER
+        add_rows = 1 if row is None else 0
+        if (
+            (add_docs > 0 and used_docs + add_docs > MAX_DOCS_PER_USER)
+            or (add_bytes > 0 and used_bytes + add_bytes > MAX_BYTES_PER_USER)
+            or (add_rows > 0 and total_rows + add_rows > MAX_TOTAL_ROWS_PER_USER)
         ):
             rejected.append(Rejected(kind=d.kind, id=d.id, reason="quota"))
             continue
         used_docs += add_docs
         used_bytes += add_bytes
+        total_rows += add_rows
         if row is None:
             row = rows[key] = Doc(
                 user_id=user.id,
@@ -508,5 +572,5 @@ def sync_push(body: SyncPush, user: CurrentUser, db: DB, activity: Activity) -> 
         accepted.append(DocRef(kind=d.kind, id=d.id))
     db.commit()
     if accepted:
-        activity.usage[user.id] = Usage(server_time, user.created_at, used_docs, used_bytes)
+        activity.usage[user.id] = Usage(server_time, user.created_at, used_docs, used_bytes, total_rows)
     return SyncPushOut(accepted=accepted, rejected=rejected, server_time=server_time)

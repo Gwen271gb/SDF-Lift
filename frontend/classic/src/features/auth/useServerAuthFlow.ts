@@ -71,7 +71,7 @@ export function useServerAuthFlow({ open, login, register, onDone }: Options) {
             'Utilise https:// (http:// seulement pour une adresse du réseau local)',
             'Use https:// (http:// only for a local network address)',
           )
-        : t('Adresse invalide (ex. 192.168.1.6:8088)', 'Invalid address (e.g. 192.168.1.6:8088)')
+        : t('Adresse invalide (ex. 192.168.1.50:8088)', 'Invalid address (e.g. 192.168.1.50:8088)')
       : null
   const canSubmitServer =
     !busy && (serverValidation ? serverValidation.ok : !native)

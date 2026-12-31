@@ -250,7 +250,7 @@ export function ActiveWorkoutBar({
           restState === 'idle'
             ? undefined
             : {
-                durationSeconds: restTimer.durationSeconds,
+                durationSeconds: restTimer.baseSeconds ?? restTimer.durationSeconds,
                 currentSeconds: restTimer.remainingSeconds,
                 countUp: Boolean(settings.restTimerCountUp),
               }
@@ -258,7 +258,7 @@ export function ActiveWorkoutBar({
         onSkip={
           restState === 'idle'
             ? undefined
-            : () => resetRestTimer(restTimer.durationSeconds)
+            : () => resetRestTimer(restTimer.baseSeconds ?? restTimer.durationSeconds)
         }
       />
     </div>

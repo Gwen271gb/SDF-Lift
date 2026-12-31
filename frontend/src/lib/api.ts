@@ -87,7 +87,7 @@ export function validateServerUrl(raw: string): ServerUrlValidation {
 }
 
 /**
- * Accepts what people type: "192.168.1.6:8088" or "lift.example.com" get a scheme
+ * Accepts what people type: "192.168.1.50:8088" or "lift.example.com" get a scheme
  * (http:// for LAN addresses, https:// otherwise). Returns the input unchanged if it
  * already has one.
  */

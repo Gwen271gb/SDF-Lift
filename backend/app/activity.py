@@ -43,6 +43,7 @@ class Usage:
     created_at: int
     docs: int
     size: int
+    total_rows: int = 0
 
 
 @dataclass(slots=True)

@@ -314,8 +314,10 @@ export function ActiveWorkoutView({
 
   const getSetMenuObjects = () => {
     if (!setMenuTarget) return null
+    // Match the entry that actually holds the set (set ids are unique), so the
+    // same exercise listed twice in one workout opens the right occurrence.
     const entry = activeSession.entries.find(
-      (e) => e.exerciseId === setMenuTarget.exerciseId,
+      (e) => e.exerciseId === setMenuTarget.exerciseId && e.sets.some((s) => s.id === setMenuTarget.setId),
     )
     const setObj = entry?.sets.find((s) => s.id === setMenuTarget.setId)
     if (!entry || !setObj) return null

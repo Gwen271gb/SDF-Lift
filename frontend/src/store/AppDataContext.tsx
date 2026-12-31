@@ -613,12 +613,19 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const { restSoundEnabled, restNotificationSound, restVibrationEnabled } = settingsRef.current
     if (restSoundEnabled && restNotificationSound !== 'silent') playRestTimerBeep(restNotificationSound)
     if (restVibrationEnabled) vibrateRestTimer()
-    setRestTimer((prev) => ({
-      ...prev,
-      running: false,
-      remainingSeconds: prev.durationSeconds,
-      lastUpdatedAtMs: Date.now(),
-    }))
+    setRestTimer((prev) => {
+      // The rest is over: drop any +/- extension so a re-launch starts from
+      // the duration it was first launched with (also shown in the notification).
+      const base = prev.baseSeconds ?? prev.durationSeconds
+      return {
+        ...prev,
+        running: false,
+        durationSeconds: base,
+        baseSeconds: undefined,
+        remainingSeconds: base,
+        lastUpdatedAtMs: Date.now(),
+      }
+    })
   }
   useRestEnd(restTimer, Boolean(state.settings.restTimerCountUp), onRestEnd)
 
@@ -751,7 +758,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         if (last.setId === next.setId && Date.now() - last.atMs < 3000) return
         lastValidatedRef.current = { setId: next.setId, atMs: Date.now() }
         toggleSetRef.current(next.entryKey, next.setId)
-      } else resetRestTimer(restTimerRef.current.durationSeconds)
+      } else resetRestTimer(restTimerRef.current.baseSeconds ?? restTimerRef.current.durationSeconds)
     },
   })
 
