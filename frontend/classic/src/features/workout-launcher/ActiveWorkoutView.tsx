@@ -15,6 +15,7 @@ import {
   Link2,
   Unlink,
   MessageSquare,
+  Pin,
   MoreVertical,
   Pause,
   Pencil,
@@ -27,6 +28,7 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { noteCopyTargets } from '../../../../src/lib/setNotes'
 import { useSessionElapsed, useTick, type SessionClock } from '../../../../src/lib/liveClock'
 import { useScreenAwake } from '../../../../src/lib/screenAwake'
 import { PlateCalculatorDrawer } from '@/components/tools/PlateCalculatorDrawer'
@@ -155,7 +157,7 @@ export function ActiveWorkoutView({
   useOverlayDismiss(cancelConfirm, () => setCancelConfirm(false))
   useOverlayDismiss(uncheckedPromptOpen, () => setUncheckedPromptOpen(false))
   useOverlayDismiss(Boolean(setMenuTarget), () =>
-    setSetMenuTarget((cur) => (cur && cur.subView !== 'menu' ? { ...cur, subView: 'menu' } : null)),
+    setSetMenuTarget((cur) => (cur && cur.subView !== 'menu' && cur.subView !== 'note' ? { ...cur, subView: 'menu' } : null)),
   )
   useOverlayDismiss(Boolean(exMenuTarget), () =>
     setExMenuTarget((cur) => (cur && cur.subView !== 'menu' ? { ...cur, subView: 'menu' } : null)),
@@ -318,6 +320,24 @@ export function ActiveWorkoutView({
     const setObj = entry?.sets.find((s) => s.id === setMenuTarget.setId)
     if (!entry || !setObj) return null
     return { entry, setObj }
+  }
+
+  /** Copies the open set's comment to the sets of the exercise that have none. */
+  const copySetNote = () => {
+    const data = getSetMenuObjects()
+    if (!data || !setMenuTarget) return
+    const targets = noteCopyTargets(data.entry.sets, data.setObj.id)
+    for (const s of targets) {
+      updateActiveSet(setMenuTarget.exerciseId, s.id, {
+        note: data.setObj.note,
+        noteKept: data.setObj.noteKept,
+      })
+    }
+    toast.success(
+      targets.length > 1
+        ? t(`Commentaire copié sur ${targets.length} séries`, `Comment copied to ${targets.length} sets`)
+        : t('Commentaire copié sur 1 série', 'Comment copied to 1 set'),
+    )
   }
 
   const getExMenuObject = () => {
@@ -548,7 +568,7 @@ export function ActiveWorkoutView({
                   </button>
 
                   {/* Zone centrale aérée Charge (kg) + Reps */}
-                  <div className="flex flex-1 items-center justify-center gap-8 pl-2">
+                  <div className="flex flex-1 items-center justify-center gap-5 pl-2">
                     <PrWeightCell setId={s.id} mark={prMark} className="flex items-baseline justify-end gap-1">
                       <SetValueInput
                         exerciseId={entry.exerciseId}
@@ -615,6 +635,24 @@ export function ActiveWorkoutView({
                     <IconButton
                       variant="plain"
                       size="2xs"
+                      icon={MessageSquare}
+                      className={s.note?.trim() ? 'text-white' : 'text-zinc-500'}
+                      label={
+                        s.note?.trim()
+                          ? t('Modifier le commentaire de la série', 'Edit set comment')
+                          : t('Commenter la série', 'Comment on set')
+                      }
+                      onClick={() =>
+                        setSetMenuTarget({
+                          exerciseId: entry.exerciseId,
+                          setId: s.id,
+                          subView: 'note',
+                        })
+                      }
+                    />
+                    <IconButton
+                      variant="plain"
+                      size="2xs"
                       icon={MoreVertical}
                       className="text-zinc-500"
                       label={t('Options de la série', 'Set options')}
@@ -630,10 +668,25 @@ export function ActiveWorkoutView({
                 </div>
 
                 {s.note?.trim() && (
-                  <p className="mt-1 flex items-center gap-1.5 pl-9 text-[11px] text-zinc-400">
-                    <MessageSquare className="h-3 w-3 shrink-0 text-zinc-500" />
-                    <span className="truncate">{s.note}</span>
-                  </p>
+                  <button
+                    type="button"
+                    data-set-note
+                    onClick={() =>
+                      setSetMenuTarget({
+                        exerciseId: entry.exerciseId,
+                        setId: s.id,
+                        subView: 'note',
+                      })
+                    }
+                    className="flex w-full items-start gap-1.5 py-1.5 pl-9 pr-2 text-left text-[12px] text-zinc-400 active:opacity-75"
+                  >
+                    {s.noteKept ? (
+                      <Pin className="mt-0.5 h-3 w-3 shrink-0 text-emerald-400" />
+                    ) : (
+                      <MessageSquare className="mt-0.5 h-3 w-3 shrink-0 text-zinc-500" />
+                    )}
+                    <span className="line-clamp-3 min-w-0 whitespace-pre-line break-words">{s.note}</span>
+                  </button>
                 )}
               </div>
             )
@@ -1067,7 +1120,7 @@ export function ActiveWorkoutView({
                     setSetMenuTarget({ ...setMenuTarget, subView: 'note' })
                   }
                 >
-                  {t('Note sur la série', 'Set note')}
+                  {t('Commentaire sur la série', 'Set comment')}
                 </MenuItem>
                 <MenuItem
                   destructive
@@ -1188,7 +1241,7 @@ export function ActiveWorkoutView({
             {setMenuTarget.subView === 'note' && (
               <div className="bento-surface space-y-3 rounded-[22px] p-4">
                 <div className="flex items-center justify-between text-sm font-semibold text-white">
-                  <span>{t('Note sur la série', 'Set note')}</span>
+                  <span>{t('Commentaire sur la série', 'Set comment')}</span>
                   <button
                     type="button"
                     onClick={() => setSetMenuTarget(null)}
@@ -1211,6 +1264,27 @@ export function ActiveWorkoutView({
                   className="w-full rounded-xl border border-white/[0.08] bg-black/50 px-3 py-2.5 text-sm text-white outline-none"
                   autoFocus
                 />
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-[13px] text-zinc-200">
+                    {t('Garder pour les prochaines séances', 'Keep for next workouts')}
+                  </span>
+                  <ToggleSwitch
+                    checked={setMenuData.setObj.noteKept ?? false}
+                    onChange={(noteKept) =>
+                      updateActiveSet(setMenuTarget.exerciseId, setMenuTarget.setId, { noteKept })
+                    }
+                    ariaLabel={t('Garder pour les prochaines séances', 'Keep for next workouts')}
+                  />
+                </div>
+                {noteCopyTargets(setMenuData.entry.sets, setMenuData.setObj.id).length > 0 && (
+                  <button
+                    type="button"
+                    onClick={copySetNote}
+                    className="w-full rounded-xl bg-white/[0.08] py-2.5 text-[13px] font-semibold text-white active:opacity-75"
+                  >
+                    {t('Copier partout', 'Copy to all')}
+                  </button>
+                )}
               </div>
             )}
           </div>

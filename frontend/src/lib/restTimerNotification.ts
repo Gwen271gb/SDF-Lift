@@ -101,6 +101,8 @@ function markPermissionAsked() {
 export interface RestTimerSnapshot {
   running: boolean
   durationSeconds: number
+  /** Duration the rest was started with, once +/- time has been used. */
+  baseSeconds?: number
   remainingSeconds: number
   lastUpdatedAtMs: number
 }
@@ -189,7 +191,7 @@ export function useRestTimerNotification({
   const key =
     state === 'idle'
       ? 'idle'
-      : `${state}|${variant}|${countUp}|${state === 'running' ? Math.round(anchorMs / 1000) : timer.remainingSeconds}|${timer.durationSeconds}|${accentColor}|${lang}|${workoutTitle}|${alertSound}|${alertVibrate}|${nextKey}|${state === 'ready' ? workoutStartedAtMs : ''}`
+      : `${state}|${variant}|${countUp}|${state === 'running' ? Math.round(anchorMs / 1000) : timer.remainingSeconds}|${timer.durationSeconds}|${timer.baseSeconds}|${accentColor}|${lang}|${workoutTitle}|${alertSound}|${alertVibrate}|${nextKey}|${state === 'ready' ? workoutStartedAtMs : ''}`
   const latestNext = useRef(nextSet)
   latestNext.current = nextSet
   const latestStart = useRef(workoutStartedAtMs)
@@ -208,6 +210,8 @@ export function useRestTimerNotification({
     const t = (fr: string, enText: string) => (en ? enText : fr)
     const { timer: tm, anchorMs: anchor } = latest.current
     const next = latestNext.current
+    const base = tm.baseSeconds ?? tm.durationSeconds
+    const baseTime = `${Math.floor(base / 60)}:${String(base % 60).padStart(2, '0')}`
     const send = () =>
       plugin.update({
         state,
@@ -239,6 +243,8 @@ export function useRestTimerNotification({
           pause: 'Pause',
           resume: t('Reprendre', 'Resume'),
           paused: t('En pause', 'Paused'),
+          // Small grey text in the header, next to the live countdown.
+          base: baseTime,
           done: t('Repos terminé', 'Rest is over'),
           doneText: t('C’est reparti pour la série suivante', 'Time for your next set'),
         },

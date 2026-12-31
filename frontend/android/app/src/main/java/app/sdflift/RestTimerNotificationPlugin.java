@@ -314,6 +314,8 @@ public class RestTimerNotificationPlugin extends Plugin {
         NotificationCompat.Builder b = new NotificationCompat.Builder(getContext(), CHANNEL_TIMER)
             .setSmallIcon(R.drawable.ic_stat_rest_timer)
             .setContentTitle(title)
+            // Starting duration: small grey header text, next to the live time.
+            .setSubText(label("base", formatTime(durationSeconds)))
             .setContentIntent(openApp())
             .setOngoing(true)
             .setOnlyAlertOnce(true)

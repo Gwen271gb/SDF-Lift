@@ -444,6 +444,19 @@ async function workoutFlow(browser) {
   await activeBarReturn.click()
   await waitSettle(page, 350)
 
+  // Comment under a done set: button on the row, then a tap on the comment edits it
+  const doneSet = page.locator('[id^="ex-card-"] div').filter({ has: page.getByRole('button', { name: 'Décocher la série' }) }).last()
+  await doneSet.getByRole('button', { name: 'Commenter la série' }).click()
+  await waitSettle(page, 450)
+  await page.getByRole('textbox', { name: 'Commentaire sur la série' }).fill('Tempo lent')
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await waitSettle(page, 450)
+  await page.locator('[data-set-note]').click()
+  await waitSettle(page, 450)
+  const noteReopened = await page.getByRole('textbox', { name: 'Commentaire sur la série' }).inputValue()
+  await page.getByRole('switch', { name: 'Garder pour les prochaines séances' }).click()
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await waitSettle(page, 450)
   const logsBefore = await page.evaluate(() => {
     const raw = localStorage.getItem('sdf_lift_app_state_v2')
     return raw ? JSON.parse(raw).logs.length : 0
@@ -472,6 +485,16 @@ async function workoutFlow(browser) {
   await page.getByRole('button', { name: 'Enregistrer la séance', exact: true }).click()
   await waitSettle(page, 400)
   const savedLog = await page.evaluate(() => JSON.parse(localStorage.getItem('sdf_lift_app_state_v2')).logs[0])
+  const savedSetNotes = savedLog?.entries.flatMap((e) => e.sets.map((x) => x.note).filter(Boolean))
+  record(
+    'Comment added under a set is editable and saved with the workout',
+    noteReopened === 'Tempo lent' && savedSetNotes?.join() === 'Tempo lent',
+    `reopened="${noteReopened}" saved=${savedSetNotes}`,
+  )
+  record(
+    'Comment to keep is saved as such',
+    savedLog?.entries.some((e) => e.sets.some((x) => x.note === 'Tempo lent' && x.noteKept === true)) ?? false,
+  )
   record(
     'Finish page saves the comment and only the sliders that were moved',
     finishPageShown &&

@@ -68,6 +68,8 @@ export interface SetLog {
   rpe?: number
   rir?: number
   note?: string
+  /** The comment comes back on this set in the next workouts. */
+  noteKept?: boolean
   isWarmup?: boolean
 }
 
@@ -266,6 +268,8 @@ export interface ActiveWorkoutSession {
 export interface RestTimerState {
   running: boolean
   durationSeconds: number
+  /** Duration the rest was started with, once +/- time has been used. */
+  baseSeconds?: number
   remainingSeconds: number
   lastUpdatedAtMs: number
 }

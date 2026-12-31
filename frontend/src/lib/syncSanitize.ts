@@ -69,6 +69,7 @@ function sanitizeSet(v: unknown, index: number): Obj | null {
   optional(s, 'rpe', isNum)
   optional(s, 'rir', isNum)
   optional(s, 'note', isStr)
+  optional(s, 'noteKept', isBool)
   optional(s, 'isWarmup', isBool)
   return s
 }

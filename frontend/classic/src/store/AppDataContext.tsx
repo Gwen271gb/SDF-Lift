@@ -17,6 +17,7 @@ import { sessionElapsedSeconds, settleRest, useRestEnd } from '../../../src/lib/
 import { newestFirst } from '../../../src/lib/logsOrder'
 import { restoreDataMode } from '../../../src/lib/dataMode'
 import { createStateWriter } from '../../../src/lib/persistState'
+import { carriedNote } from '../../../src/lib/setNotes'
 import { isTabOutdated, watchOtherTabs } from '../../../src/lib/otherTab'
 import {
   canRestoreFromServer,
@@ -513,6 +514,7 @@ export function buildDraftSetsFromHistory(
         setType: s.setType ?? (s.isWarmup ? 'warmup' : 'working'),
         isWarmup: s.setType === 'warmup' || s.isWarmup,
         rir: s.rir,
+        ...carriedNote(s),
         completed: false,
       }))
     }
@@ -670,6 +672,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       return {
         ...prev,
         durationSeconds: Math.max(next, prev.durationSeconds),
+        baseSeconds: prev.baseSeconds ?? prev.durationSeconds,
         remainingSeconds: next,
         lastUpdatedAtMs: now,
       }
@@ -910,6 +913,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             : {
                 ...prev,
                 durationSeconds: patch.defaultRestSeconds!,
+                baseSeconds: undefined,
                 remainingSeconds: settingsRef.current.restTimerCountUp
                   ? 0
                   : patch.defaultRestSeconds!,
@@ -1244,6 +1248,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           note: e.note ?? state.exerciseNotes[e.exerciseId],
           sets: e.sets.map((s, idx) => ({
             ...s,
+            ...carriedNote(s),
             id: `act-${e.exerciseId}-${idx}-${Date.now()}`,
             setType: s.setType ?? (s.isWarmup ? 'warmup' : 'working'),
             completed: false,

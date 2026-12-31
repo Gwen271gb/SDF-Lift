@@ -13,6 +13,7 @@ import {
   Flame,
   HelpCircle,
   MessageSquare,
+  Pin,
   MoreVertical,
   Pause,
   Pencil,
@@ -24,6 +25,7 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { noteCopyTargets } from '@/lib/setNotes'
 import { useSessionElapsed, useTick, type SessionClock } from '@/lib/liveClock'
 import { useScreenAwake } from '@/lib/screenAwake'
 import { PlateCalculatorDrawer } from '@/components/tools/PlateCalculatorDrawer'
@@ -305,6 +307,24 @@ export function ActiveWorkoutView({
     return { entry, setObj }
   }
 
+  /** Copies the open set's comment to the sets of the exercise that have none. */
+  const copySetNote = () => {
+    const data = getSetMenuObjects()
+    if (!data || !setMenuTarget) return
+    const targets = noteCopyTargets(data.entry.sets, data.setObj.id)
+    for (const s of targets) {
+      updateActiveSet(setMenuTarget.exerciseId, s.id, {
+        note: data.setObj.note,
+        noteKept: data.setObj.noteKept,
+      })
+    }
+    toast.success(
+      targets.length > 1
+        ? t(`Commentaire copié sur ${targets.length} séries`, `Comment copied to ${targets.length} sets`)
+        : t('Commentaire copié sur 1 série', 'Comment copied to 1 set'),
+    )
+  }
+
   const renderExerciseCard = (
     entry: ActiveExerciseDraft,
     entryIdx: number,
@@ -547,7 +567,7 @@ export function ActiveWorkoutView({
                   </button>
 
                   {/* Zone centrale aérée Charge (kg) + Reps */}
-                  <div className="flex flex-1 items-center justify-center gap-8 pl-2">
+                  <div className="flex flex-1 items-center justify-center gap-5 pl-2">
                     <PrWeightCell setId={s.id} mark={prMark} className="flex items-baseline justify-end gap-1">
                       <SetValueInput
                         exerciseId={ek}
@@ -599,6 +619,8 @@ export function ActiveWorkoutView({
                         variant="standard"
                         size="xs"
                         icon={Disc}
+                        // Very narrow screens: only in the ⋮ menu
+                        className="max-[359px]:hidden"
                         label={t('Calculateur de disques', 'Plate calculator')}
                         onClick={() =>
                           setPlateCalcTarget({
@@ -610,6 +632,24 @@ export function ActiveWorkoutView({
                         }
                       />
                     )}
+                    <IconButton
+                      variant="standard"
+                      size="xs"
+                      icon={MessageSquare}
+                      className={s.note?.trim() ? 'text-primary' : undefined}
+                      label={
+                        s.note?.trim()
+                          ? t('Modifier le commentaire de la série', 'Edit set comment')
+                          : t('Commenter la série', 'Comment on set')
+                      }
+                      onClick={() =>
+                        setSetMenuTarget({
+                          exerciseId: ek,
+                          setId: s.id,
+                          subView: 'note',
+                        })
+                      }
+                    />
                     <IconButton
                       variant="standard"
                       size="xs"
@@ -627,10 +667,25 @@ export function ActiveWorkoutView({
                 </div>
 
                 {s.note?.trim() && (
-                  <p className="mt-1 flex items-center gap-1.5 pl-9 text-label-small text-on-surface-variant">
-                    <MessageSquare className="h-3 w-3 shrink-0 text-outline" />
-                    <span className="truncate">{s.note}</span>
-                  </p>
+                  <button
+                    type="button"
+                    data-set-note
+                    onClick={() =>
+                      setSetMenuTarget({
+                        exerciseId: ek,
+                        setId: s.id,
+                        subView: 'note',
+                      })
+                    }
+                    className="flex w-full items-start gap-1.5 py-1.5 pl-11 pr-2 text-left text-body-small text-on-surface-variant active:opacity-75"
+                  >
+                    {s.noteKept ? (
+                      <Pin className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
+                    ) : (
+                      <MessageSquare className="mt-0.5 h-3 w-3 shrink-0 text-outline" />
+                    )}
+                    <span className="line-clamp-3 min-w-0 whitespace-pre-line break-words">{s.note}</span>
+                  </button>
                 )}
               </div>
             )
@@ -1019,7 +1074,7 @@ export function ActiveWorkoutView({
                     setSetMenuTarget({ ...setMenuTarget, subView: 'note' })
                   }
                 >
-                  {t('Note sur la série', 'Set note')}
+                  {t('Commentaire sur la série', 'Set comment')}
                 </MenuItem>
                 <MenuItem
                   destructive
@@ -1146,12 +1201,18 @@ export function ActiveWorkoutView({
             ? {
                 setLabel: `${setMenuData.setObj.weightKg} kg × ${setMenuData.setObj.reps} reps`,
                 note: setMenuData.setObj.note ?? '',
+                kept: setMenuData.setObj.noteKept ?? false,
+                copyCount: noteCopyTargets(setMenuData.entry.sets, setMenuData.setObj.id).length,
               }
             : null
         }
         onChange={(note) =>
           setMenuTarget && updateActiveSet(setMenuTarget.exerciseId, setMenuTarget.setId, { note })
         }
+        onKeptChange={(noteKept) =>
+          setMenuTarget && updateActiveSet(setMenuTarget.exerciseId, setMenuTarget.setId, { noteKept })
+        }
+        onCopy={copySetNote}
         onClose={() => setSetMenuTarget(null)}
       />
 

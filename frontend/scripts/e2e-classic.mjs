@@ -324,6 +324,20 @@ async function run() {
     const setChecked = (await page.locator('button[aria-label^="Décocher la série"]').count()) >= 1
     record('Check a set marks it completed', setChecked)
 
+    // Comment under a set, straight from its row
+    await page.getByRole('button', { name: 'Commenter la série' }).first().click()
+    await waitSettle(page, 220)
+    await page.getByPlaceholder(/Pause en bas/).fill('Tempo lent')
+    await page.getByRole('switch', { name: 'Garder pour les prochaines séances' }).click()
+    await page.getByRole('button', { name: 'Copier partout' }).click()
+    await waitSettle(page, 220)
+    const copied = await page.locator('[data-set-note]').count()
+    await page.keyboard.press('Escape')
+    await waitSettle(page, 220)
+    record(
+      'Comment shows under its set, is copied to the others, and Escape closes the editor',
+      copied > 1 && (await page.locator('[data-set-note]').first().innerText()) === 'Tempo lent' && (await page.getByRole('dialog').count()) === 0,
+    )
     // Overlay 10/10: Unchecked sets prompt on Finish -> Escape closes it
     await finishBtn.click()
     await waitSettle(page, 250)
@@ -342,6 +356,14 @@ async function run() {
     await waitSettle(page, 450)
     const workoutFinished = !(await finishBtn.isVisible().catch(() => false))
     record('Finish and save workout', workoutFinished)
+
+    // The kept comment comes back when the same workout is started again
+    await page.getByRole('button', { name: 'Lancer une séance' }).click()
+    await waitSettle(page, 350)
+    await page.getByRole('button', { name: /Push/i }).first().click()
+    await waitSettle(page, 450)
+    const carried = await page.locator('[data-set-note]').allInnerTexts()
+    record('Kept comment comes back in the next workout', carried.join() === 'Tempo lent', carried.join())
 
     // -----------------------------------------------------------------------
     // 8. ZERO CONSOLE / PAGE ERRORS
