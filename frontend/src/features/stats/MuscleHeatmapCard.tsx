@@ -16,6 +16,7 @@ import {
   filterLogsByPeriod,
 } from '@/lib/statsEngine'
 import { useI18n } from '@/lib/i18n'
+import { newestFirst } from '@/lib/logsOrder'
 import { cn } from '@/lib/utils'
 import { toDateKey } from '@/lib/weekCalendar'
 import { useAppData } from '@/store/AppDataContext'
@@ -56,9 +57,7 @@ export function MuscleHeatmapCard({
       return filterLogsByPeriod(logs, '7d', referenceNow).current
     }
     // « Aujourd'hui » : prend la séance du jour courant ou la plus récente des dernières 24h
-    const sorted = [...logs].sort(
-      (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
-    )
+    const sorted = newestFirst(logs)
     // Local day (startedAt is local time): toISOString() is UTC, the day before after midnight.
     const todayPrefix = toDateKey(referenceNow)
     const todayLogs = sorted.filter((l) => l.startedAt.startsWith(todayPrefix))

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { useOverlayDismiss } from '@/components/ui/useOverlayDismiss'
 import { OverviewCard } from '@/features/home/OverviewCard'
 import { AllTrainingView } from '@/features/stats/AllTrainingView'
 import {
@@ -74,6 +75,7 @@ export function StatsView() {
   const [subTab, setSubTab] = useState<StatsTab>('general')
   const [period, setPeriod] = useState<StatsPeriod>('28d')
   const [periodMenuOpen, setPeriodMenuOpen] = useState(false)
+  useOverlayDismiss(periodMenuOpen, () => setPeriodMenuOpen(false))
   const [route, setRoute] = useState<StatsRoute>({ view: 'root' })
 
   const scopedLogs = useMemo(
@@ -223,7 +225,12 @@ export function StatsView() {
                 onClick={() => setPeriodMenuOpen(false)}
                 className="fixed inset-0 z-30"
               />
-              <div className="bento-surface absolute right-0 z-40 mt-2 w-44 divide-y divide-white/[0.06] overflow-hidden rounded-2xl shadow-2xl">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={t('Période', 'Period')}
+                className="bento-surface absolute right-0 z-40 mt-2 w-44 divide-y divide-white/[0.06] overflow-hidden rounded-2xl shadow-2xl"
+              >
                 {PERIOD_ORDER.map((p) => (
                   <button
                     key={p}

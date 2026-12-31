@@ -103,7 +103,12 @@ export function describeNextSet(
  * notification's chronometer shows the same time as the app. Stable while the
  * workout clock runs (both values move together).
  */
-export function workoutClockStartMs(session: { elapsedSeconds: number; lastTickAtMs?: number }): number {
+export function workoutClockStartMs(session: {
+  elapsedSeconds: number
+  lastTickAtMs?: number
+  paused?: boolean
+}): number | undefined {
+  if (session.paused) return undefined // the notification's clock cannot stand still: hide it
   const anchor = session.lastTickAtMs ?? Date.now()
   return Math.round((anchor - session.elapsedSeconds * 1000) / 1000) * 1000
 }

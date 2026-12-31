@@ -104,7 +104,7 @@ export function TemplatePreviewView({ template, onBack, onStart, onEdit }: Props
             <IconButton
               icon={Pencil}
               size="md"
-              label={t('Modifier le workout', 'Edit workout')}
+              label={t('Modifier la séance', 'Edit workout')}
               onClick={() => onEdit(template)}
             />
           </>

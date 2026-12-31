@@ -29,7 +29,8 @@
 -keep class * extends androidx.work.ListenableWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
-# In-app updates: the permission callback is looked up by name.
--keepclassmembers class app.sdflift.AppUpdaterPlugin {
+# In-app updates & notifications: Capacitor looks up callbacks by name.
+-keepclassmembers class app.sdflift.* {
     @com.getcapacitor.annotation.ActivityCallback <methods>;
+    @com.getcapacitor.annotation.PermissionCallback <methods>;
 }

@@ -6,6 +6,9 @@
  * `--md-sys-color-*` CSS variables on <html>. Tailwind exposes them as semantic
  * utilities (`bg-primary`, `text-on-surface`, `bg-surface-container-high`...),
  * see `theme/m3/theme.css`. Nothing in the app references a raw color.
+ *
+ * The color library is heavy: only import this file from screens loaded on demand.
+ * The rest of the app uses `theme/options.ts` and `applyTheme` (theme/index.ts).
  */
 import {
   argbFromHex,
@@ -20,49 +23,7 @@ import {
   type DynamicColor,
   type DynamicScheme,
 } from '@material/material-color-utilities'
-
-/** How colorful the generated palette is (M3 scheme variants). */
-export type PaletteStyle = 'tonal' | 'vibrant' | 'expressive'
-
-export interface ThemeOptions {
-  /** Seed color `#RRGGBB` the whole palette is derived from. */
-  seed: string
-  style: PaletteStyle
-}
-
-export const DEFAULT_THEME: ThemeOptions = { seed: '#7C5CFF', style: 'vibrant' }
-
-export interface SeedPreset {
-  hex: string
-  label: string
-  labelEn: string
-}
-
-/** Curated seeds that produce good-looking dark schemes. */
-export const SEED_PRESETS: SeedPreset[] = [
-  { hex: '#7C5CFF', label: 'Violet', labelEn: 'Violet' },
-  { hex: '#2F6BFF', label: 'Bleu', labelEn: 'Blue' },
-  { hex: '#00A3C4', label: 'Lagon', labelEn: 'Lagoon' },
-  { hex: '#1FA463', label: 'Émeraude', labelEn: 'Emerald' },
-  { hex: '#9BBF00', label: 'Citron vert', labelEn: 'Lime' },
-  { hex: '#F2A900', label: 'Ambre', labelEn: 'Amber' },
-  { hex: '#FF6A3D', label: 'Corail', labelEn: 'Coral' },
-  { hex: '#E5383B', label: 'Rouge', labelEn: 'Red' },
-  { hex: '#E0407B', label: 'Framboise', labelEn: 'Raspberry' },
-  { hex: '#8E8E93', label: 'Graphite', labelEn: 'Graphite' },
-]
-
-const HEX_RE = /^#[0-9a-fA-F]{6}$/
-
-export function isHexColor(value: unknown): value is string {
-  return typeof value === 'string' && HEX_RE.test(value)
-}
-
-export function normalizePaletteStyle(value: unknown): PaletteStyle {
-  return value === 'tonal' || value === 'vibrant' || value === 'expressive'
-    ? value
-    : DEFAULT_THEME.style
-}
+import { DEFAULT_THEME, isHexColor, type DataColorOptions, type ThemeOptions } from './options'
 
 function createScheme({ seed, style }: ThemeOptions): DynamicScheme {
   const source = Hct.fromInt(argbFromHex(isHexColor(seed) ? seed : DEFAULT_THEME.seed))
@@ -152,27 +113,6 @@ export function buildColorScheme(options: ThemeOptions): Record<string, string> 
   return colors
 }
 
-/** Charts and muscle map: follow the app palette, or use their own seed color. */
-export type DataColorMode = 'theme' | 'custom'
-
-/**
- * Contrast of charts and muscle map. `soft` (default) blends gently into the surfaces;
- * `expressive` boosts chroma and spreads the muscle heat ramp so levels stand apart.
- */
-export type DataContrast = 'soft' | 'expressive'
-
-export interface DataColorOptions {
-  mode: DataColorMode
-  /** Seed of the chart palette in `custom` mode. */
-  seed: string
-  /** Palette style, shared with the app theme. */
-  style: PaletteStyle
-  /** Defaults to `soft`. */
-  contrast?: DataContrast
-  /** App theme seed: source of the `expressive` colors in `theme` mode. */
-  themeSeed?: string
-}
-
 /** Hue of the color the user chose: the custom chart seed, or the app theme seed. */
 function dataSeedHue({ mode, seed, themeSeed }: DataColorOptions): number {
   const hex = mode === 'custom' && isHexColor(seed) ? seed : isHexColor(themeSeed) ? themeSeed : DEFAULT_THEME.seed
@@ -244,27 +184,13 @@ export function buildDataColors(options: DataColorOptions): Record<string, strin
   return colors
 }
 
-export function applyDataColors(
-  options: DataColorOptions,
-  root: HTMLElement = document.documentElement,
-): void {
-  for (const [name, value] of Object.entries(buildDataColors(options))) {
-    root.style.setProperty(`--data-color-${name}`, value)
-  }
-  buildMuscleHeat(options).forEach((value, level) => root.style.setProperty(`--data-heat-${level}`, value))
-}
-
-/** Writes the scheme as `--md-sys-color-*` variables and updates the browser chrome color. */
-export function applyColorScheme(
-  options: ThemeOptions,
-  root: HTMLElement = document.documentElement,
-): Record<string, string> {
-  const colors = buildColorScheme(options)
-  for (const [name, value] of Object.entries(colors)) {
-    root.style.setProperty(`--md-sys-color-${name}`, value)
-  }
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', colors['surface'])
-  return colors
+/** Every CSS variable of the theme: `--md-sys-color-*`, `--data-color-*` and `--data-heat-*`. */
+export function buildThemeVars(theme: ThemeOptions, data: DataColorOptions): Record<string, string> {
+  const vars: Record<string, string> = {}
+  for (const [name, value] of Object.entries(buildColorScheme(theme))) vars[`--md-sys-color-${name}`] = value
+  for (const [name, value] of Object.entries(buildDataColors(data))) vars[`--data-color-${name}`] = value
+  buildMuscleHeat(data).forEach((value, level) => {
+    vars[`--data-heat-${level}`] = value
+  })
+  return vars
 }

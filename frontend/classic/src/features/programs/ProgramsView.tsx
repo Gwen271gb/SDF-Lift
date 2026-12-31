@@ -24,6 +24,7 @@ import { IconButton } from '@/components/ui/IconButton'
 import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { MenuItem } from '@/components/ui/MenuItem'
+import { useOverlayDismiss } from '@/components/ui/useOverlayDismiss'
 import { NumberInput } from '../../../../src/components/ui/NumberInput'
 import { TemplatePreviewView } from './TemplatePreviewView'
 
@@ -79,6 +80,8 @@ export function ProgramsView({
   const [programsOpen, setProgramsOpen] = useState(programFolders.length > 0)
   const [menuTemplate, setMenuTemplate] = useState<WorkoutTemplate | null>(null)
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
+  useOverlayDismiss(createMenuOpen, () => setCreateMenuOpen(false))
+  useOverlayDismiss(Boolean(menuTemplate), () => setMenuTemplate(null))
   const [folderModalOpen, setFolderModalOpen] = useState(false)
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null)
   const [folderName, setFolderName] = useState('')
@@ -242,6 +245,7 @@ export function ProgramsView({
       <section className="space-y-2.5">
         <button
           type="button"
+          aria-expanded={programsOpen}
           onClick={() => setProgramsOpen((v) => !v)}
           className="flex w-full items-center justify-between px-0.5 text-left"
         >
@@ -293,7 +297,7 @@ export function ProgramsView({
                           }}
                         />
                         <span className="text-[10px] font-semibold text-zinc-400">
-                          Sem. {prog.currentWeek}/{prog.weeksCount}
+                          {t('Sem.', 'Wk.')} {prog.currentWeek}/{prog.weeksCount}
                         </span>
                       </div>
                       <div>
@@ -316,7 +320,7 @@ export function ProgramsView({
       {/* Section Workouts (séances préfaites colorées) */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-[16px] font-bold text-white">Workouts</h2>
+          <h2 className="text-[16px] font-bold text-white">{t('Mes séances', 'Workouts')}</h2>
           <button
             type="button"
             hidden={templates.length < 2}
@@ -337,7 +341,7 @@ export function ProgramsView({
           <BentoBox span={2} className="space-y-3 p-5 text-center">
             <p className="text-sm text-zinc-400">
               {t(
-                'Aucun workout enregistré. Crée un modèle réutilisable (exercices, séries, couleur) ou suis un programme depuis le bouton +.',
+                'Aucune séance enregistrée. Crée un modèle réutilisable (exercices, séries, couleur) ou suis un programme depuis le bouton +.',
                 'No saved workouts yet. Build a reusable template or follow a program from the + button.',
               )}
             </p>
@@ -347,7 +351,7 @@ export function ProgramsView({
               onClick={onCreateTemplate}
             >
               <Plus className="h-3.5 w-3.5" />
-              {t('Créer un workout', 'Create a workout')}
+              {t('Créer une séance', 'Create a workout')}
             </Button>
           </BentoBox>
         ) : reorderMode ? (
@@ -373,6 +377,9 @@ export function ProgramsView({
           onClick={() => setCreateMenuOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('Créer', 'Create')}
             className="bento-surface w-full max-w-md divide-y divide-white/[0.06] overflow-hidden rounded-[24px]"
             onClick={(e) => e.stopPropagation()}
           >
@@ -386,7 +393,7 @@ export function ProgramsView({
             >
               <Plus className="h-4 w-4 text-zinc-200" />
               <div>
-                <p>{t('Nouveau Workout (séance préfaite)', 'New Workout (template)')}</p>
+                <p>{t('Nouvelle séance (modèle)', 'New Workout (template)')}</p>
                 <p className="text-xs font-normal text-zinc-500">
                   {t("Avec couleur d'étiquetage et surcharge progressive", 'With color tag and progressive overload')}
                 </p>
@@ -419,6 +426,9 @@ export function ProgramsView({
           onClick={() => setMenuTemplate(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={menuTemplate.name}
             className="bento-surface w-full max-w-sm divide-y divide-white/[0.06] overflow-hidden rounded-[24px]"
             onClick={(e) => e.stopPropagation()}
           >
@@ -444,14 +454,14 @@ export function ProgramsView({
                 onEditTemplate(t)
               }}
             >
-              {t('Modifier le workout', 'Edit workout')}
+              {t('Modifier la séance', 'Edit workout')}
             </MenuItem>
             <MenuItem
               icon={Copy}
               onClick={() => {
                 duplicateTemplate(menuTemplate.id)
                 setMenuTemplate(null)
-                toast.success(t('Workout dupliqué', 'Workout duplicated'))
+                toast.success(t('Séance dupliquée', 'Workout duplicated'))
               }}
             >
               {t('Dupliquer', 'Duplicate')}
@@ -462,7 +472,7 @@ export function ProgramsView({
               onClick={() => {
                 deleteTemplate(menuTemplate.id)
                 setMenuTemplate(null)
-                toast.success(t('Workout supprimé', 'Workout deleted'))
+                toast.success(t('Séance supprimée', 'Workout deleted'))
               }}
             >
               {t('Supprimer', 'Delete')}
@@ -519,20 +529,24 @@ export function ProgramsView({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  aria-label={t('Semaine précédente', 'Previous week')}
+                  disabled={openedFolder.currentWeek <= 1}
                   onClick={() =>
                     updateProgramFolder(openedFolder.id, {
                       currentWeek: Math.max(1, openedFolder.currentWeek - 1),
                     })
                   }
-                  className="rounded-full bg-white/10 px-2.5 py-1 text-white"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-35"
                 >
                   -
                 </button>
-                <span className="font-bold text-white tabular-nums">
-                  S{openedFolder.currentWeek}
+                <span className="min-w-7 text-center font-bold text-white tabular-nums">
+                  {t('S', 'W')}{openedFolder.currentWeek}
                 </span>
                 <button
                   type="button"
+                  aria-label={t('Semaine suivante', 'Next week')}
+                  disabled={openedFolder.currentWeek >= openedFolder.weeksCount}
                   onClick={() =>
                     updateProgramFolder(openedFolder.id, {
                       currentWeek: Math.min(
@@ -541,7 +555,7 @@ export function ProgramsView({
                       ),
                     })
                   }
-                  className="rounded-full bg-white/10 px-2.5 py-1 text-white"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-35"
                 >
                   +
                 </button>
@@ -610,6 +624,7 @@ export function ProgramsView({
             type="text"
             value={folderName}
             onChange={(e) => setFolderName(e.target.value)}
+            aria-label={t('Nom du programme', 'Program name')}
             placeholder={t('Nom du programme (ex: Bloc Hypertrophie)', 'Program name (e.g. Hypertrophy Block)')}
             className="w-full rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-3 text-sm font-semibold text-white outline-none"
           />
@@ -619,6 +634,7 @@ export function ProgramsView({
               type="text"
               value={folderFreq}
               onChange={(e) => setFolderFreq(e.target.value)}
+              aria-label={t('Fréquence', 'Frequency')}
               placeholder={t('Fréquence', 'Frequency')}
               className="rounded-2xl border border-white/[0.08] bg-black/45 px-3 py-2.5 text-white outline-none"
             />
@@ -656,7 +672,7 @@ export function ProgramsView({
 
           <div className="space-y-1.5">
             <p className="font-semibold text-zinc-400">
-              Inclure des workouts ({folderTplIds.length})
+              {t('Inclure des séances', 'Include workouts')} ({folderTplIds.length})
             </p>
             {templates.map((t) => {
               const selected = folderTplIds.includes(t.id)

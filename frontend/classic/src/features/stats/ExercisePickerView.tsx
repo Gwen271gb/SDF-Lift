@@ -7,6 +7,7 @@ import {
   matchesExerciseQuery,
 } from '@/data/exerciseCatalog'
 import { useI18n } from '@/lib/i18n'
+import { GrowingList } from '../../../../src/lib/growingList'
 import { markPageMotion, usePageMotionOnMount } from '@/lib/pageMotion'
 import { computeMostTrainedExercises } from '@/lib/statsEngine'
 import { useAppData } from '@/store/AppDataContext'
@@ -93,7 +94,7 @@ export function ExercisePickerView({
             {t('Aucun exercice trouvé.', 'No exercise found.')}
           </p>
         ) : (
-          filteredExercises.map((ex) => {
+          <GrowingList items={filteredExercises} render={(ex) => {
             const usage = usageMap.get(ex.id)
             const showInfo = infoId === ex.id
             return (
@@ -151,7 +152,7 @@ export function ExercisePickerView({
                 )}
               </div>
             )
-          })
+          }} />
         )}
       </div>
     </div>

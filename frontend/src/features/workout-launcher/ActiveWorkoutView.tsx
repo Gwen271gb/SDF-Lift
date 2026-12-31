@@ -1,6 +1,6 @@
 import { useKeypadState } from '@/lib/setKeypad'
 import { SetValueInput } from '@/components/ui/SetValueInput'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   BarChart2,
@@ -24,6 +24,8 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useSessionElapsed, useTick, type SessionClock } from '@/lib/liveClock'
+import { useScreenAwake } from '@/lib/screenAwake'
 import { PlateCalculatorDrawer } from '@/components/tools/PlateCalculatorDrawer'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
@@ -36,14 +38,12 @@ import {
   matchesExerciseQuery,
 } from '@/data/exerciseCatalog'
 import { useI18n } from '@/lib/i18n'
+import { GrowingList } from '@/lib/growingList'
 import { SupersetGroup } from '@/components/workout/SupersetGroup'
 import { groupSupersetBlocks, nextInGroupIndex } from '@/lib/superset'
 import { entryKey } from '@/lib/workoutEntries'
 import { getWorkoutColor, WORKOUT_COLORS } from '@/data/workoutColors'
-import {
-  ExerciseDetailView,
-  type ExerciseDetailTab,
-} from '@/features/stats/ExerciseDetailView'
+import type { ExerciseDetailTab } from '@/features/stats/ExerciseDetailView'
 import {
   computeQuickExerciseStats,
   computeWorkoutHighlights,
@@ -67,12 +67,36 @@ import { springs } from '@/theme'
 import { PR_CANDIDATE_TEXT, PrRecordLine, PrSetBadge, PrWeightCell } from '@/components/workout/LivePr'
 import { livePrDisplay, livePrState, priorBest, type PrBest } from '@/lib/livePr'
 
+// Loaded on demand (it brings the charts); the app preloads it just after startup.
+const ExerciseDetailView = lazy(() =>
+  import('@/features/stats/ExerciseDetailView').then((m) => ({ default: m.ExerciseDetailView })),
+)
+
 function formatHHMMSS(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec))
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
   const sec = s % 60
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+}
+
+/** Only this text follows the clock, not the whole screen. */
+function WorkoutClock({ session }: { session: SessionClock }) {
+  return <>{formatHHMMSS(useSessionElapsed(session))}</>
+}
+
+/** Estimated end time, kept up to date while the screen stays open. */
+function EstimatedEnd({ secondsLeft }: { secondsLeft: number }) {
+  const { locale } = useI18n()
+  useTick(true, 0)
+  return (
+    <>
+      {new Date(Date.now() + secondsLeft * 1000).toLocaleTimeString(locale, {
+        hour: '2-digit',
+        minute: '2-digit',
+      })}
+    </>
+  )
 }
 
 interface ActiveWorkoutViewProps {
@@ -149,33 +173,7 @@ export function ActiveWorkoutView({
     return allExercises.filter((ex) => matchesExerciseQuery(ex, exSearch))
   }, [allExercises, exSearch])
 
-  useEffect(() => {
-    if (!settings.keepScreenAwake || !activeSession) return
-    const nav = navigator as Navigator & {
-      wakeLock?: {
-        request: (type: 'screen') => Promise<{ release: () => Promise<void> }>
-      }
-    }
-    let sentinel: { release: () => Promise<void> } | null = null
-    let cancelled = false
-    const acquire = async () => {
-      try {
-        const lock = await nav.wakeLock?.request('screen')
-        if (cancelled) {
-          await lock?.release()
-        } else {
-          sentinel = lock ?? null
-        }
-      } catch {
-        // Wake Lock non supporté ou bloqué
-      }
-    }
-    void acquire()
-    return () => {
-      cancelled = true
-      void sentinel?.release().catch(() => {})
-    }
-  }, [settings.keepScreenAwake, Boolean(activeSession)])
+  useScreenAwake(settings.keepScreenAwake && Boolean(activeSession))
 
   // Live records: best of each exercise before this workout (the edited log excluded).
   const prMode = livePrDisplay(settings.livePrDisplay)
@@ -678,12 +676,9 @@ export function ActiveWorkoutView({
     (acc, e) => acc + e.sets.filter((s) => !s.completed).length,
     0,
   )
-  const estFinishLabel =
+  const estSecondsLeft =
     settings.showEstimatedFinishTime && remainingSetsCount > 0
-      ? new Date(
-          Date.now() +
-            remainingSetsCount * (settings.defaultRestSeconds + 35) * 1000,
-        ).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+      ? remainingSetsCount * (settings.defaultRestSeconds + 35)
       : null
 
   const setMenuData = getSetMenuObjects()
@@ -744,13 +739,13 @@ export function ActiveWorkoutView({
                   activeSession.paused ? 'text-on-surface-variant opacity-60' : 'text-primary',
                 )}
               >
-                {formatHHMMSS(activeSession.elapsedSeconds)}
+                <WorkoutClock session={activeSession} />
               </p>
             </>
           )}
-          {!isEditing && estFinishLabel && (
+          {!isEditing && estSecondsLeft !== null && (
             <p className="mt-1 text-body-medium text-on-surface-variant tabular-nums">
-              {t('Fin estimée', 'Estimated end')} ~{estFinishLabel}
+              {t('Fin estimée', 'Estimated end')} ~<EstimatedEnd secondsLeft={estSecondsLeft} />
             </p>
           )}
         </div>
@@ -1192,7 +1187,7 @@ export function ActiveWorkoutView({
           </label>
 
           <div className="space-y-1.5">
-            <span className="text-on-surface-variant">{t('Couleur attribuée au workout', 'Workout color')}</span>
+            <span className="text-on-surface-variant">{t('Couleur attribuée à la séance', 'Workout color')}</span>
             <div className="grid grid-cols-8 gap-2">
               {WORKOUT_COLORS.map((c) => (
                 <button
@@ -1238,7 +1233,7 @@ export function ActiveWorkoutView({
               if (createdTpl) {
                 toast.success(
                   t(
-                    `Modèle « ${createdTpl.name} » enregistré dans Mes workouts`,
+                    `Modèle « ${createdTpl.name} » enregistré dans Mes séances`,
                     `Template "${createdTpl.name}" saved to My workouts`,
                   ),
                 )
@@ -1249,7 +1244,7 @@ export function ActiveWorkoutView({
             }}
           >
             <BookmarkPlus className="h-3.5 w-3.5" />
-            {t('Enregistrer ce workout comme modèle', 'Save this workout as a template')}
+            {t('Enregistrer cette séance comme modèle', 'Save this workout as a template')}
           </Button>
 
           <Button
@@ -1292,7 +1287,7 @@ export function ActiveWorkoutView({
         />
 
         <div className="no-scrollbar m3-list flex-1 overflow-y-auto rounded-[24px] pb-4">
-          {filteredCatalog.map((ex) => (
+          <GrowingList items={filteredCatalog} render={(ex) => (
             <button
               key={ex.id}
               type="button"
@@ -1319,7 +1314,7 @@ export function ActiveWorkoutView({
                 <Plus className="h-5 w-5" />
               </span>
             </button>
-          ))}
+          )} />
         </div>
       </Sheet>
 

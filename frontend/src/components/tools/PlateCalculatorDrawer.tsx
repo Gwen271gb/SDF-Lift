@@ -59,7 +59,7 @@ export function PlateCalculatorPanel({
             variant="filled"
             size="xl"
             icon={Minus}
-            label={t('Diminuer de 2.5 kg', 'Decrease by 2.5 kg')}
+            label={t('Diminuer de 2,5 kg', 'Decrease by 2.5 kg')}
             onClick={() => setTargetWeight((w) => Math.max(0, w - 2.5))}
           />
           <div className="flex min-w-0 items-baseline justify-center gap-1">
@@ -79,7 +79,7 @@ export function PlateCalculatorPanel({
             variant="filled"
             size="xl"
             icon={Plus}
-            label={t('Augmenter de 2.5 kg', 'Increase by 2.5 kg')}
+            label={t('Augmenter de 2,5 kg', 'Increase by 2.5 kg')}
             onClick={() => setTargetWeight((w) => w + 2.5)}
           />
         </div>

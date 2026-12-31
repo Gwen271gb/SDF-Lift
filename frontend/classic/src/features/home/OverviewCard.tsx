@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BentoLineChart } from '@/components/charts/BentoLineChart'
+import { LazyLineChart } from '@/components/charts/LazyLineChart'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
@@ -243,7 +243,7 @@ export function OverviewCard({
           </div>
         </div>
 
-        <BentoLineChart
+        <LazyLineChart
           data={seriesData}
           color={activeMetric.color}
           primaryLabel={isEn ? activeMetric.labelEn : activeMetric.label}

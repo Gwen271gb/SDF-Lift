@@ -19,6 +19,7 @@ import {
 } from '@/data/exerciseCatalog'
 import { getWorkoutColor, WORKOUT_COLORS } from '@/data/workoutColors'
 import { useI18n } from '@/lib/i18n'
+import { GrowingList } from '@/lib/growingList'
 import { supersetColor } from '@/components/workout/SupersetGroup'
 import {
   getGroupPosition,
@@ -166,7 +167,7 @@ export function WorkoutBuilderDrawer({
 
   const saveWorkout = (andLaunch: boolean) => {
     if (!name.trim()) {
-      toast.error(t('Donne un nom à ton workout', 'Give your workout a name'))
+      toast.error(t('Donne un nom à ta séance', 'Give your workout a name'))
       return
     }
     if (exerciseIds.length === 0) {
@@ -200,7 +201,7 @@ export function WorkoutBuilderDrawer({
       overloadByExercise: overloadByEx,
       supersetByExercise: supersetMapFromItems(supersetItems),
     })
-    toast.success(t(`Workout « ${created.name} » créé`, `Workout "${created.name}" created`))
+    toast.success(t(`Séance « ${created.name} » créée`, `Workout "${created.name}" created`))
     onOpenChange(false)
     if (andLaunch && onCreatedAndStart) {
       onCreatedAndStart(created)
@@ -222,7 +223,7 @@ export function WorkoutBuilderDrawer({
       flush
     >
       <SheetHeader
-        title={editingTemplate ? t('Modifier le workout', 'Edit workout') : t('Nouveau workout', 'New workout')}
+        title={editingTemplate ? t('Modifier la séance', 'Edit workout') : t('Nouvelle séance', 'New workout')}
         description={t('Configurer le nom, la couleur et les exercices du modèle', 'Set the name, color and exercises of the template')}
         actions={
           editingTemplate && (
@@ -262,7 +263,7 @@ export function WorkoutBuilderDrawer({
             <button
               type="button"
               onClick={() => setColorPickerOpen((v) => !v)}
-              aria-label={t('Choisir la couleur du workout', 'Choose workout color')}
+              aria-label={t('Choisir la couleur de la séance', 'Choose workout color')}
               className="h-10 w-10 shrink-0 rounded-xl border border-outline-variant shadow-sm transition-transform active:scale-90"
               style={{ backgroundColor: selectedColor.hex }}
             />
@@ -271,7 +272,7 @@ export function WorkoutBuilderDrawer({
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={t('Nom du workout (ex: Séance A)', 'Workout name (e.g. Workout A)')}
+                placeholder={t('Nom de la séance (ex: Séance A)', 'Workout name (e.g. Workout A)')}
                 className="w-full bg-transparent text-body-large font-medium text-on-surface placeholder:text-outline outline-none"
               />
               {name && (
@@ -330,7 +331,7 @@ export function WorkoutBuilderDrawer({
 
           <div className="space-y-1">
             <span className="text-body-small font-medium text-on-surface-variant">
-              {t('Description du workout', 'Workout description')}
+              {t('Description de la séance', 'Workout description')}
             </span>
             <div className="flex items-start rounded-2xl bg-surface-container-lowest/55 px-3 py-2.5 ring-1 ring-outline-variant/50">
               <textarea
@@ -558,7 +559,7 @@ export function WorkoutBuilderDrawer({
           </div>
 
           <div className="m3-list">
-            {filteredCatalog.map((ex) => {
+            <GrowingList items={filteredCatalog} render={(ex) => {
               const selected = exerciseIds.includes(ex.id)
               return (
                 <button
@@ -596,7 +597,7 @@ export function WorkoutBuilderDrawer({
                   </span>
                 </button>
               )
-            })}
+            }} />
           </div>
         </section>
       </div>

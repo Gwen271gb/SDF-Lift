@@ -13,6 +13,17 @@ import {
   type ReactNode,
 } from 'react'
 import { flushSync } from 'react-dom'
+import { sessionElapsedSeconds, settleRest, useRestEnd } from '../../../src/lib/liveClock'
+import { newestFirst } from '../../../src/lib/logsOrder'
+import { restoreDataMode } from '../../../src/lib/dataMode'
+import { createStateWriter } from '../../../src/lib/persistState'
+import { isTabOutdated, watchOtherTabs } from '../../../src/lib/otherTab'
+import {
+  canRestoreFromServer,
+  clearRescue,
+  readStoredState,
+  takeRescueNotice,
+} from '../../../src/lib/localRescue'
 import { syncHapticSettings } from '../../../src/lib/haptics'
 import {
   isLastInGroup,
@@ -217,18 +228,14 @@ function createDemoState(settings: AppSettings = DEFAULT_APP_SETTINGS): Persiste
 
 function loadInitialState(): PersistedState {
   try {
-    const rawV2 = localStorage.getItem(STORAGE_KEY_V2)
-    if (rawV2) {
-      const parsed = JSON.parse(rawV2) as Partial<PersistedState>
-      if (
-        Array.isArray(parsed.templates) &&
-        Array.isArray(parsed.logs) &&
-        Array.isArray(parsed.pinnedGraphs)
-      ) {
+    if (localStorage.getItem(STORAGE_KEY_V2)) {
+      const parsed = readStoredState(STORAGE_KEY_V2) as Partial<PersistedState> | null
+      if (parsed) {
+        const logs = parsed.logs ?? []
         return {
-          templates: parsed.templates,
-          logs: parsed.logs,
-          pinnedGraphs: parsed.pinnedGraphs,
+          templates: parsed.templates ?? [],
+          logs,
+          pinnedGraphs: parsed.pinnedGraphs ?? INITIAL_PINNED_GRAPHS,
           bodyweightKg:
             typeof parsed.bodyweightKg === 'number' ? parsed.bodyweightKg : 78,
           bodyweightLog: sanitizeBodyweightLog(parsed.bodyweightLog),
@@ -263,14 +270,15 @@ function loadInitialState(): PersistedState {
                 ? parsed.settings.restSecondsByExercise
                 : {},
           },
-          activeSession: parsed.activeSession ?? null,
-          // Données enregistrées avant l'onboarding = données de démo
-          dataMode:
-            parsed.dataMode === 'real' || parsed.dataMode === 'demo'
-              ? parsed.dataMode
-              : 'demo',
+          // Sessions saved by old versions have no clock anchor: count from now.
+          activeSession: parsed.activeSession
+            ? { ...parsed.activeSession, lastTickAtMs: parsed.activeSession.lastTickAtMs ?? Date.now() }
+            : null,
+          dataMode: restoreDataMode(parsed.dataMode, logs),
         }
       }
+      // Unreadable: with an account, skip the welcome screen, the sync brings everything back.
+      return { ...createEmptyState(), dataMode: canRestoreFromServer() ? 'real' : null }
     }
 
     const rawV1 = localStorage.getItem(STORAGE_KEY_V1)
@@ -489,9 +497,7 @@ export function buildDraftSetsFromHistory(
   fallbackCount: number,
   overloadRule: ProgressiveOverloadRule,
 ): ActiveSetDraft[] {
-  const sorted = [...logs].sort(
-    (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
-  )
+  const sorted = newestFirst(logs)
   const suggestion = computeOverloadSuggestion(logs, exerciseId, overloadRule)
 
   for (const w of sorted) {
@@ -532,6 +538,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     return initial
   })
 
+  const [writeState] = useState(() => createStateWriter<PersistedState>(STORAGE_KEY_V2))
   const [activeSessionOpen, setActiveSessionOpen] = useState(false)
   const [restTimer, setRestTimer] = useState<RestTimerState>(() => ({
     running: false,
@@ -560,81 +567,47 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = state.settings.language ?? 'fr'
   }, [state.settings.language])
 
+  useEffect(() => watchOtherTabs(STORAGE_KEY_V2), [])
+
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state))
-    } catch {
-      // Ignore quota errors
-    }
-  }, [state])
-
-  // Tick du chrono global de séance + chrono de repos.
-  // Les deux sont calculés à partir de l'horloge murale (delta depuis le dernier
-  // tick) : si l'écran se verrouille ou si l'app est fermée, l'interval JS est
-  // suspendu, et au retour le temps écoulé est rattrapé d'un coup.
-  useEffect(() => {
-    const tick = () => {
-      const nowMs = Date.now()
-      setState((prev) => {
-        const session = prev.activeSession
-        if (!session || session.paused) return prev
-        const last = session.lastTickAtMs ?? nowMs - 1000
-        const delta = Math.floor((nowMs - last) / 1000)
-        if (delta <= 0) return prev
-        return {
-          ...prev,
-          activeSession: {
-            ...session,
-            elapsedSeconds: session.elapsedSeconds + delta,
-            lastTickAtMs: last + delta * 1000,
-          },
-        }
-      })
-
-      setRestTimer((prev) => {
-        if (!prev.running) return prev
-        const delta = Math.floor((nowMs - prev.lastUpdatedAtMs) / 1000)
-        if (delta <= 0) return prev
-        const lastUpdatedAtMs = prev.lastUpdatedAtMs + delta * 1000
-        if (settingsRef.current.restTimerCountUp) {
-          return {
-            ...prev,
-            remainingSeconds: Math.min(5999, prev.remainingSeconds + delta),
-            lastUpdatedAtMs,
-          }
-        }
-        const nextRemaining = prev.remainingSeconds - delta
-        if (nextRemaining <= 0) {
-          const sound = settingsRef.current.restSoundEnabled
-            ? settingsRef.current.restNotificationSound
-            : 'silent'
-          if (sound !== 'silent') playRestTimerBeep(sound)
-          if (settingsRef.current.restVibrationEnabled) vibrateRestTimer()
-          return {
-            ...prev,
-            running: false,
-            remainingSeconds: prev.durationSeconds,
-            lastUpdatedAtMs: Date.now(),
-          }
-        }
-        return {
-          ...prev,
-          remainingSeconds: nextRemaining,
-          lastUpdatedAtMs,
-        }
-      })
-    }
-
-    const interval = window.setInterval(tick, 1000)
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') tick()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      window.clearInterval(interval)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
+    const notice = takeRescueNotice()
+    if (!notice) return
+    const copied = notice === 'copied'
+    toast.warning(
+      settingsRef.current.language === 'en'
+        ? `Some saved data was damaged.${copied ? ' A copy of it was kept on this device.' : ''}`
+        : `Des données enregistrées étaient abîmées.${copied ? ' Une copie est gardée sur ce téléphone.' : ''}`,
+      { duration: 10000 },
+    )
   }, [])
+
+  useEffect(() => {
+    if (isTabOutdated() || writeState(state)) return
+    // The current workouts matter more than a copy of old damaged data.
+    if (clearRescue() && writeState(state)) return
+    // Storage full or blocked: say it, or the workout would be lost without a word.
+    toast.error(
+      state.settings.language === 'en'
+        ? 'Storage is full: your latest changes are not saved on this device'
+        : 'Stockage plein : tes derniers changements ne sont pas enregistrés sur cet appareil',
+      { id: 'storage-full', duration: 10_000 },
+    )
+  }, [state, writeState])
+
+  // Workout clock and rest timer: the state holds an anchor, the screens that show a
+  // time compute it live (lib/liveClock). Nothing here runs every second.
+  const onRestEnd = () => {
+    const { restSoundEnabled, restNotificationSound, restVibrationEnabled } = settingsRef.current
+    if (restSoundEnabled && restNotificationSound !== 'silent') playRestTimerBeep(restNotificationSound)
+    if (restVibrationEnabled) vibrateRestTimer()
+    setRestTimer((prev) => ({
+      ...prev,
+      running: false,
+      remainingSeconds: prev.durationSeconds,
+      lastUpdatedAtMs: Date.now(),
+    }))
+  }
+  useRestEnd(restTimer, Boolean(state.settings.restTimerCountUp), onRestEnd)
 
   // Horloge réelle de l'app ("aujourd'hui"). Rafraîchie au changement de jour,
   // toutes les 5 min et au retour au premier plan — pas chaque seconde, pour ne
@@ -680,21 +653,25 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const toggleRestTimer = useCallback(() => {
+    const countUp = settingsRef.current.restTimerCountUp
+    const now = Date.now()
     setRestTimer((prev) => ({
-      ...prev,
+      ...settleRest(prev, countUp, now),
       running: !prev.running,
-      lastUpdatedAtMs: Date.now(),
+      lastUpdatedAtMs: now,
     }))
   }, [])
 
   const adjustRestTimer = useCallback((deltaSeconds: number) => {
+    const countUp = settingsRef.current.restTimerCountUp
+    const now = Date.now()
     setRestTimer((prev) => {
-      const next = Math.max(5, prev.remainingSeconds + deltaSeconds)
+      const next = Math.max(5, settleRest(prev, countUp, now).remainingSeconds + deltaSeconds)
       return {
         ...prev,
         durationSeconds: Math.max(next, prev.durationSeconds),
         remainingSeconds: next,
-        lastUpdatedAtMs: Date.now(),
+        lastUpdatedAtMs: now,
       }
     })
   }, [])
@@ -940,9 +917,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         )
       }
       if (typeof patch.restTimerCountUp === 'boolean') {
+        const wasCountUp = settingsRef.current.restTimerCountUp
         setRestTimer((prev) =>
           prev.running
-            ? prev
+            ? settleRest(prev, wasCountUp)
             : {
                 ...prev,
                 remainingSeconds: patch.restTimerCountUp
@@ -1068,7 +1046,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       const copy: WorkoutTemplate = {
         ...src,
         id: `tpl-${Date.now().toString(36)}`,
-        name: `${src.name} (copie)`,
+        name: `${src.name} ${state.settings.language === 'en' ? '(copy)' : '(copie)'}`,
       }
       setState((prev) => ({
         ...prev,
@@ -1360,6 +1338,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       setState((prev) => {
         if (!prev.activeSession) return prev
         const resumed = patch.paused === false && prev.activeSession.paused
+        const pausing = patch.paused === true && !prev.activeSession.paused
         return {
           ...prev,
           activeSession: {
@@ -1367,6 +1346,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             ...patch,
             // Reprise après pause : le temps en pause ne doit pas être rattrapé
             ...(resumed ? { lastTickAtMs: Date.now() } : {}),
+            ...(pausing ? { elapsedSeconds: sessionElapsedSeconds(prev.activeSession), lastTickAtMs: Date.now() } : {}),
           },
         }
       })
@@ -1395,7 +1375,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       }
       return {
         id: `tpl-${Date.now().toString(36)}`,
-        name: session.title.trim() || (getCatalogLanguage() === 'en' ? 'My workout' : 'Mon workout'),
+        name: session.title.trim() || (getCatalogLanguage() === 'en' ? 'My workout' : 'Ma séance'),
         colorId: session.colorId,
         favorite: true,
         exerciseIds: session.entries.map((e) => e.exerciseId),
@@ -1481,7 +1461,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const durationMinutes = Math.max(1, Math.round(options.durationMinutes ?? session.elapsedSeconds / 60))
+      const durationMinutes = Math.max(1, Math.round(options.durationMinutes ?? sessionElapsedSeconds(session) / 60))
       const createdTpl = saveAsTemplate
         ? buildTemplateFromSession(session)
         : null
@@ -1910,6 +1890,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       clearAuth()
       clearServerKey()
       clearSyncMeta()
+      clearRescue()
       clearAvatars()
       resetSync()
       setAuth(null)

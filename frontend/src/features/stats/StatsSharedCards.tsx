@@ -113,7 +113,7 @@ export function ColorDistributionCard({
     <BentoBox span={2} className="space-y-3.5 p-4">
       <CardHeader
         title={t('Répartition par couleur', 'Color distribution')}
-        subtitle={t('Basé sur la couleur attribuée à tes workouts', 'Based on the color assigned to your workouts')}
+        subtitle={t('Basé sur la couleur attribuée à tes séances', 'Based on the color assigned to your workouts')}
         actions={
           showPin && (
             <ChartPinButton

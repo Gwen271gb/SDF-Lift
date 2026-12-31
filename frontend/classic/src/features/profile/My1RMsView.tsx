@@ -70,8 +70,24 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
       />
 
       {rows.length === 0 ? (
-        <BentoBox span={2} className="p-6 text-center text-sm text-zinc-500">
-          {t('Aucun 1RM enregistré pour le moment.', 'No 1RM recorded yet.')}
+        <BentoBox span={2} className="space-y-3 p-6 text-center text-sm text-zinc-500">
+          <p>
+            {search.trim()
+              ? t(
+                  `Aucun 1RM trouvé pour « ${search.trim()} ».`,
+                  `No 1RM found for "${search.trim()}".`,
+                )
+              : t('Aucun 1RM enregistré pour le moment.', 'No 1RM recorded yet.')}
+          </p>
+          {search.trim() && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="rounded-full bg-white/[0.1] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/[0.16]"
+            >
+              {t('Effacer la recherche', 'Clear search')}
+            </button>
+          )}
         </BentoBox>
       ) : (
         <div className="space-y-2.5">
@@ -82,6 +98,7 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
                 <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() =>
                       setExpandedId(isOpen ? null : row.ex.id)
                     }

@@ -56,7 +56,7 @@ export function PlateCalculatorPanel({
           size="lg"
           icon={Minus}
           iconClassName="h-4 w-4"
-          label={t('Diminuer de 2.5 kg', 'Decrease by 2.5 kg')}
+          label={t('Diminuer de 2,5 kg', 'Decrease by 2.5 kg')}
           onClick={() => setTargetWeight((w) => Math.max(0, w - 2.5))}
         />
         <div className="text-center">
@@ -66,6 +66,7 @@ export function PlateCalculatorPanel({
               min={0}
               emptyValue={0}
               value={targetWeight}
+              aria-label={t('Charge totale cible', 'Target total weight')}
               onValueChange={(v) =>
                 setTargetWeight(v)
               }
@@ -79,7 +80,7 @@ export function PlateCalculatorPanel({
           size="lg"
           icon={Plus}
           iconClassName="h-4 w-4"
-          label={t('Augmenter de 2.5 kg', 'Increase by 2.5 kg')}
+          label={t('Augmenter de 2,5 kg', 'Increase by 2.5 kg')}
           onClick={() => setTargetWeight((w) => w + 2.5)}
         />
       </div>

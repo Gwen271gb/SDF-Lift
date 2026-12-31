@@ -8,7 +8,7 @@ import {
   Weight,
   type LucideIcon,
 } from 'lucide-react'
-import { BentoLineChart } from '@/components/charts/BentoLineChart'
+import { LazyLineChart } from '@/components/charts/LazyLineChart'
 import { ChartPinButton } from '@/components/charts/ChartPinButton'
 import { Chip } from '@/components/ui/Chip'
 import { DeltaChip } from '@/components/ui/DeltaChip'
@@ -272,7 +272,7 @@ export function OverviewCard({
           </div>
         </div>
 
-        <BentoLineChart
+        <LazyLineChart
           data={seriesData}
           color={chartColor}
           primaryLabel={label(activeMetric)}

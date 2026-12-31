@@ -1,4 +1,5 @@
 import { getCatalogLanguage } from '@/data/exerciseCatalog'
+import { newestFirst } from '../../../src/lib/logsOrder'
 import { hapticAlarm } from '../../../src/lib/haptics'
 import type {
   LoggedWorkout,
@@ -227,9 +228,7 @@ export function computeOverloadSuggestion(
 ): OverloadSuggestion | null {
   if (!rule.enabled) return null
 
-  const sorted = [...logs].sort(
-    (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
-  )
+  const sorted = newestFirst(logs)
 
   let lastSets: SetLog[] | null = null
   for (const w of sorted) {
@@ -341,6 +340,8 @@ export function computeRestTimerProgress(
   )
 }
 
+let sharedAudio: AudioContext | null = null
+
 export function playRestTimerBeep(
   sound: RestNotificationSound = 'double-beep',
 ): void {
@@ -351,7 +352,9 @@ export function playRestTimerBeep(
       (window as unknown as { webkitAudioContext?: typeof AudioContext })
         .webkitAudioContext
     if (!AudioCtx) return
-    const ctx = new AudioCtx()
+    // One context for every beep: they were never closed and browsers limit their number.
+    const ctx = (sharedAudio ??= new AudioCtx())
+    if (ctx.state === 'suspended') void ctx.resume()
     const now = ctx.currentTime
 
     const pattern: Array<{

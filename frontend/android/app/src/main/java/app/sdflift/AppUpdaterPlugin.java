@@ -34,6 +34,8 @@ import java.security.MessageDigest;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * In-app updates: downloads the APK of a GitHub release and installs it over
@@ -57,18 +59,28 @@ public class AppUpdaterPlugin extends Plugin {
     private static final long MAX_APK_BYTES = 100L * 1024 * 1024;
     private static final int MAX_REDIRECTS = 5;
     /** Lets the status receiver talk to the page while the app is alive. */
-    static AppUpdaterPlugin instance;
-    static boolean inForeground = false;
+    static volatile AppUpdaterPlugin instance;
+    static volatile boolean inForeground = false;
 
-    private String pendingVersion;
-    private boolean hold = false;
+    private volatile String pendingVersion;
+    private volatile boolean hold = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
     private Runnable pendingCommit;
 
     @Override
     public void load() {
         instance = this;
         inForeground = true;
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        pendingCommit = null;
+        if (instance == this) instance = null;
+        ioExecutor.shutdown();
+        super.handleOnDestroy();
     }
 
     @Override
@@ -92,13 +104,13 @@ public class AppUpdaterPlugin extends Plugin {
             pendingCommit = null;
             if (inForeground || hold || pendingVersion == null) return;
             pendingVersion = null;
-            new Thread(() -> {
+            ioExecutor.execute(() -> {
                 try {
                     commit(version, true);
                 } catch (Exception ignored) {
                     // Will be offered again at the next check.
                 }
-            }).start();
+            });
         };
         handler.postDelayed(pendingCommit, 1500);
     }
@@ -149,7 +161,7 @@ public class AppUpdaterPlugin extends Plugin {
             call.reject("bad-arguments");
             return;
         }
-        new Thread(() -> {
+        ioExecutor.execute(() -> {
             try {
                 File apk = apkFile(version);
                 if (!isValidUpdate(apk)) {
@@ -166,7 +178,7 @@ public class AppUpdaterPlugin extends Plugin {
             } catch (Exception e) {
                 call.reject("download-failed", e);
             }
-        }).start();
+        });
     }
 
     /** Only accept release download URLs from this app's official GitHub repository. */
@@ -344,14 +356,14 @@ public class AppUpdaterPlugin extends Plugin {
             return;
         }
         pendingVersion = null;
-        new Thread(() -> {
+        ioExecutor.execute(() -> {
             try {
                 commit(version, false);
                 call.resolve();
             } catch (Exception e) {
                 call.reject("install-failed", e);
             }
-        }).start();
+        });
     }
 
     /** A running workout holds back the "install when hidden" update. */

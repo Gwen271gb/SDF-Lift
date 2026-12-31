@@ -47,22 +47,24 @@ function getIsDesktopViewport(): boolean {
   return window.matchMedia('(min-width: 640px)').matches
 }
 
-function formatStatusTime(now: Date): string {
-  return now.toLocaleTimeString('fr-FR', {
+function formatStatusTime(now: Date, locale: string): string {
+  return now.toLocaleTimeString(locale, {
     hour: '2-digit',
     minute: '2-digit',
   })
 }
 
 function PhoneStatusBar({ tone = 'default' }: { tone?: 'default' | 'home-hero' }) {
-  const [clock, setClock] = useState(() => formatStatusTime(new Date()))
+  const { locale } = useI18n()
+  const [clock, setClock] = useState(() => formatStatusTime(new Date(), locale))
 
   useEffect(() => {
+    setClock(formatStatusTime(new Date(), locale))
     const id = window.setInterval(() => {
-      setClock(formatStatusTime(new Date()))
+      setClock(formatStatusTime(new Date(), locale))
     }, 30_000)
     return () => window.clearInterval(id)
-  }, [])
+  }, [locale])
 
   return (
     <div

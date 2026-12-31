@@ -347,7 +347,7 @@ export function WorkoutLauncherDrawer({
           {favorites.length === 0 ? (
             <div className="rounded-[24px] bg-surface-container p-4 text-center text-body-medium text-on-surface-variant">
               {t(
-                'Ajoute un ♥ sur tes workouts dans Programmes pour les retrouver ici.',
+                'Ajoute un ♥ sur tes séances dans Programmes pour les retrouver ici.',
                 'Tap ♥ on your workouts in Programs to pin them here.',
               )}
             </div>

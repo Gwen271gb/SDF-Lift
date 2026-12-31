@@ -173,7 +173,7 @@ export function ProfileView({
       },
       {
         id: 'programs',
-        label: t('Mes programmes & workouts', 'My Programs & Workouts'),
+        label: t('Mes programmes & séances', 'My Programs & Workouts'),
         icon: FolderKanban,
         onClick: onOpenPrograms,
       },

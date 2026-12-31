@@ -217,7 +217,10 @@ export function useRestTimerNotification({
         alertVibrate,
         endsAtMs: !countUp ? anchor : undefined,
         startedAtMs: countUp ? anchor : undefined,
-        remainingSeconds: tm.remainingSeconds,
+        // The timer state is only an anchor while it runs (see liveClock).
+        remainingSeconds: !tm.running
+          ? tm.remainingSeconds
+          : Math.max(0, countUp ? Math.floor((Date.now() - anchor) / 1000) : Math.ceil((anchor - Date.now()) / 1000)),
         durationSeconds: tm.durationSeconds,
         accentColor: variant === 'material' ? accentColor : undefined,
         title: t('Temps de repos', 'Rest time'),

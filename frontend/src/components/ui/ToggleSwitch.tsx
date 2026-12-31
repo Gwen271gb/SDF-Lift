@@ -29,6 +29,7 @@ export function ToggleSwitch({ checked, onChange, ariaLabel, disabled = false }:
       onPointerDown={() => setPressed(true)}
       onPointerUp={() => setPressed(false)}
       onPointerLeave={() => setPressed(false)}
+      onPointerCancel={() => setPressed(false)}
       className={cn(
         'relative inline-flex h-8 w-[52px] shrink-0 items-center rounded-full border-2 transition-colors duration-m3-short-4',
         checked ? 'border-primary bg-primary' : 'border-outline bg-surface-container-highest',

@@ -1,3 +1,4 @@
+import { isTabOutdated } from './otherTab'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ApiError,
@@ -65,6 +66,7 @@ export function useSyncEngine(opts: Options) {
       setStatus('offline')
       return false
     }
+    if (isTabOutdated()) return false
     runningRef.current = true
     setStatus('syncing')
     try {

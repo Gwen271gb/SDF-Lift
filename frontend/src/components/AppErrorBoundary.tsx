@@ -7,10 +7,11 @@
  * no theme classes (inline styles work in both).
  */
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { clearAuth } from '../lib/api'
 
 const APP_STATE_KEYS = ['sdf_lift_app_state_v2', 'sdf_lift_app_state_v1']
-/** Cleared by a reset: data, sync state and session (server address and key are kept). */
-const RESET_KEYS = [...APP_STATE_KEYS, 'sdf_lift_sync_v1', 'sdf_lift_auth_v1']
+/** Cleared by a reset, with the session: data and sync state (server address and key are kept). */
+const RESET_KEYS = [...APP_STATE_KEYS, 'sdf_lift_rescue_v1', 'sdf_lift_sync_v1']
 
 function isEnglish(): boolean {
   try {
@@ -74,6 +75,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, State> 
     )
     if (!ok) return
     for (const key of RESET_KEYS) localStorage.removeItem(key)
+    clearAuth()
     window.location.reload()
   }
 

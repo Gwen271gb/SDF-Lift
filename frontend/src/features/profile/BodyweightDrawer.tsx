@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n'
 import { toLocalIso } from '@/lib/clock'
 import { useAppData } from '@/store/AppDataContext'
 import { Button } from '@/components/ui/Button'
+import { EmptyState } from '@/components/ui/EmptyState'
 
 function formatDay(date: string, lang: string): string {
   const [y, m, d] = date.split('-').map(Number)
@@ -86,12 +87,15 @@ export function BodyweightDrawer({ open, onOpenChange }: BodyweightDrawerProps) 
         </div>
 
         {bodyweightLog.length === 0 ? (
-          <p className="px-2 py-8 text-center text-body-medium text-outline">
-            {t(
-              "Aucune pesée pour l'instant. Ajoute ton poids du jour pour suivre ton évolution.",
-              'No entries yet. Add today’s weight to track your progress.',
+          <EmptyState
+            compact
+            icon={Scale}
+            title={t("Aucune pesée pour l'instant", 'No entries yet')}
+            description={t(
+              'Ajoute ton poids du jour pour suivre ton évolution.',
+              'Add today’s weight to track your progress.',
             )}
-          </p>
+          />
         ) : (
           <>
             {bodyweightLog.length >= 2 && (

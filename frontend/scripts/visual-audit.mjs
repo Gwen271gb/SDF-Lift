@@ -273,6 +273,8 @@ async function runAudit() {
     await page.screenshot({ path: path.join(OUT_DIR, '05f-exercise-settings.png') })
     await page.keyboard.press('Escape')
     await waitSettle(page, 500)
+    // The closing sheet hides the page from getByRole until it is gone (longer on a busy computer).
+    await page.getByRole('button', { name: 'Réordonner' }).first().waitFor({ timeout: 5000 }).catch(() => {})
     recordCheck(
       'Drag handles are always visible on exercise cards',
       (await page.getByRole('button', { name: 'Réordonner' }).count()) >= 2,
@@ -414,7 +416,7 @@ async function runAudit() {
     // 11. Workout Builder Drawer
     await page.getByRole('button', { name: 'Créer' }).first().click()
     await waitSettle(page, 250)
-    await page.getByText('Nouveau workout', { exact: true }).click()
+    await page.getByText('Nouvelle séance', { exact: true }).click()
     await waitSettle(page, 500)
     await checkNoHorizontalOverflow(page, '11-workout-builder')
     await page.screenshot({ path: path.join(OUT_DIR, '11-workout-builder.png') })

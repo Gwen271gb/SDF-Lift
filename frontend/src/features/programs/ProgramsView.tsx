@@ -7,6 +7,7 @@ import {
   Dumbbell,
   FolderPlus,
   Heart,
+  Minus,
   MoreVertical,
   Pencil,
   Play,
@@ -235,6 +236,7 @@ export function ProgramsView({
       <section className="space-y-3">
         <button
           type="button"
+          aria-expanded={programsOpen}
           onClick={() => setProgramsOpen((v) => !v)}
           className="flex w-full items-center justify-between px-1 text-left"
         >
@@ -288,7 +290,7 @@ export function ProgramsView({
                           }}
                         />
                         <span className="text-[10px] font-semibold text-on-surface-variant">
-                          Sem. {prog.currentWeek}/{prog.weeksCount}
+                          {t('Sem.', 'Wk.')} {prog.currentWeek}/{prog.weeksCount}
                         </span>
                       </div>
                       <div>
@@ -311,7 +313,7 @@ export function ProgramsView({
       {/* Section Workouts (séances préfaites colorées) */}
       <section className="space-y-3">
         <SectionHeader
-          title={t('Mes workouts', 'My workouts')}
+          title={t('Mes séances', 'My workouts')}
           subtitle={t(`${templates.length} modèles · touche pour voir`, `${templates.length} templates · tap to view`)}
           actions={
             templates.length >= 2 && (
@@ -328,21 +330,19 @@ export function ProgramsView({
         />
 
         {templates.length === 0 ? (
-          <BentoBox span={2} className="space-y-3 p-5 text-center">
-            <p className="text-body-medium text-on-surface-variant">
-              {t(
-                'Aucun workout enregistré. Crée un modèle réutilisable (exercices, séries, couleur) ou suis un programme depuis le bouton +.',
-                'No saved workouts yet. Build a reusable template or follow a program from the + button.',
-              )}
-            </p>
-            <Button
-              size="sm"
-              onClick={onCreateTemplate}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              {t('Créer un workout', 'Create a workout')}
-            </Button>
-          </BentoBox>
+          <EmptyState
+            icon={Dumbbell}
+            title={t('Aucune séance enregistrée', 'No saved workouts yet')}
+            description={t(
+              'Crée un modèle réutilisable (exercices, séries, couleur) ou suis un programme depuis le bouton +.',
+              'Build a reusable template or follow a program from the + button.',
+            )}
+            actions={
+              <Button size="sm" icon={Plus} onClick={onCreateTemplate}>
+                {t('Créer une séance', 'Create a workout')}
+              </Button>
+            }
+          />
         ) : reorderMode ? (
           <SortableList
             items={templates}
@@ -369,7 +369,7 @@ export function ProgramsView({
           icon={Dumbbell}
           shape="cookie4"
           tone="primary"
-          label={t('Nouveau workout', 'New workout')}
+          label={t('Nouvelle séance', 'New workout')}
           description={t('Séance préfaite, avec couleur et surcharge progressive', 'Template with color tag and progressive overload')}
           onClick={() => {
             setCreateMenuOpen(false)
@@ -407,7 +407,7 @@ export function ProgramsView({
         />
         <ActionItem
           icon={Pencil}
-          label={t('Modifier le workout', 'Edit workout')}
+          label={t('Modifier la séance', 'Edit workout')}
           onClick={() => {
             const tpl = menuTemplate
             setMenuTemplate(null)
@@ -420,7 +420,7 @@ export function ProgramsView({
           onClick={() => {
             if (menuTemplate) duplicateTemplate(menuTemplate.id)
             setMenuTemplate(null)
-            toast.success(t('Workout dupliqué', 'Workout duplicated'))
+            toast.success(t('Séance dupliquée', 'Workout duplicated'))
           }}
         />
         <ActionItem
@@ -430,7 +430,7 @@ export function ProgramsView({
           onClick={() => {
             if (menuTemplate) deleteTemplate(menuTemplate.id)
             setMenuTemplate(null)
-            toast.success(t('Workout supprimé', 'Workout deleted'))
+            toast.success(t('Séance supprimée', 'Workout deleted'))
           }}
         />
       </ActionSheet>
@@ -477,23 +477,28 @@ export function ProgramsView({
 
             <div className="mb-3 flex items-center justify-between rounded-2xl bg-surface-container-lowest/45 px-3.5 py-2.5 text-body-small">
               <span className="text-on-surface-variant">{t('Progression semaine', 'Weekly progression')}</span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
+              <div className="flex items-center gap-1.5">
+                <IconButton
+                  size="sm"
+                  variant="tonal"
+                  icon={Minus}
+                  label={t('Semaine précédente', 'Previous week')}
+                  disabled={openedFolder.currentWeek <= 1}
                   onClick={() =>
                     updateProgramFolder(openedFolder.id, {
                       currentWeek: Math.max(1, openedFolder.currentWeek - 1),
                     })
                   }
-                  className="rounded-full bg-on-surface/10 px-2.5 py-1 text-on-surface"
-                >
-                  -
-                </button>
-                <span className="font-bold text-on-surface tabular-nums">
-                  S{openedFolder.currentWeek}
+                />
+                <span className="min-w-8 text-center font-bold text-on-surface tabular-nums">
+                  {t('S', 'W')}{openedFolder.currentWeek}
                 </span>
-                <button
-                  type="button"
+                <IconButton
+                  size="sm"
+                  variant="tonal"
+                  icon={Plus}
+                  label={t('Semaine suivante', 'Next week')}
+                  disabled={openedFolder.currentWeek >= openedFolder.weeksCount}
                   onClick={() =>
                     updateProgramFolder(openedFolder.id, {
                       currentWeek: Math.min(
@@ -502,29 +507,31 @@ export function ProgramsView({
                       ),
                     })
                   }
-                  className="rounded-full bg-on-surface/10 px-2.5 py-1 text-on-surface"
-                >
-                  +
-                </button>
+                />
               </div>
             </div>
 
             <div className="no-scrollbar flex-1 space-y-2 overflow-y-auto pb-4">
               {openedFolder.templateIds.length === 0 ? (
-                <div className="bento-surface space-y-2.5 rounded-2xl p-4 text-center">
-                  <p className="text-body-small text-outline">
-                    {t(
-                      'Aucune séance liée à ce programme.',
-                      'No workouts linked to this program yet.',
-                    )}
-                  </p>
-                  <Button
-                    size="xs"
-                    onClick={() => openEditFolderModal(openedFolder)}
-                  >
-                    {t('Ajouter des séances', 'Add workouts')}
-                  </Button>
-                </div>
+                <EmptyState
+                  compact
+                  icon={FolderPlus}
+                  shape="clamShell"
+                  title={t('Aucune séance liée', 'No linked workouts')}
+                  description={t(
+                    'Ajoute des séances à ce programme.',
+                    'Add workouts to this program.',
+                  )}
+                  actions={
+                    <Button
+                      size="xs"
+                      variant="tonal"
+                      onClick={() => openEditFolderModal(openedFolder)}
+                    >
+                      {t('Ajouter', 'Add')}
+                    </Button>
+                  }
+                />
               ) : (
                 openedFolder.templateIds.map((tid) => {
                   const tpl = templates.find((t) => t.id === tid)
@@ -570,6 +577,7 @@ export function ProgramsView({
             type="text"
             value={folderName}
             onChange={(e) => setFolderName(e.target.value)}
+            aria-label={t('Nom du programme', 'Program name')}
             placeholder={t('Nom du programme (ex: Bloc Hypertrophie)', 'Program name (e.g. Hypertrophy Block)')}
             className="w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3.5 py-3 text-body-medium font-semibold text-on-surface outline-none"
           />
@@ -579,6 +587,7 @@ export function ProgramsView({
               type="text"
               value={folderFreq}
               onChange={(e) => setFolderFreq(e.target.value)}
+              aria-label={t('Fréquence', 'Frequency')}
               placeholder={t('Fréquence', 'Frequency')}
               className="rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3 py-2.5 text-on-surface outline-none"
             />
@@ -616,7 +625,7 @@ export function ProgramsView({
 
           <div className="space-y-1.5">
             <p className="font-semibold text-on-surface-variant">
-              Inclure des workouts ({folderTplIds.length})
+              {t('Inclure des séances', 'Include workouts')} ({folderTplIds.length})
             </p>
             {templates.map((t) => {
               const selected = folderTplIds.includes(t.id)

@@ -4,6 +4,7 @@ import {
   startTransition,
   Suspense,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentType,
@@ -197,6 +198,72 @@ function AppShell() {
   const isHomeHero =
     activeTab === 'home' && !logbookOpen && !(activeSession && activeSessionOpen)
 
+  // Same element while only a drawer opens or closes: the page behind it (charts, lists) is not
+  // rendered again. Data changes still reach it through the context, and the handlers only use
+  // state setters and startActiveSession.
+  const workoutShown = Boolean(activeSession && activeSessionOpen)
+  const page = useMemo(
+    () => (
+      <Suspense fallback={<ViewFallback />}>
+      {workoutShown ? (
+        <ActiveWorkoutView onOpenGlobalSettings={openGlobalSettings} />
+      ) : logbookOpen ? (
+        <TrainingLogView
+          initialSelectedWorkoutId={logbookSelectedId}
+          onSelectedWorkoutChange={setLogbookSelectedId}
+          onBack={() => {
+            setLogbookOpen(false)
+            setLogbookSelectedId(null)
+          }}
+          onTrainAgain={startFromLog}
+        />
+      ) : (
+        <>
+          {activeTab === 'home' && (
+            <HomeView
+              onOpenLogbook={() => {
+                setLogbookOpen(true)
+                setLogbookSelectedId(null)
+              }}
+              onSelectLoggedWorkout={openLogDetail}
+              onTrainAgain={startFromLog}
+              onStartWorkout={() => setLauncherOpen(true)}
+            />
+          )}
+
+          {activeTab === 'stats' && <StatsView />}
+
+          {activeTab === 'programs' && (
+            <ProgramsView
+              onStartTemplate={startFromTemplate}
+              onCreateTemplate={openCreateTemplate}
+              onEditTemplate={openEditTemplate}
+            />
+          )}
+
+          {activeTab === 'profile' && (
+            <ProfileView
+              key={`${profileSubView}-${settingsSubPage}-${profileKey}`}
+              initialSubView={profileSubView}
+              initialSettingsSubPage={settingsSubPage}
+              onOpenLogbook={() => {
+                setLogbookSelectedId(null)
+                setLogbookOpen(true)
+              }}
+              onOpenPrograms={() => handleTabChange('programs')}
+            />
+          )}
+        </>
+      )}
+      </Suspense>
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      workoutShown, logbookOpen, logbookSelectedId, activeTab, profileSubView, settingsSubPage, profileKey,
+      startActiveSession, setActiveSessionOpen, lang,
+    ],
+  )
+
   return (
     <PhonePreviewShell
       statusBarTone={isHomeHero ? 'home-hero' : 'default'}
@@ -239,58 +306,7 @@ function AppShell() {
           activeSession ? 'pb-44' : 'pb-28',
         )}
       >
-        <Suspense fallback={<ViewFallback />}>
-        {activeSession && activeSessionOpen ? (
-          <ActiveWorkoutView onOpenGlobalSettings={openGlobalSettings} />
-        ) : logbookOpen ? (
-          <TrainingLogView
-            initialSelectedWorkoutId={logbookSelectedId}
-            onSelectedWorkoutChange={setLogbookSelectedId}
-            onBack={() => {
-              setLogbookOpen(false)
-              setLogbookSelectedId(null)
-            }}
-            onTrainAgain={startFromLog}
-          />
-        ) : (
-          <>
-            {activeTab === 'home' && (
-              <HomeView
-                onOpenLogbook={() => {
-                  setLogbookOpen(true)
-                  setLogbookSelectedId(null)
-                }}
-                onSelectLoggedWorkout={openLogDetail}
-                onTrainAgain={startFromLog}
-                onStartWorkout={() => setLauncherOpen(true)}
-              />
-            )}
-
-            {activeTab === 'stats' && <StatsView />}
-
-            {activeTab === 'programs' && (
-              <ProgramsView
-                onStartTemplate={startFromTemplate}
-                onCreateTemplate={openCreateTemplate}
-                onEditTemplate={openEditTemplate}
-              />
-            )}
-
-            {activeTab === 'profile' && (
-              <ProfileView
-                key={`${profileSubView}-${settingsSubPage}-${profileKey}`}
-                initialSubView={profileSubView}
-                initialSettingsSubPage={settingsSubPage}
-                onOpenLogbook={() => {
-                  setLogbookSelectedId(null)
-                  setLogbookOpen(true)
-                }}
-                onOpenPrograms={() => handleTabChange('programs')}
-              />
-            )}
-          </>
-        )}
-        </Suspense>
+        {page}
       </main>
     </PhonePreviewShell>
   )

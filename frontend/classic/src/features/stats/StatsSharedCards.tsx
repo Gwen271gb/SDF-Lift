@@ -122,7 +122,7 @@ export function ColorDistributionCard({
             {t('Répartition par couleur', 'Color distribution')}
           </p>
           <p className="text-xs text-zinc-500">
-            {t('Basé sur la couleur attribuée à tes workouts', 'Based on the color assigned to your workouts')}
+            {t('Basé sur la couleur attribuée à tes séances', 'Based on the color assigned to your workouts')}
           </p>
         </div>
         {showPin && (

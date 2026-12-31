@@ -394,6 +394,7 @@ export function SettingsView({
             <div className="flex items-center justify-between gap-2 px-4 py-3.5">
               <button
                 type="button"
+                aria-expanded={soundPickerOpen}
                 onClick={() => setSoundPickerOpen((v) => !v)}
                 className="flex-1 text-left"
               >
@@ -402,7 +403,7 @@ export function SettingsView({
                 </p>
                 <p className="text-outline">{currentSoundLabel}</p>
               </button>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
                 {currentSound !== 'silent' && (
                   <IconButton
                     size="sm"
@@ -413,9 +414,10 @@ export function SettingsView({
                 )}
                 <button
                   type="button"
+                  aria-expanded={soundPickerOpen}
                   onClick={() => setSoundPickerOpen((v) => !v)}
                   aria-label={t('Choisir le son de notification', 'Choose notification sound')}
-                  className="flex h-7 w-6 items-center justify-center text-outline"
+                  className="state-layer -mr-2 flex h-10 w-10 items-center justify-center rounded-full text-outline"
                 >
                   <ChevronRight
                     className={cn(
@@ -819,14 +821,14 @@ export function SettingsView({
               className="flex items-center justify-between gap-2 px-3.5 py-2.5"
             >
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-on-surface/[0.05] text-label-small font-semibold text-on-surface tabular-nums">
-                W{idx + 1}
+                {t('É', 'W')}{idx + 1}
               </span>
 
               {/* Pourcentage */}
-              <div className="flex items-center gap-1 rounded-full border border-outline-variant/50 bg-surface-container-lowest/45 px-1.5 py-1">
+              <div className="flex items-center gap-1 rounded-full border border-outline-variant/50 bg-surface-container-lowest/45 px-1 py-0.5">
                 <IconButton
                   variant="standard"
-                  size="xs"
+                  size="sm"
                   icon={Minus}
                   label={t(`Diminuer le pourcentage série ${idx + 1}`, `Decrease percentage for set ${idx + 1}`)}
                   onClick={() => updateStep(idx, { percent: s.percent - 5 })}
@@ -838,6 +840,7 @@ export function SettingsView({
                     min={5}
                     max={100}
                     value={s.percent}
+                    aria-label={t(`Pourcentage série ${idx + 1}`, `Percentage for set ${idx + 1}`)}
                     onValueChange={(v) =>
                       updateStep(idx, {
                         percent: v,
@@ -849,7 +852,7 @@ export function SettingsView({
                 </div>
                 <IconButton
                   variant="standard"
-                  size="xs"
+                  size="sm"
                   icon={Plus}
                   label={t(`Augmenter le pourcentage série ${idx + 1}`, `Increase percentage for set ${idx + 1}`)}
                   onClick={() => updateStep(idx, { percent: s.percent + 5 })}
@@ -1274,7 +1277,7 @@ export function SettingsView({
   if (subPage === 'colors') {
     return (
       <div className="space-y-4">
-        {renderSubHeader(t('Couleurs des workouts', 'Workout colors'), t('Étiquettes visuelles libres', 'Free visual labels'))}
+        {renderSubHeader(t('Couleurs des séances', 'Workout colors'), t('Étiquettes visuelles libres', 'Free visual labels'))}
 
         <p className="px-1 text-body-medium text-on-surface-variant">
           {t("Les couleurs servent uniquement à organiser visuellement tes modèles et ton journal. Donne-leur le nom que tu veux.", 'Colors only organize your templates and log visually. Name them however you like.')}
@@ -1453,7 +1456,7 @@ export function SettingsView({
 
           <ListRow
             icon={Palette}
-            label={t('Couleurs des workouts', 'Workout colors')}
+            label={t('Couleurs des séances', 'Workout colors')}
             onClick={() => setSubPage('colors')}
           />
         </BentoBox>

@@ -1,4 +1,5 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
+import { getSecret, removeSecret, setSecret } from './secretStore'
 import type { SyncDocWire } from './sync'
 
 const AUTH_KEY = 'sdf_lift_auth_v1'
@@ -138,7 +139,7 @@ export function getApiBaseUrl(native: boolean = isNativeApp()): string | null {
 
 export function loadAuth(): AuthState | null {
   try {
-    const raw = localStorage.getItem(AUTH_KEY)
+    const raw = getSecret(AUTH_KEY)
     if (!raw) return null
     const a = JSON.parse(raw) as Partial<AuthState>
     if (
@@ -157,7 +158,7 @@ export function loadAuth(): AuthState | null {
 
 export function saveAuth(auth: AuthState): void {
   try {
-    localStorage.setItem(AUTH_KEY, JSON.stringify(auth))
+    setSecret(AUTH_KEY, JSON.stringify(auth))
   } catch {
     // ignore quota errors
   }
@@ -165,7 +166,7 @@ export function saveAuth(auth: AuthState): void {
 
 export function clearAuth(): void {
   try {
-    localStorage.removeItem(AUTH_KEY)
+    removeSecret(AUTH_KEY)
   } catch {
     // ignore
   }
@@ -184,7 +185,7 @@ function currentServerId(): string {
 
 export function loadServerKey(): string | null {
   try {
-    const raw = localStorage.getItem(SERVER_KEY_STORAGE)
+    const raw = getSecret(SERVER_KEY_STORAGE)
     if (!raw) return null
     const v = JSON.parse(raw) as { server?: unknown; key?: unknown }
     if (typeof v.key === 'string' && v.key && v.server === currentServerId()) return v.key
@@ -196,7 +197,7 @@ export function loadServerKey(): string | null {
 
 export function saveServerKey(key: string): void {
   try {
-    localStorage.setItem(
+    setSecret(
       SERVER_KEY_STORAGE,
       JSON.stringify({ server: currentServerId(), key: key.trim() }),
     )
@@ -207,7 +208,7 @@ export function saveServerKey(key: string): void {
 
 export function clearServerKey(): void {
   try {
-    localStorage.removeItem(SERVER_KEY_STORAGE)
+    removeSecret(SERVER_KEY_STORAGE)
   } catch {
     // ignore
   }

@@ -2,6 +2,8 @@ import { getCatalogLanguage, getExerciseById, getMuscleLabel } from '@/data/exer
 import { getWorkoutColor } from '@/data/workoutColors'
 import type { BodyMuscleId } from '@/features/stats/strengthlogBodyPaths'
 import { formatFrenchNumber } from '@/lib/utils'
+import { formatDate, newestFirst, oldestFirst, workoutTimeMs } from '../../../src/lib/logsOrder'
+import { findExerciseEntry, mergeEntriesByExercise } from '../../../src/lib/workoutEntries'
 import type {
   LoggedWorkout,
   OneRMFormula,
@@ -145,13 +147,11 @@ export function filterLogsByPeriod(
   const days = PERIOD_DAYS[period]
   const endMs = referenceNow.getTime()
 
-  const sorted = [...logs].sort(
-    (a, b) => new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime(),
-  )
+  const sorted = oldestFirst(logs)
 
   if (days === null) {
     return {
-      current: sorted.filter((l) => new Date(l.startedAt).getTime() <= endMs),
+      current: sorted.filter((l) => workoutTimeMs(l) <= endMs),
       previous: [],
     }
   }
@@ -162,11 +162,11 @@ export function filterLogsByPeriod(
 
   return {
     current: sorted.filter((l) => {
-      const t = new Date(l.startedAt).getTime()
+      const t = workoutTimeMs(l)
       return t > startMs && t <= endMs
     }),
     previous: sorted.filter((l) => {
-      const t = new Date(l.startedAt).getTime()
+      const t = workoutTimeMs(l)
       return t > prevStartMs && t <= startMs
     }),
   }
@@ -273,7 +273,7 @@ function buildBuckets(
   const values = new Array<number>(bucketCount).fill(0)
 
   for (const w of logs) {
-    const t = new Date(w.startedAt).getTime()
+    const t = workoutTimeMs(w)
     const rawIdx = Math.floor((t - startMs) / bucketSize)
     const idx = Math.max(0, Math.min(bucketCount - 1, rawIdx))
     const val = getWorkoutMetricValue(w, metric)
@@ -301,7 +301,7 @@ function buildBuckets(
     let label = ''
     if (includeLabels) {
       const d = new Date(startMs + (idx + 0.5) * bucketSize)
-      label = d.toLocaleDateString(loc(), {
+      label = formatDate(d, loc(), {
         day: '2-digit',
         month: 'short',
       })
@@ -436,7 +436,7 @@ export function computeWeeksSpan(
     return days / 7
   }
   if (logs.length === 0) return 1
-  const times = logs.map((l) => new Date(l.startedAt).getTime())
+  const times = logs.map((l) => workoutTimeMs(l))
   const minT = Math.min(...times)
   return Math.max(
     1,
@@ -446,8 +446,8 @@ export function computeWeeksSpan(
 
 export function getEarliestWorkoutLabel(logs: LoggedWorkout[]): string | null {
   if (logs.length === 0) return null
-  const minT = Math.min(...logs.map((l) => new Date(l.startedAt).getTime()))
-  return new Date(minT).toLocaleDateString(loc(), {
+  const minT = Math.min(...logs.map((l) => workoutTimeMs(l)))
+  return formatDate(new Date(minT), loc(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -805,7 +805,7 @@ export function computeMonthlyDotCalendars(
     const year = firstOfMonth.getFullYear()
     const monthIdx = firstOfMonth.getMonth()
     const monthKey = `${year}-${String(monthIdx + 1).padStart(2, '0')}`
-    const rawLabel = firstOfMonth.toLocaleDateString(loc(), { month: 'long' })
+    const rawLabel = formatDate(firstOfMonth, loc(), { month: 'long' })
     const label = rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1)
 
     const startOffset = getWeekDayOffset(firstOfMonth) // 0=début de semaine .. 6=fin de semaine
@@ -883,7 +883,7 @@ export function computeConsistencyGrid(
   for (let wIdx = weeksCount - 1; wIdx >= 0; wIdx -= 1) {
     const monday = new Date(currentMonday)
     monday.setDate(currentMonday.getDate() - wIdx * 7)
-    const weekLabel = monday.toLocaleDateString(loc(), {
+    const weekLabel = formatDate(monday, loc(), {
       day: '2-digit',
       month: 'short',
     })
@@ -944,7 +944,7 @@ export function computeWeeklyStackedHistory(
     end.setDate(start.getDate() + 7)
 
     const inWeek = logs.filter((l) => {
-      const t = new Date(l.startedAt).getTime()
+      const t = workoutTimeMs(l)
       return t >= start.getTime() && t < end.getTime()
     })
 
@@ -960,7 +960,7 @@ export function computeWeeklyStackedHistory(
     }
 
     buckets.push({
-      weekLabel: start.toLocaleDateString(loc(), {
+      weekLabel: formatDate(start, loc(), {
         day: '2-digit',
         month: 'short',
       }),
@@ -1016,9 +1016,7 @@ export function computeExerciseStats(
   exerciseId: string,
   referenceNow: Date = new Date(),
 ): ExerciseStatsSummary {
-  const sorted = [...logs].sort(
-    (a, b) => new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime(),
-  )
+  const sorted = oldestFirst(logs)
 
   const sessions: ExerciseSessionPoint[] = []
   const repMaxTargets = [1, 3, 5, 8, 10, 12]
@@ -1037,13 +1035,13 @@ export function computeExerciseStats(
   let totalLifetimeVolumeKg = 0
 
   for (const w of sorted) {
-    const entry = w.entries.find((e) => e.exerciseId === exerciseId)
+    const entry = findExerciseEntry(w.entries, exerciseId)
     if (!entry) continue
     const validSets = entry.sets.filter((s) => s.reps > 0)
     if (validSets.length === 0) continue
 
     const dateObj = new Date(w.startedAt)
-    const dateLabel = dateObj.toLocaleDateString(loc(), {
+    const dateLabel = formatDate(dateObj, loc(), {
       day: '2-digit',
       month: 'short',
     })
@@ -1125,36 +1123,43 @@ export interface WorkoutHighlightPR {
   valueLabel: string
 }
 
-/** Détecte les PRs battus lors d'une séance précise par rapport aux séances antérieures */
-export function computeWorkoutHighlights(
-  targetWorkout: LoggedWorkout,
-  allLogs: LoggedWorkout[],
-): WorkoutHighlightPR[] {
-  const targetTime = new Date(targetWorkout.startedAt).getTime()
-  const priorLogs = allLogs.filter(
-    (l) => l.id !== targetWorkout.id && new Date(l.startedAt).getTime() < targetTime,
-  )
+interface ExerciseBest {
+  weightKg: number
+  oneRm: number
+}
 
+/** Raises the bests of each exercise with the sets of a workout. */
+function addToBests(bests: Map<string, ExerciseBest>, workout: LoggedWorkout) {
+  for (const e of workout.entries) {
+    let best = bests.get(e.exerciseId)
+    for (const s of e.sets) {
+      if (s.reps <= 0) continue
+      if (!best) {
+        best = { weightKg: 0, oneRm: 0 }
+        bests.set(e.exerciseId, best)
+      }
+      const est = estimateOneRepMax(s.weightKg, s.reps)
+      if (est > best.oneRm) best.oneRm = est
+      if (s.weightKg > best.weightKg) best.weightKg = s.weightKg
+    }
+  }
+}
+
+function highlightsAgainst(
+  targetWorkout: LoggedWorkout,
+  priorBests: Map<string, ExerciseBest>,
+): WorkoutHighlightPR[] {
   const highlights: WorkoutHighlightPR[] = []
 
-  for (const entry of targetWorkout.entries) {
+  for (const entry of mergeEntriesByExercise(targetWorkout.entries)) {
     const validSets = entry.sets.filter((s) => s.reps > 0)
     if (validSets.length === 0) continue
     const def = getExerciseById(entry.exerciseId)
     if (!def) continue
 
-    let priorBest1RM = 0
-    let priorBestWeight = 0
-    for (const pl of priorLogs) {
-      const pe = pl.entries.find((e) => e.exerciseId === entry.exerciseId)
-      if (!pe) continue
-      for (const s of pe.sets) {
-        if (s.reps <= 0) continue
-        const est = estimateOneRepMax(s.weightKg, s.reps)
-        if (est > priorBest1RM) priorBest1RM = est
-        if (s.weightKg > priorBestWeight) priorBestWeight = s.weightKg
-      }
-    }
+    const prior = priorBests.get(entry.exerciseId)
+    const priorBest1RM = prior?.oneRm ?? 0
+    const priorBestWeight = prior?.weightKg ?? 0
 
     let bestSetForWeight: SetLog | null = null
     let bestSession1RM = 0
@@ -1189,6 +1194,38 @@ export function computeWorkoutHighlights(
   return highlights
 }
 
+/** Détecte les PRs battus lors d'une séance précise par rapport aux séances antérieures */
+export function computeWorkoutHighlights(
+  targetWorkout: LoggedWorkout,
+  allLogs: LoggedWorkout[],
+): WorkoutHighlightPR[] {
+  const targetTime = workoutTimeMs(targetWorkout)
+  const bests = new Map<string, ExerciseBest>()
+  for (const l of allLogs) {
+    if (l.id !== targetWorkout.id && workoutTimeMs(l) < targetTime) addToBests(bests, l)
+  }
+  return highlightsAgainst(targetWorkout, bests)
+}
+
+/** Total of computeWorkoutHighlights over some workouts, in one pass over the history. */
+function countHighlights(workouts: LoggedWorkout[], allLogs: LoggedWorkout[]): number {
+  const wanted = new Set(workouts)
+  const ordered = oldestFirst(allLogs)
+  const bests = new Map<string, ExerciseBest>()
+  let count = 0
+  let added = 0
+  for (const w of ordered) {
+    if (!wanted.has(w)) continue
+    // Only strictly earlier workouts count as "before".
+    while (added < ordered.length && workoutTimeMs(ordered[added]) < workoutTimeMs(w)) {
+      addToBests(bests, ordered[added])
+      added += 1
+    }
+    count += highlightsAgainst(w, bests).length
+  }
+  return count
+}
+
 export interface MonthlyReportSummary {
   monthKey: string
   label: string
@@ -1216,7 +1253,7 @@ export function getAvailableReportMonths(
     .sort((a, b) => b.localeCompare(a))
     .map((key) => {
       const [y, m] = key.split('-').map(Number)
-      const label = new Date(y, m - 1, 1).toLocaleDateString(loc(), {
+      const label = formatDate(new Date(y, m - 1, 1), loc(), {
         month: 'long',
         year: 'numeric',
       })
@@ -1238,11 +1275,10 @@ function buildPeriodicReport(
     string,
     { name: string; sessions: number; sets: number; volumeKg: number }
   >()
-  let prsHitCount = 0
+  const prsHitCount = countHighlights(periodLogs, allLogs)
 
   for (const w of periodLogs) {
-    prsHitCount += computeWorkoutHighlights(w, allLogs).length
-    for (const e of w.entries) {
+    for (const e of mergeEntriesByExercise(w.entries)) {
       const def = getExerciseById(e.exerciseId)
       if (!def) continue
       const working = e.sets.filter((s) => !isWarmupSet(s))
@@ -1285,7 +1321,7 @@ export function computeMonthlyReport(
   const monthLogs = logs.filter((l) => l.startedAt.startsWith(monthKey))
   const prevLogs = logs.filter((l) => l.startedAt.startsWith(prevKey))
 
-  const labelRaw = new Date(year, month - 1, 1).toLocaleDateString(loc(), {
+  const labelRaw = formatDate(new Date(year, month - 1, 1), loc(), {
     month: 'long',
     year: 'numeric',
   })
@@ -1338,7 +1374,7 @@ function getMondayKey(d: Date): { key: string; label: string; full: string } {
   const dow = (copy.getDay() + 6) % 7
   copy.setDate(copy.getDate() - dow)
   const key = `${copy.getFullYear()}-${String(copy.getMonth() + 1).padStart(2, '0')}-${String(copy.getDate()).padStart(2, '0')}`
-  const label = copy.toLocaleDateString(loc(), {
+  const label = formatDate(copy, loc(), {
     day: '2-digit',
     month: 'short',
   })
@@ -1381,8 +1417,8 @@ export function computeVolumeTrendSeries(
 
     if (granularity === 'day') {
       key = w.startedAt.slice(0, 10)
-      label = d.toLocaleDateString(loc(), { day: '2-digit', month: 'short' })
-      fullDateLabel = d.toLocaleDateString(loc(), {
+      label = formatDate(d, loc(), { day: '2-digit', month: 'short' })
+      fullDateLabel = formatDate(d, loc(), {
         weekday: 'short',
         day: '2-digit',
         month: 'short',
@@ -1395,9 +1431,9 @@ export function computeVolumeTrendSeries(
       fullDateLabel = m.full
     } else if (granularity === 'month') {
       key = w.startedAt.slice(0, 7)
-      const raw = d.toLocaleDateString(loc(), { month: 'short', year: '2-digit' })
+      const raw = formatDate(d, loc(), { month: 'short', year: '2-digit' })
       label = raw.charAt(0).toUpperCase() + raw.slice(1)
-      fullDateLabel = d.toLocaleDateString(loc(), {
+      fullDateLabel = formatDate(d, loc(), {
         month: 'long',
         year: 'numeric',
       })
@@ -1468,7 +1504,7 @@ export function computeMostTrainedExercises(
   const map = new Map<string, MostTrainedExerciseItem>()
 
   for (const w of logs) {
-    for (const e of w.entries) {
+    for (const e of mergeEntriesByExercise(w.entries)) {
       const def = getExerciseById(e.exerciseId)
       if (!def) continue
       const working = e.sets.filter((s) => !s.isWarmup)
@@ -1506,7 +1542,7 @@ export function computeMostTrainedExercises(
         cur.volumeKg += Math.round(vol)
         if (maxW > cur.bestWeightKg) cur.bestWeightKg = maxW
         if (max1RM > cur.best1RM) cur.best1RM = max1RM
-        if (new Date(w.startedAt).getTime() > new Date(cur.lastDoneIso).getTime()) {
+        if (workoutTimeMs(w) > new Date(cur.lastDoneIso).getTime()) {
           cur.lastDoneIso = w.startedAt
         }
       }
@@ -1547,7 +1583,7 @@ export function computeExerciseRecordsTable(
       : logs.filter((w) => new Date(w.startedAt).getFullYear() === yearFilter)
 
   for (const w of filtered) {
-    const entry = w.entries.find((e) => e.exerciseId === exerciseId)
+    const entry = findExerciseEntry(w.entries, exerciseId)
     if (!entry) continue
     for (const s of entry.sets) {
       // Échauffements inclus dans les records/PRs (règle A2)
@@ -1559,7 +1595,7 @@ export function computeExerciseRecordsTable(
         !existing ||
         candidate > existing.secondary ||
         (candidate === existing.secondary &&
-          new Date(w.startedAt).getTime() > new Date(existing.dateIso).getTime())
+          workoutTimeMs(w) > new Date(existing.dateIso).getTime())
       ) {
         bestByKey.set(key, {
           secondary: candidate,
@@ -1576,7 +1612,7 @@ export function computeExerciseRecordsTable(
       primaryValue,
       secondaryValue: data.secondary,
       dateIso: data.dateIso,
-      dateLabel: new Date(data.dateIso).toLocaleDateString(loc(), {
+      dateLabel: formatDate(new Date(data.dateIso), loc(), {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
@@ -1617,13 +1653,11 @@ export function computeExerciseHistory(
   logs: LoggedWorkout[],
   exerciseId: string,
 ): ExerciseHistorySession[] {
-  const sorted = [...logs].sort(
-    (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
-  )
+  const sorted = newestFirst(logs)
   const history: ExerciseHistorySession[] = []
 
   for (const w of sorted) {
-    const entry = w.entries.find((e) => e.exerciseId === exerciseId)
+    const entry = findExerciseEntry(w.entries, exerciseId)
     if (!entry || entry.sets.length === 0) continue
 
     let best1RM = 0
@@ -1641,7 +1675,7 @@ export function computeExerciseHistory(
       workoutTitle: w.title,
       colorId: w.colorId,
       dateIso: w.startedAt,
-      dateLabel: new Date(w.startedAt).toLocaleDateString(loc(), {
+      dateLabel: formatDate(new Date(w.startedAt), loc(), {
         weekday: 'short',
         day: '2-digit',
         month: 'short',
@@ -1676,9 +1710,7 @@ export interface PrHitItem {
 }
 
 export function computeAllPrHits(logs: LoggedWorkout[]): PrHitItem[] {
-  const chronological = [...logs].sort(
-    (a, b) => new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime(),
-  )
+  const chronological = oldestFirst(logs)
 
   const recordByExercise = new Map<
     string,
@@ -1688,13 +1720,13 @@ export function computeAllPrHits(logs: LoggedWorkout[]): PrHitItem[] {
 
   for (const w of chronological) {
     const dateObj = new Date(w.startedAt)
-    const dateLabel = dateObj.toLocaleDateString(loc(), {
+    const dateLabel = formatDate(dateObj, loc(), {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
     })
 
-    for (const entry of w.entries) {
+    for (const entry of mergeEntriesByExercise(w.entries)) {
       const def = getExerciseById(entry.exerciseId)
       if (!def) continue
       const validSets = entry.sets.filter((s) => s.reps > 0)
@@ -1873,9 +1905,7 @@ export function computeQuickExerciseStats(
   logs: LoggedWorkout[],
   exerciseId: string,
 ): QuickExerciseStats {
-  const sorted = [...logs].sort(
-    (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
-  )
+  const sorted = newestFirst(logs)
 
   let best1RM = 0
   let bestWeightKg = 0
@@ -1885,7 +1915,7 @@ export function computeQuickExerciseStats(
   let lastAvgRir: number | null = null
 
   for (const w of sorted) {
-    const entry = w.entries.find((e) => e.exerciseId === exerciseId)
+    const entry = findExerciseEntry(w.entries, exerciseId)
     if (!entry || entry.sets.length === 0) continue
 
     for (const s of entry.sets) {
@@ -1895,7 +1925,7 @@ export function computeQuickExerciseStats(
     }
 
     if (lastSessionDateLabel === null) {
-      lastSessionDateLabel = new Date(w.startedAt).toLocaleDateString(loc(), {
+      lastSessionDateLabel = formatDate(new Date(w.startedAt), loc(), {
         day: '2-digit',
         month: 'short',
       })
@@ -1933,6 +1963,3 @@ export function computeQuickExerciseStats(
     lastAvgRir,
   }
 }
-
-
-

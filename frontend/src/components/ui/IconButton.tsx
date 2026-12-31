@@ -54,9 +54,21 @@ const SELECTED: Record<IconButtonVariant, string> = {
   success: 'bg-success text-on-success',
 }
 
-const SIZE: Record<IconButtonSize, { px: number; box: string; icon: string }> = {
-  xs: { px: 24, box: 'h-6 w-6', icon: 'h-3.5 w-3.5' },
-  sm: { px: IconButtonXSmall.ContainerHeight, box: 'h-8 w-8', icon: 'h-[18px] w-[18px]' },
+const SIZE: Record<IconButtonSize, { px: number; box: string; icon: string; hitSlop?: string }> = {
+  // Extended invisible touch target via ::after (::before is used by `state-layer`).
+  // Horizontal expansion stays at 2px/side so adjacent buttons with `gap-1` (4px) never overlap.
+  xs: {
+    px: 24,
+    box: 'h-6 w-6',
+    icon: 'h-3.5 w-3.5',
+    hitSlop: "after:content-[''] after:absolute after:-inset-y-2.5 after:-inset-x-0.5 disabled:after:pointer-events-none",
+  },
+  sm: {
+    px: IconButtonXSmall.ContainerHeight,
+    box: 'h-8 w-8',
+    icon: 'h-[18px] w-[18px]',
+    hitSlop: "after:content-[''] after:absolute after:-inset-y-1.5 after:-inset-x-0.5 disabled:after:pointer-events-none",
+  },
   md: { px: IconButtonSmall.ContainerHeight, box: 'h-10 w-10', icon: 'h-5 w-5' },
   lg: { px: 48, box: 'h-12 w-12', icon: 'h-6 w-6' },
   xl: { px: IconButtonMedium.ContainerHeight, box: 'h-14 w-14', icon: 'h-6 w-6' },
@@ -126,6 +138,7 @@ export function IconButton({
         'state-layer flex shrink-0 items-center justify-center select-none',
         'disabled:cursor-not-allowed disabled:opacity-[0.38]',
         s.box,
+        s.hitSlop,
         wide && 'w-auto',
         wide && (size === 'xxl' ? 'px-12' : size === 'xl' ? 'px-6' : 'px-4'),
         selected ? SELECTED[variant] : VARIANT[variant],

@@ -17,8 +17,8 @@ import { ShareWorkoutCardDrawer } from '@/features/logbook/ShareWorkoutCardDrawe
 import { useI18n } from '@/lib/i18n'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout } from '@/types/workout'
+import { ActionItem, ActionSheet } from '@/components/ui/ActionSheet'
 import { IconButton } from '@/components/ui/IconButton'
-import { MenuItem } from '@/components/ui/MenuItem'
 
 interface WeekStripProps {
   onSelectLoggedWorkout: (workout: LoggedWorkout) => void
@@ -99,59 +99,53 @@ export function WeekStrip({
       </WeekCalendar>
 
       {/* Menu contextuel ⋮ de la séance du jour */}
-      {menuWorkout && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/75 px-4 backdrop-blur-md"
-          onClick={() => setMenuWorkout(null)}
-        >
-          <div
-            className="m3-menu w-full max-w-sm"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 py-3">
-              <p className="truncate text-body-medium font-bold text-on-surface">
-                {menuWorkout.title}
-              </p>
-              <p className="text-label-small text-outline">
-                {menuWorkout.entries.length}{' '}
-                {t('exercices', 'exercises')} · {menuWorkout.durationMinutes} min
-              </p>
-            </div>
-            <MenuItem
+      <ActionSheet
+        open={Boolean(menuWorkout)}
+        onOpenChange={(open) => {
+          if (!open) setMenuWorkout(null)
+        }}
+        title={menuWorkout?.title ?? ''}
+        description={
+          menuWorkout
+            ? `${menuWorkout.entries.length} ${t('exercices', 'exercises')} · ${menuWorkout.durationMinutes} min`
+            : undefined
+        }
+      >
+        {menuWorkout && (
+          <>
+            <ActionItem
               icon={Eye}
+              label={t('Voir le détail', 'View details')}
               onClick={() => {
                 const target = menuWorkout
                 setMenuWorkout(null)
                 onSelectLoggedWorkout(target)
               }}
-            >
-              {t('Voir le détail', 'View details')}
-            </MenuItem>
+            />
             {onTrainAgain && (
-              <MenuItem
+              <ActionItem
                 icon={Play}
-                iconClassName="text-success"
+                tone="success"
+                label={t('Refaire cette séance', 'Repeat this workout')}
                 onClick={() => {
                   const target = menuWorkout
                   setMenuWorkout(null)
                   onTrainAgain(target)
                 }}
-              >
-                {t('Refaire cette séance', 'Repeat this workout')}
-              </MenuItem>
+              />
             )}
-            <MenuItem
+            <ActionItem
               icon={Share2}
+              label={t('Partager le résumé', 'Share summary')}
               onClick={() => {
                 const target = menuWorkout
                 setMenuWorkout(null)
                 setShareWorkout(target)
               }}
-            >
-              {t('Partager le résumé', 'Share summary')}
-            </MenuItem>
-            <MenuItem
+            />
+            <ActionItem
               icon={Pencil}
+              label={t('Modifier la séance', 'Edit workout')}
               onClick={() => {
                 const target = menuWorkout
                 setMenuWorkout(null)
@@ -164,12 +158,11 @@ export function WeekStrip({
                   )
                 }
               }}
-            >
-              {t('Modifier la séance', 'Edit workout')}
-            </MenuItem>
-            <MenuItem
+            />
+            <ActionItem
               destructive
               icon={Trash2}
+              label={t('Supprimer du journal', 'Delete workout')}
               onClick={() => {
                 const deleted = menuWorkout
                 deleteLoggedWorkout(deleted.id)
@@ -185,12 +178,10 @@ export function WeekStrip({
                   },
                 )
               }}
-            >
-              {t('Supprimer du journal', 'Delete workout')}
-            </MenuItem>
-          </div>
-        </div>
-      )}
+            />
+          </>
+        )}
+      </ActionSheet>
 
       {shareWorkout && (
         <ShareWorkoutCardDrawer

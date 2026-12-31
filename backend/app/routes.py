@@ -8,23 +8,25 @@ import time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import Text, case, cast, func, select
+from sqlalchemy import Text, case, cast, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .activity import ActivityCache, Usage, load_workouts
 from .config import Settings
 from .db import get_db
 from .deps import (
     ACCOUNT_DISABLED,
     current_user,
     get_account_limiter,
+    get_activity,
     get_key_fingerprint,
     get_settings,
     rate_limit_auth,
     require_server_key,
     too_many_attempts,
 )
-from .friends import clean_text, days_ago, find_prs, parse_iso, summarize_workout
+from .friends import clean_text, days_ago, parse_iso
 from .models import Avatar, Doc, User
 from .rate_limit import SlidingWindowRateLimiter
 from .schemas import (
@@ -59,6 +61,8 @@ Cfg = Annotated[Settings, Depends(get_settings)]
 CurrentUser = Annotated[User, Depends(current_user)]
 KeyFingerprint = Annotated[str, Depends(get_key_fingerprint)]
 AccountLimiter = Annotated[SlidingWindowRateLimiter, Depends(get_account_limiter)]
+
+Activity = Annotated[ActivityCache, Depends(get_activity)]
 
 # Bumped when the app <-> server contract changes in a breaking way.
 API_VERSION = 2
@@ -260,51 +264,32 @@ def get_avatar(username: str, user: CurrentUser, db: DB) -> AvatarOut:
     )
 
 
-def _sharing_workouts(db: Session, me: User, username: str | None = None) -> list[tuple[User, dict]]:
-    query = (
-        select(User, Doc)
-        .join(Doc, Doc.user_id == User.id)
-        .where(
-            User.share_with_friends.is_(True),
-            User.disabled.is_(False),  # suspended: hidden from friends
-            User.id != me.id,
-            Doc.kind == "workout_log",
-            Doc.deleted.is_(False),
-        )
+def _sharing_friends(db: Session, me: User, username: str | None = None) -> list[User]:
+    query = select(User).where(
+        User.share_with_friends.is_(True),
+        User.disabled.is_(False),  # suspended: hidden from friends
+        User.id != me.id,
     )
     if username is not None:
         query = query.where(User.username == username)
-    rows = db.execute(query).all()
-    out = []
-    for u, d in rows:
-        item = summarize_workout(d.id, d.data)
-        if item is not None:
-            item["_synced"] = d.synced_at
-            out.append((u, item))
-    return out
+    return list(db.scalars(query.order_by(User.username)))
 
 
 @router.get("/friends", response_model=list[FriendOut])
-def friends(user: CurrentUser, db: DB) -> list[FriendOut]:
-    others = db.scalars(
-        select(User)
-        .where(User.share_with_friends.is_(True), User.disabled.is_(False), User.id != user.id)
-        .order_by(User.username)
-    ).all()
-    stats: dict[int, list] = {u.id: [] for u in others}
-    for u, item in _sharing_workouts(db, user):
-        stats[u.id].append(item)
+def friends(user: CurrentUser, db: DB, activity: Activity) -> list[FriendOut]:
+    others = _sharing_friends(db, user)
+    digests = activity.load(db, others)
     cutoff = days_ago(30)
     result = []
     for u in others:
-        items = stats[u.id]
-        last = max(items, key=lambda i: i["_dt"], default=None)
+        workouts = digests[u.id].workouts
+        last = max(workouts, key=lambda w: w.at, default=None)
         result.append(
             FriendOut(
                 username=u.username,
                 display_name=u.display_name,
-                workouts_last_30d=sum(1 for i in items if i["_dt"] >= cutoff),
-                last_workout_at=last["startedAt"] if last else None,
+                workouts_last_30d=sum(1 for w in workouts if w.at >= cutoff),
+                last_workout_at=last.started_at if last else None,
                 avatar_version=u.avatar_updated_at,
             )
         )
@@ -315,6 +300,7 @@ def friends(user: CurrentUser, db: DB) -> list[FriendOut]:
 def friends_feed(
     user: CurrentUser,
     db: DB,
+    activity: Activity,
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
     before: str | None = None,
     user_filter: Annotated[str | None, Query(alias="user", max_length=64)] = None,
@@ -325,28 +311,43 @@ def friends_feed(
         before_dt = parse_iso(before)
         if before_dt is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "before must be an ISO timestamp")
-    items = [
-        (u, i) for u, i in _sharing_workouts(db, user, user_filter) if before_dt is None or i["_dt"] < before_dt
+    others = {u.id: u for u in _sharing_friends(db, user, user_filter)}
+    refs = [
+        (w.at, uid, w.doc_id)
+        for uid, digest in activity.load(db, others.values()).items()
+        for w in digest.workouts
+        if before_dt is None or w.at < before_dt
     ]
-    items.sort(key=lambda p: p[1]["_dt"], reverse=True)
+    refs.sort(key=lambda r: r[0], reverse=True)
+    page = [(uid, doc_id) for _, uid, doc_id in refs[:limit]]
+    items = load_workouts(db, page)
     return [
         FeedItem(
-            username=u.username,
-            display_name=u.display_name,
-            avatar_version=u.avatar_updated_at,
-            **{k: v for k, v in i.items() if not k.startswith("_")})
-        for u, i in items[:limit]
+            username=others[key[0]].username,
+            display_name=others[key[0]].display_name,
+            avatar_version=others[key[0]].avatar_updated_at,
+            **{k: v for k, v in items[key].items() if not k.startswith("_")},
+        )
+        for key in page
+        if key in items  # deleted since the digest was read
     ]
+
 
 # Records older than this are not notified (a friend importing years of history
 # would otherwise send dozens of old records at once).
 FRIEND_PR_MAX_AGE_DAYS = 3
 FRIEND_PR_LIMIT = 20
+# Overlap between two polls (ms): a push stamped just before a poll can be committed just after.
+# The apps ignore the records they have already shown.
+FRIEND_PR_OVERLAP_MS = 10_000
 
 
 @router.get("/friends/prs", response_model=FriendPrsOut)
 def friends_prs(
-    user: CurrentUser, db: DB, since: Annotated[int, Query(ge=0, le=MAX_TIMESTAMP_MS)] = 0
+    user: CurrentUser,
+    db: DB,
+    activity: Activity,
+    since: Annotated[int, Query(ge=0, le=MAX_TIMESTAMP_MS)] = 0,
 ) -> FriendPrsOut:
     """Friends' recent personal records, from workouts synced after `since` (server ms).
 
@@ -354,18 +355,18 @@ def friends_prs(
     Pass the returned `server_time` back as `since`; the app also keeps the ids it has
     already shown, since an edited workout comes back with a newer sync time.
     """
-    server_time = _now_ms()
-    by_user: dict[int, tuple[User, list[dict]]] = {}
-    for u, item in _sharing_workouts(db, user):
-        by_user.setdefault(u.id, (u, []))[1].append(item)
+    server_time = _now_ms() - FRIEND_PR_OVERLAP_MS
+    others = _sharing_friends(db, user)
+    digests = activity.load(db, others)
     cutoff = days_ago(FRIEND_PR_MAX_AGE_DAYS)
-    found: list[tuple[User, dict]] = []
-    for u, items in by_user.values():
-        for pr in find_prs(items):
-            if pr["_item"]["_synced"] >= since and pr["_item"]["_dt"] >= cutoff:
-                found.append((u, pr))
-    found.sort(key=lambda p: p[1]["_item"]["_dt"], reverse=True)
-    found = found[:FRIEND_PR_LIMIT]
+    recent = [
+        (at, u, pr)
+        for u in others
+        for at, synced_at, pr in digests[u.id].prs
+        if synced_at >= since and at >= cutoff
+    ]
+    recent.sort(key=lambda r: r[0], reverse=True)
+    found = [(u, pr) for _, u, pr in recent[:FRIEND_PR_LIMIT]]
     # Names of the friends' own exercises, which the other phones do not know.
     names: dict[tuple[int, str], str] = {}
     wanted = {(u.id, pr["exerciseId"]) for u, pr in found}
@@ -388,7 +389,7 @@ def friends_prs(
                 username=u.username,
                 display_name=u.display_name,
                 exerciseName=names.get((u.id, pr["exerciseId"])),
-                **{k: v for k, v in pr.items() if not k.startswith("_")},
+                **pr,
             )
             for u, pr in found
         ],
@@ -399,10 +400,11 @@ def friends_prs(
 def sync_pull(
     user: CurrentUser, db: DB, since: Annotated[int, Query(ge=0, le=MAX_TIMESTAMP_MS)] = 0
 ) -> SyncPullOut:
-    # Cursor is the SERVER time of the last write (synced_at), not the client's updated_at,
-    # so docs pushed late from an offline device are never missed. ">=" is intentional
-    # (same-millisecond writes); re-receiving a doc is harmless because apply is idempotent.
-    server_time = _now_ms()
+    # Cursor = position after the last write of the account (synced_at always increases, see
+    # _lock_and_stamp), not the client's updated_at, so docs pushed late from an offline device
+    # are never missed. Read before the docs: a push in between is sent again next time
+    # (harmless, applying a doc is idempotent) instead of being skipped.
+    cursor = _last_stamp(db, user) + 1
     rows = db.scalars(
         select(Doc).where(Doc.user_id == user.id, Doc.synced_at >= since).order_by(Doc.synced_at, Doc.id)
     ).all()
@@ -411,8 +413,24 @@ def sync_pull(
             DocOut(kind=r.kind, id=r.id, updated_at=r.updated_at, deleted=r.deleted, data=r.data)  # type: ignore[arg-type]
             for r in rows
         ],
-        server_time=server_time,
+        server_time=cursor,
     )
+
+
+def _last_stamp(db: Session, user: User) -> int:
+    return db.scalar(select(func.max(Doc.synced_at)).where(Doc.user_id == user.id)) or 0
+
+
+def _lock_and_stamp(db: Session, user: User) -> tuple[int, int]:
+    """(previous, new) synced_at of the account, holding the database write lock until commit.
+
+    The stamp is taken once no other push can commit before this one, and is always higher than
+    the previous ones, even if the clock of the Pi goes back: a device that has read up to a
+    stamp can never miss an older one committed later.
+    """
+    db.execute(update(User).where(User.id == user.id).values(token_version=User.token_version))
+    last = _last_stamp(db, user)
+    return last, max(_now_ms(), last + 1)
 
 
 def _size(data: dict | None) -> int:
@@ -431,15 +449,32 @@ def _usage(db: Session, user: User) -> tuple[int, int]:
     return int(docs), int(size)
 
 
+def _stored_docs(db: Session, user: User, body: SyncPush) -> dict[tuple[str, str], Doc]:
+    """Stored versions of the pushed docs, in one query per kind."""
+    ids: dict[str, set[str]] = {}
+    for d in body.docs:
+        ids.setdefault(d.kind.value, set()).add(d.id)
+    return {
+        (row.kind, row.id): row
+        for kind, wanted in ids.items()
+        for row in db.scalars(select(Doc).where(Doc.user_id == user.id, Doc.kind == kind, Doc.id.in_(wanted)))
+    }
+
+
 @router.post("/sync", response_model=SyncPushOut)
-def sync_push(body: SyncPush, user: CurrentUser, db: DB) -> SyncPushOut:
-    server_time = _now_ms()
+def sync_push(body: SyncPush, user: CurrentUser, db: DB, activity: Activity) -> SyncPushOut:
     accepted: list[DocRef] = []
     rejected: list[Rejected] = []
-    used_docs, used_bytes = _usage(db, user)
+    last_stamp, server_time = _lock_and_stamp(db, user)
+    usage = activity.usage.get(user.id)
+    if usage is not None and (usage.synced_at, usage.created_at) == (last_stamp, user.created_at):
+        used_docs, used_bytes = usage.docs, usage.size
+    else:
+        used_docs, used_bytes = _usage(db, user)
+    rows = _stored_docs(db, user, body)
     for d in body.docs:
-        key = (user.id, d.kind.value, d.id)
-        row = db.get(Doc, key)
+        key = (d.kind.value, d.id)
+        row = rows.get(key)
         data = None if d.deleted else d.data
         if row is not None and d.updated_at < row.updated_at:
             rejected.append(Rejected(kind=d.kind, id=d.id, reason="stale"))
@@ -455,23 +490,23 @@ def sync_push(body: SyncPush, user: CurrentUser, db: DB) -> SyncPushOut:
         used_docs += add_docs
         used_bytes += add_bytes
         if row is None:
-            db.add(
-                Doc(
-                    user_id=user.id,
-                    kind=d.kind.value,
-                    id=d.id,
-                    updated_at=d.updated_at,
-                    synced_at=server_time,
-                    deleted=d.deleted,
-                    data=data,
-                )
+            row = rows[key] = Doc(
+                user_id=user.id,
+                kind=d.kind.value,
+                id=d.id,
+                updated_at=d.updated_at,
+                synced_at=server_time,
+                deleted=d.deleted,
+                data=data,
             )
+            db.add(row)
         else:  # last-write-wins (ties accepted: idempotent retries)
             row.updated_at = d.updated_at
             row.synced_at = server_time
             row.deleted = d.deleted
             row.data = data
         accepted.append(DocRef(kind=d.kind, id=d.id))
-        db.flush()
     db.commit()
+    if accepted:
+        activity.usage[user.id] = Usage(server_time, user.created_at, used_docs, used_bytes)
     return SyncPushOut(accepted=accepted, rejected=rejected, server_time=server_time)

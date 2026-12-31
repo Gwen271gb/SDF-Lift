@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { MaterialShape } from '@/components/ui/MaterialShape'
 import { Badge } from '@/components/ui/Badge'
 import { useI18n } from '@/lib/i18n'
-import { cn } from '@/lib/utils'
+import { cn, formatFrenchNumber } from '@/lib/utils'
 
 export interface SetRowProps {
   /** 1-based set number. */
@@ -38,7 +38,7 @@ export function SetRow({ index, weightKg, reps, setType, rir, supporting, note, 
       </MaterialShape>
       <div className="min-w-0 flex-1">
         <p className="text-title-medium tabular-nums text-on-surface">
-          {weightKg} <span className="text-body-medium text-on-surface-variant">kg</span> × {reps}{' '}
+          {formatFrenchNumber(weightKg)} <span className="text-body-medium text-on-surface-variant">kg</span> × {reps}{' '}
           <span className="text-body-medium text-on-surface-variant">reps</span>
         </p>
         {supporting && <p className="text-body-small text-on-surface-variant tabular-nums">{supporting}</p>}

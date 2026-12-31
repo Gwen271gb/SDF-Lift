@@ -8,6 +8,7 @@ from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from .activity import ActivityCache
 from .config import Settings
 from .db import get_db
 from .models import User
@@ -31,6 +32,10 @@ def too_many_attempts(retry_after: int) -> HTTPException:
 
 def get_account_limiter(request: Request) -> SlidingWindowRateLimiter:
     return request.app.state.account_limiter
+
+
+def get_activity(request: Request) -> ActivityCache:
+    return request.app.state.activity
 
 
 def rate_limit_auth(request: Request) -> None:

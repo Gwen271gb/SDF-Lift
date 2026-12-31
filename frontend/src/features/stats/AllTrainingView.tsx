@@ -97,13 +97,13 @@ export function AllTrainingView({ period, onBack }: AllTrainingViewProps) {
               {t('Volume hebdomadaire par couleur', 'Weekly volume by color')}
             </p>
             <p className="text-body-small text-outline">
-              {t('10 dernières semaines (empilé par couleur de workout)', 'Last 10 weeks (stacked by workout color)')}
+              {t('10 dernières semaines (empilé par couleur de séance)', 'Last 10 weeks (stacked by workout color)')}
             </p>
           </div>
           <ChartPinButton
             kind="weekly-volume-colors"
             title={t('Volume hebdomadaire par couleur', 'Weekly volume by color')}
-            subtitle={t('Tonnage hebdo découpé par couleur de workout', 'Weekly tonnage split by workout color')}
+            subtitle={t('Tonnage hebdo découpé par couleur de séance', 'Weekly tonnage split by workout color')}
           />
         </div>
 

@@ -7,6 +7,7 @@ import {
   computeRestTimerProgress,
   formatRestMMSS,
 } from '@/lib/workoutTools'
+import { useLiveRest, useSessionElapsed } from '../../../../src/lib/liveClock'
 import { useAppData } from '@/store/AppDataContext'
 import { cn } from '@/lib/utils'
 
@@ -22,13 +23,16 @@ export function ActiveWorkoutBar({
     activeSessionOpen,
     setActiveSessionOpen,
     settings,
-    restTimer,
+    restTimer: restAnchor,
     toggleRestTimer,
     startRestTimer,
   } = useAppData()
 
   const { t } = useI18n()
   const [keypadOpen, setKeypadOpen] = useState(false)
+  // Only this bar follows the clocks, second by second.
+  const restTimer = useLiveRest(restAnchor, Boolean(settings.restTimerCountUp))
+  const elapsedSeconds = useSessionElapsed(activeSession)
 
   if (!activeSession) return null
 
@@ -53,7 +57,7 @@ export function ActiveWorkoutBar({
       )
     : 0
 
-  const elapsedMin = Math.floor(activeSession.elapsedSeconds / 60)
+  const elapsedMin = Math.floor(elapsedSeconds / 60)
   const elapsedLabel =
     elapsedMin >= 60
       ? `${Math.floor(elapsedMin / 60)}h${String(elapsedMin % 60).padStart(2, '0')}`

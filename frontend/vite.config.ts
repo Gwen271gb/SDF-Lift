@@ -55,7 +55,7 @@ export default defineConfig(({ mode }) => {
     }),
   ],
   test: {
-    exclude: ['**/node_modules/**', 'classic/**', 'public/**'],
+    exclude: ['**/node_modules/**', 'classic/**', 'public/**', '.audit/**'],
     server: {
       deps: {
         // Its 2025 color spec uses an extension-less ESM import that plain
@@ -91,22 +91,12 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         output: {
+          // Only what every page needs is named. The rest follows the imports: naming the
+          // chart library (or a catch-all "vendor") made the first page load all of it.
           manualChunks(id) {
-            if (!id.includes('node_modules')) return undefined
-            if (id.includes('recharts') || id.includes('d3-') || id.includes('victory-vendor')) {
-              return 'vendor-charts'
-            }
-            if (id.includes('motion') || id.includes('framer')) return 'vendor-motion'
-            if (id.includes('@dnd-kit')) return 'vendor-dnd'
-            if (
-              id.includes('react-dom') ||
-              id.includes('/react/') ||
-              id.includes('\\react\\') ||
-              id.includes('scheduler')
-            ) {
-              return 'vendor-react'
-            }
-            return 'vendor'
+            if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'vendor-react'
+            if (/[\\/]node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'vendor-motion'
+            return undefined
           },
         },
       },

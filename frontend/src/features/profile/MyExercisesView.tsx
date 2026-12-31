@@ -26,6 +26,7 @@ import {
   MUSCLE_LABELS_FR,
 } from '@/data/exerciseCatalog'
 import { useI18n } from '@/lib/i18n'
+import { GrowingList } from '@/lib/growingList'
 import {
   ExerciseDetailView,
   type ExerciseDetailTab,
@@ -469,7 +470,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
         />
       ) : (
         <div className="m3-list">
-          {list.map((ex) => {
+          <GrowingList items={list} render={(ex) => {
             const loggedCount = usageMap.get(ex.id) ?? 0
             return (
               <ListItem
@@ -518,7 +519,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                 }
               />
             )
-          })}
+          }} />
         </div>
       )}
 
@@ -600,6 +601,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            aria-label={t("Nom de l'exercice", 'Exercise name')}
             placeholder={t('Nom (ex: Belt Squat, Pendulum Squat…)', 'Name (e.g. Belt Squat, Pendulum Squat…)')}
             className="w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest/45 px-3.5 py-3 text-body-medium font-semibold text-on-surface outline-none"
           />

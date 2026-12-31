@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { cn } from '@/lib/utils'
 import { argbFromHex, Hct, hexFromArgb } from '@material/material-color-utilities'
-import { buildColorScheme, buildDataColors, buildMuscleHeat, DEFAULT_THEME, SEED_PRESETS } from '@/theme/color'
+import { buildColorScheme, buildDataColors, buildMuscleHeat } from '@/theme/color'
+import { DEFAULT_THEME, SEED_PRESETS } from '@/theme/options'
 import { springs } from '@/theme/motion'
 import { radius } from '@/theme/shape'
 

@@ -19,6 +19,7 @@ import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout } from '@/types/workout'
 import { IconButton } from '@/components/ui/IconButton'
 import { MenuItem } from '@/components/ui/MenuItem'
+import { useOverlayDismiss } from '@/components/ui/useOverlayDismiss'
 
 interface WeekStripProps {
   onSelectLoggedWorkout: (workout: LoggedWorkout) => void
@@ -43,6 +44,7 @@ export function WeekStrip({
   const [menuWorkout, setMenuWorkout] = useState<LoggedWorkout | null>(null)
   const [shareWorkout, setShareWorkout] = useState<LoggedWorkout | null>(null)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  useOverlayDismiss(Boolean(menuWorkout), () => setMenuWorkout(null))
 
   const exercisesPreview = (workout: LoggedWorkout) =>
     workout.entries.map((e) => getExerciseById(e.exerciseId)?.name ?? e.exerciseId).join(', ')
@@ -99,6 +101,9 @@ export function WeekStrip({
           onClick={() => setMenuWorkout(null)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={menuWorkout.title}
             className="bento-surface w-full max-w-sm divide-y divide-white/[0.06] overflow-hidden rounded-[24px]"
             onClick={(e) => e.stopPropagation()}
           >

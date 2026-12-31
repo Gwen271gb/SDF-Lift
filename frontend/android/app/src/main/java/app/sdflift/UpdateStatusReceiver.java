@@ -54,6 +54,11 @@ public class UpdateStatusReceiver extends BroadcastReceiver {
             return;
         }
         if (status != PackageInstaller.STATUS_SUCCESS) {
+            ctx.getSharedPreferences(AppUpdaterPlugin.PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .remove("installingVersion")
+                .remove("background")
+                .apply();
             String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
             AppUpdaterPlugin plugin = AppUpdaterPlugin.instance;
             if (plugin != null) plugin.emitFailure(status + (message != null ? ": " + message : ""));
@@ -90,6 +95,7 @@ public class UpdateStatusReceiver extends BroadcastReceiver {
     }
 
     private static boolean isEnglish(Context ctx) {
+        if (ctx.getResources().getConfiguration().getLocales().isEmpty()) return false;
         return "en".equals(ctx.getResources().getConfiguration().getLocales().get(0).getLanguage());
     }
 

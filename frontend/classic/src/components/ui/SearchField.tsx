@@ -38,6 +38,7 @@ export function SearchField({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        aria-label={inputProps['aria-label'] ?? inputProps.placeholder ?? t('Rechercher', 'Search')}
         className={cn(
           'w-full bg-transparent text-white outline-none placeholder:text-zinc-500',
           sm ? 'text-xs' : 'text-sm',
@@ -49,7 +50,7 @@ export function SearchField({
           type="button"
           onClick={() => onChange('')}
           aria-label={t('Effacer', 'Clear')}
-          className="shrink-0 text-zinc-400 hover:text-white"
+          className="-my-2 -mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:text-white"
         >
           <X className={sm ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
         </button>

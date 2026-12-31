@@ -327,7 +327,7 @@ export function WorkoutLauncherDrawer({
           {favorites.length === 0 ? (
             <div className="bento-surface rounded-[18px] p-4 text-center text-xs text-zinc-500">
               {t(
-                'Ajoute un ♥ sur tes workouts dans Programmes pour les retrouver ici.',
+                'Ajoute un ♥ sur tes séances dans Programmes pour les retrouver ici.',
                 'Tap ♥ on your workouts in Programs to pin them here.',
               )}
             </div>

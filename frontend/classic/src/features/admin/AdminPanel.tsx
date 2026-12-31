@@ -261,7 +261,7 @@ function Badge({ children, tone = 'neutral' }: { children: string; tone?: 'neutr
 }
 
 function UsersTab({ onError }: { onError: (err: unknown) => void }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const relative = useRelativeTime()
   const [users, setUsers] = useState<AdminUser[] | null>(null)
   const [openId, setOpenId] = useState<number | null>(null)
@@ -366,7 +366,7 @@ function UsersTab({ onError }: { onError: (err: unknown) => void }) {
               {expanded && (
                 <div className="space-y-3 bg-black/20 px-4 py-3">
                   <p className="text-xs text-zinc-500">
-                    {t('Créé le', 'Created on')} {new Date(u.created_at).toLocaleDateString()}
+                    {t('Créé le', 'Created on')} {new Date(u.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR')}
                   </p>
                   {u.is_you ? (
                     <p className="text-[13px] text-zinc-400">

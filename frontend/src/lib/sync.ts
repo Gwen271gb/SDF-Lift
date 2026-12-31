@@ -2,6 +2,7 @@
  * Pure sync logic (no network, no React): maps local app data <-> server docs,
  * computes what to push (changed hashes + tombstones) and applies pulled docs.
  */
+import { isTabOutdated } from './otherTab'
 import type {
   AppSettings,
   BodyweightEntry,
@@ -92,6 +93,7 @@ export function loadSyncMeta(): SyncMeta {
 }
 
 export function saveSyncMeta(meta: SyncMeta): void {
+  if (isTabOutdated()) return // its workouts are not saved either
   try {
     localStorage.setItem(META_KEY, JSON.stringify(meta))
   } catch {
@@ -140,6 +142,22 @@ export function hashData(data: unknown): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)
 }
 
+const localHashes = new WeakMap<object, string>()
+
+/**
+ * Hash of a local doc, computed once per object: entities of the app state are never
+ * mutated, and a sync runs every minute over the whole history. (The settings doc is
+ * rebuilt each time, so it is always hashed again.)
+ */
+function localHash(data: object): string {
+  let h = localHashes.get(data)
+  if (h === undefined) {
+    h = hashData(data)
+    localHashes.set(data, h)
+  }
+  return h
+}
+
 interface LocalDoc {
   kind: SyncKind
   id: string
@@ -180,7 +198,7 @@ export function computePush(snap: SyncSnapshot, meta: SyncMeta, now: number): Pu
   const hashUpdates: Record<string, string | null> = {}
   const local = buildLocalDocs(snap)
   for (const [key, d] of local) {
-    const h = hashData(d.data)
+    const h = localHash(d.data)
     if (meta.hashes[key] !== h) {
       docs.push({ kind: d.kind, id: d.id, updated_at: now, deleted: false, data: d.data })
       hashUpdates[key] = h
@@ -326,6 +344,7 @@ export function applyPull(
   meta: SyncMeta,
   preferLocal = false,
 ): ApplyResult {
+  if (remote.length === 0) return { snapshot: snap, hashes: meta.hashes, changed: false }
   const before = buildLocalDocs(snap)
   const hashes = { ...meta.hashes }
   let next = snap
@@ -337,13 +356,13 @@ export function applyPull(
     const key = docKey(d.kind, d.id)
     const known = key in meta.hashes
     const localDoc = before.get(key)
-    const localHash = localDoc ? hashData(localDoc.data) : null
-    if (known && localHash !== meta.hashes[key]) continue // local edit pending: it wins
+    const currentHash = localDoc ? localHash(localDoc.data) : null
+    if (known && currentHash !== meta.hashes[key]) continue // local edit pending: it wins
 
     if (preferLocal && !known && localDoc) {
       // Same content: record it as in sync (nothing to push). Otherwise keep ours;
       // no hash recorded, so computePush sends it with a newer updated_at.
-      if (!d.deleted && d.data && localHash === hashData(d.data)) hashes[key] = localHash
+      if (!d.deleted && d.data && currentHash === hashData(d.data)) hashes[key] = currentHash
       continue
     }
 
@@ -358,8 +377,8 @@ export function applyPull(
       }
       continue
     }
-    if (d.data && localHash === hashData(d.data)) {
-      hashes[key] = localHash
+    if (d.data && currentHash === hashData(d.data)) {
+      hashes[key] = currentHash
       continue
     }
     const res = applyOne(next, d)
@@ -392,7 +411,7 @@ export function applyPull(
   const after = buildLocalDocs(next)
   for (const key of touched) {
     const d = after.get(key)
-    if (d) hashes[key] = hashData(d.data)
+    if (d) hashes[key] = localHash(d.data)
   }
   return { snapshot: next, hashes, changed: true }
 }

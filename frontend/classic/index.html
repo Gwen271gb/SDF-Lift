@@ -20,6 +20,9 @@
         hidden behind this message instead of being shown squeezed.
       */
       #rotate-hint { display: none; }
+      #rotate-hint [data-lang="en"] { display: none; }
+      html[lang="en"] #rotate-hint [data-lang="fr"] { display: none; }
+      html[lang="en"] #rotate-hint [data-lang="en"] { display: inline; }
       @media (orientation: landscape) and (pointer: coarse) and (max-height: 540px) {
         #rotate-hint {
           position: fixed; inset: 0; z-index: 2147483647;
@@ -27,7 +30,6 @@
           background: #131317; color: #e5e1e9; text-align: center; padding: 24px;
           font: 500 16px/1.4 system-ui, sans-serif;
         }
-        #rotate-hint small { color: #938f99; font-size: 13px; }
         #root { visibility: hidden; }
       }
     </style>
@@ -36,8 +38,8 @@
     <div id="root"></div>
     <div id="rotate-hint" role="alert">
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
-      <span>Tourne ton téléphone en mode portrait</span>
-      <small>Rotate your phone to portrait</small>
+      <span data-lang="fr">Tourne ton téléphone en mode portrait</span>
+      <span data-lang="en">Rotate your phone to portrait</span>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

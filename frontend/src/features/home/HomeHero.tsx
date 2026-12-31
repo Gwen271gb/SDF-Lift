@@ -7,6 +7,7 @@ import { IconButton } from '@/components/ui/IconButton'
 import { MaterialShape } from '@/components/ui/MaterialShape'
 import { filterLogsByPeriod, formatDurationMinutes, sumPeriodKpis } from '@/lib/statsEngine'
 import { useI18n } from '@/lib/i18n'
+import { newestFirst } from '@/lib/logsOrder'
 import { formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import { springs } from '@/theme'
@@ -51,7 +52,7 @@ export function HomeHero({ onStartWorkout, onTrainAgain, onSelectLoggedWorkout }
   const data = useMemo(() => {
     const { current } = filterLogsByPeriod(logs, '7d', referenceNow)
     const kpis = sumPeriodKpis(current)
-    const last = [...logs].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0]
+    const last = newestFirst(logs)[0]
     return {
       weekCount: current.length,
       kpis,

@@ -9,6 +9,7 @@ import { ToggleSwitch } from '@/components/ui/ToggleSwitch'
 import { getWorkoutColor, WORKOUT_COLORS } from '@/data/workoutColors'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { sessionElapsedSeconds } from '../../../../src/lib/liveClock'
 import { useAppData, type FinishSessionOptions } from '@/store/AppDataContext'
 import {
   CHECK_IN_MAX,
@@ -52,7 +53,7 @@ export function FinishWorkoutView({
   const { t, lang } = useI18n()
   const [times, setTimes] = useState(() => {
     const s = activeSession
-    const seconds = s?.editingLogId ? (s.editDurationMinutes ?? 1) * 60 : (s?.elapsedSeconds ?? 0)
+    const seconds = s?.editingLogId ? (s.editDurationMinutes ?? 1) * 60 : (s ? sessionElapsedSeconds(s) : 0)
     return initialFinishTimes(s?.startedAtIso ?? '', seconds)
   })
   const [notes, setNotes] = useState(initialNotes ?? '')
@@ -238,7 +239,7 @@ export function FinishWorkoutView({
         <section className="bento-surface flex items-center justify-between gap-3 rounded-[20px] px-4 py-3">
           <div>
             <p className="text-[13px] font-semibold text-white">{t('Enregistrer en tant que modèle', 'Save as template')}</p>
-            <p className="text-[11px] text-zinc-500">{t('Réutilisable dans Mes workouts', 'Reusable in My workouts')}</p>
+            <p className="text-[11px] text-zinc-500">{t('Réutilisable dans Mes séances', 'Reusable in My workouts')}</p>
           </div>
           <ToggleSwitch
             checked={saveAsTemplate}

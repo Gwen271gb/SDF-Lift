@@ -501,6 +501,74 @@ async function main() {
     )
     record('Re-login with the new key syncs again', Boolean(resynced))
 
+    // ---------- Damaged local data while signed in: comes back, nothing erased on the server ----------
+    const serverState = async () => {
+      const token = await pageA.evaluate(() => JSON.parse(localStorage.getItem('sdf_lift_auth_v1') || '{}').token)
+      const r = await fetch(`${API_URL}/api/sync?since=0`, { headers: { Authorization: `Bearer ${token}` } })
+      const { docs } = await r.json()
+      return {
+        logs: docs.filter((d) => d.kind === 'workout_log' && !d.deleted).length,
+        deleted: docs.filter((d) => d.deleted).length,
+        sets: docs.find((d) => d.id === 'log-seed')?.data?.entries[0].sets.length,
+        weight: docs.find((d) => d.kind === 'settings')?.data?.bodyweightKg,
+      }
+    }
+    const localState = () =>
+      pageA.evaluate((k) => {
+        const s = JSON.parse(localStorage.getItem(k))
+        return { logs: s.logs.length, templates: s.templates.length, weight: s.bodyweightKg }
+      }, STATE_KEY)
+    const isSynced = () =>
+      pageA.evaluate(() => Boolean(JSON.parse(localStorage.getItem('sdf_lift_sync_v1') || '{}').lastSyncedAt))
+    const before = { local: await localState(), server: await serverState() }
+    const checkRestored = async (name) => {
+      await pollUntil(async () => (await isSynced()) && (await localState()).logs === before.local.logs)
+      await sleep(4000) // the delayed push after the merge must not erase anything either
+      const after = { local: await localState(), server: await serverState() }
+      record(name, before.local.logs >= 2 && JSON.stringify(after) === JSON.stringify(before), JSON.stringify({ before, after }))
+    }
+    await pageA.evaluate((k) => {
+      const s = JSON.parse(localStorage.getItem(k))
+      // One workout lost, the other one repaired without its sets
+      for (const [i, l] of s.logs.entries()) {
+        if (l.id === 'log-seed') delete l.entries[0].sets
+        else s.logs[i] = null
+      }
+      s.templates = [null]
+      localStorage.setItem(k, JSON.stringify(s))
+    }, STATE_KEY)
+    await pageA.reload({ waitUntil: 'networkidle' })
+    await checkRestored('Damaged items come back from the server')
+
+    await pageA.evaluate((k) => localStorage.setItem(k, localStorage.getItem(k).slice(0, -40)), STATE_KEY)
+    await pageA.reload({ waitUntil: 'networkidle' })
+    await checkRestored('Unreadable data comes back from the server without the welcome screen')
+    // ---------- Same browser, second tab left behind: must not overwrite the first one ----------
+    const tab2 = await ctxA.newPage()
+    errorsOf(tab2, errA)
+    await tab2.addInitScript(() => (document.hasFocus = () => false))
+    await tab2.goto(BASE_URL, { waitUntil: 'networkidle' })
+    const firstTitle = () => pageA.evaluate((k) => JSON.parse(localStorage.getItem(k)).logs[0].title, STATE_KEY)
+    await pageA.evaluate((k) => {
+      const s = JSON.parse(localStorage.getItem(k))
+      s.logs[0].title = 'Saved by the first tab'
+      localStorage.setItem(k, JSON.stringify(s))
+    }, STATE_KEY)
+    await sleep(300)
+    // The outdated tab does not save or sync...
+    await tab2.evaluate(() => window.dispatchEvent(new Event('online')))
+    await sleep(1500)
+    const keptTitle = await firstTitle()
+    // ...and coming back to it loads what the first tab saved.
+    await Promise.all([tab2.waitForEvent('load'), tab2.evaluate(() => void setTimeout(() => window.dispatchEvent(new Event('focus'))))])
+    await sleep(1500)
+    record(
+      'A second tab left open does not overwrite the first one, and reloads on return',
+      keptTitle === 'Saved by the first tab' && (await firstTitle()) === keptTitle,
+      keptTitle,
+    )
+    await tab2.close()
+
     record(
       'No console errors / page errors on either device',
       errA.length === 0 && errB.length === 0 && errC.length === 0,

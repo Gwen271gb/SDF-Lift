@@ -11,6 +11,8 @@ import { WorkoutDetailView } from '@/features/logbook/WorkoutDetailView'
 import { computeWorkoutTotals, type WorkoutTotals } from '@/lib/statsEngine'
 import { toLocalIso } from '@/lib/clock'
 import { useI18n } from '@/lib/i18n'
+import { useGrowingLimit } from '../../../../src/lib/growingList'
+import { formatDate, workoutTimeMs } from '../../../../src/lib/logsOrder'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, WorkoutColorToken } from '@/types/workout'
@@ -18,6 +20,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { IconButton } from '@/components/ui/IconButton'
 import { SearchField } from '@/components/ui/SearchField'
 import { Chip } from '@/components/ui/Chip'
+import { useOverlayDismiss } from '@/components/ui/useOverlayDismiss'
 
 interface ColorBreakdownPopup {
   title: string
@@ -71,6 +74,7 @@ export function TrainingLogView({
   const [colorPopup, setColorPopup] = useState<ColorBreakdownPopup | null>(
     null,
   )
+  useOverlayDismiss(Boolean(colorPopup), () => setColorPopup(null))
   // Ouvre par défaut l'année et le mois de la séance la plus récente
   const latestMonthKey = useMemo(() => {
     const latest = logs.reduce<string | null>(
@@ -100,13 +104,13 @@ export function TrainingLogView({
   const enrichedLogs = useMemo<EnrichedWorkout[]>(() => {
     return logs.map((w) => {
       const d = new Date(w.startedAt)
-      const dateRaw = d.toLocaleDateString(locale, {
+      const dateRaw = formatDate(d, locale, {
         weekday: 'long',
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
       })
-      const monthRaw = d.toLocaleDateString(locale, { month: 'long' })
+      const monthRaw = formatDate(d, locale, { month: 'long' })
       return {
         workout: w,
         totals: computeWorkoutTotals(w),
@@ -156,8 +160,8 @@ export function TrainingLogView({
     })
 
     return [...list].sort((a, b) => {
-      const ta = new Date(a.workout.startedAt).getTime()
-      const tb = new Date(b.workout.startedAt).getTime()
+      const ta = workoutTimeMs(a.workout)
+      const tb = workoutTimeMs(b.workout)
       if (sortMode === 'oldest') return ta - tb
       if (sortMode === 'volume') return b.totals.liftedKg - a.totals.liftedKg
       if (sortMode === 'heaviest')
@@ -165,6 +169,16 @@ export function TrainingLogView({
       return tb - ta
     })
   }, [enrichedLogs, selectedColors, normalizedQuery, sortMode])
+
+  // Cards are drawn a part at a time: `take` hands out what is left of the budget, in reading order.
+  const { limit, sentinel } = useGrowingLimit(filteredLogs, { first: 12, step: 24 })
+  const budget = { left: limit, cut: false }
+  const take = (items: EnrichedWorkout[]) => {
+    const part = items.slice(0, budget.left)
+    budget.left -= part.length
+    if (part.length < items.length) budget.cut = true
+    return part
+  }
 
   const groupedByYear = useMemo(() => {
     const yearMap = new Map<
@@ -419,16 +433,30 @@ export function TrainingLogView({
 
       {/* Résultats */}
       {filteredLogs.length === 0 ? (
-        <BentoBox span={2} className="p-6 text-center text-sm text-zinc-500">
-          {logs.length === 0
-            ? t(
-                'Aucune séance pour l’instant. Tes séances terminées apparaîtront ici.',
-                'No workouts yet. Finished workouts will show up here.',
-              )
-            : t(
-                'Aucune séance ne correspond aux filtres actifs.',
-                'No workout matches the active filters.',
-              )}
+        <BentoBox span={2} className="space-y-3 p-6 text-center text-sm text-zinc-500">
+          <p>
+            {logs.length === 0
+              ? t(
+                  'Aucune séance pour l’instant. Tes séances terminées apparaîtront ici.',
+                  'No workouts yet. Finished workouts will show up here.',
+                )
+              : t(
+                  'Aucune séance ne correspond aux filtres actifs.',
+                  'No workout matches the active filters.',
+                )}
+          </p>
+          {logs.length > 0 && (query.trim() !== '' || selectedColors.length > 0) && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('')
+                setSelectedColors([])
+              }}
+              className="rounded-full bg-white/[0.1] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/[0.16]"
+            >
+              {t('Réinitialiser les filtres', 'Reset filters')}
+            </button>
+          )}
         </BentoBox>
       ) : sortMode === 'group-color' ? (
         <div className="space-y-4">
@@ -460,16 +488,20 @@ export function TrainingLogView({
                 </p>
               </BentoBox>
               <div className="space-y-3 pl-2">
-                {group.items.map(renderWorkoutCard)}
+                {take(group.items).map(renderWorkoutCard)}
               </div>
             </div>
           ))}
         </div>
       ) : sortMode === 'volume' || sortMode === 'heaviest' ? (
-        <div className="space-y-3">{filteredLogs.map(renderWorkoutCard)}</div>
+        <div className="space-y-3">{take(filteredLogs).map(renderWorkoutCard)}</div>
       ) : (
         <div className="space-y-4">
           {groupedByYear.map((yearGroup) => {
+            if (hasFilter && budget.left === 0) {
+              budget.cut = true
+              return null
+            }
             const yearOpen = hasFilter
               ? true
               : (openYears[yearGroup.year] ?? true)
@@ -597,6 +629,10 @@ export function TrainingLogView({
                 {yearOpen && (
                   <div className="space-y-3 pl-2">
                     {yearGroup.months.map((month) => {
+                      if (hasFilter && budget.left === 0) {
+                        budget.cut = true
+                        return null
+                      }
                       const monthOpen = hasFilter
                         ? true
                         : (openMonths[month.id] ?? false)
@@ -729,7 +765,7 @@ export function TrainingLogView({
 
                           {monthOpen && (
                             <div className="space-y-3">
-                              {month.items.map(renderWorkoutCard)}
+                              {take(month.items).map(renderWorkoutCard)}
                             </div>
                           )}
                         </div>
@@ -742,12 +778,16 @@ export function TrainingLogView({
           })}
         </div>
       )}
+      {budget.cut && sentinel}
       {colorPopup && (
         <div
           onClick={() => setColorPopup(null)}
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 backdrop-blur-xs"
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={colorPopup.title}
             onClick={(e) => e.stopPropagation()}
             className="bento-surface w-full max-w-md space-y-3 rounded-[24px] p-5"
           >

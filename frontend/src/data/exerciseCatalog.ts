@@ -470,13 +470,20 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
 
 let activeCatalogLanguage: AppLanguage = 'fr'
 
+/** Localized copies, one per exercise: the same object each time keeps the search index useful. */
+const localizedCopies = new WeakMap<ExerciseDefinition, ExerciseDefinition>()
+
 function resolveLocalizedExercise(ex: ExerciseDefinition): ExerciseDefinition {
   const localizedName =
     activeCatalogLanguage === 'en'
       ? (ex.nameEn ?? ex.name)
       : (ex.nameFr ?? ex.name)
   if (localizedName === ex.name) return ex
-  return { ...ex, name: localizedName }
+  const known = localizedCopies.get(ex)
+  if (known?.name === localizedName) return known
+  const copy = { ...ex, name: localizedName }
+  localizedCopies.set(ex, copy)
+  return copy
 }
 
 const BASE_EXERCISE_BY_ID = new Map<string, ExerciseDefinition>(
@@ -504,6 +511,7 @@ export function getMuscleLabel(
 export function syncCustomExercisesRegistry(
   customExercises: ExerciseDefinition[],
 ) {
+  if (customExercises === customExercisesRegistry) return // called on every render
   customExercisesRegistry = customExercises
   customExerciseById = new Map(customExercises.map((ex) => [ex.id, ex]))
 }

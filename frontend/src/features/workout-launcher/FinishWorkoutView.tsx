@@ -24,6 +24,7 @@ import {
 } from '@/lib/finishWorkout'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { sessionElapsedSeconds } from '@/lib/liveClock'
 import { useAppData, type FinishSessionOptions } from '@/store/AppDataContext'
 
 interface Props {
@@ -53,7 +54,7 @@ export function FinishWorkoutView({
   const { t, lang } = useI18n()
   const [times, setTimes] = useState(() => {
     const s = activeSession
-    const seconds = s?.editingLogId ? (s.editDurationMinutes ?? 1) * 60 : (s?.elapsedSeconds ?? 0)
+    const seconds = s?.editingLogId ? (s.editDurationMinutes ?? 1) * 60 : (s ? sessionElapsedSeconds(s) : 0)
     return initialFinishTimes(s?.startedAtIso ?? '', seconds)
   })
   const [notes, setNotes] = useState(initialNotes ?? '')
@@ -228,7 +229,7 @@ export function FinishWorkoutView({
         <section className="flex items-center justify-between gap-3 rounded-[28px] bg-surface-container px-4 py-3">
           <div>
             <p className="text-title-small-emphasized text-on-surface">{t('Enregistrer en tant que modèle', 'Save as template')}</p>
-            <p className="text-body-small text-on-surface-variant">{t('Réutilisable dans Mes workouts', 'Reusable in My workouts')}</p>
+            <p className="text-body-small text-on-surface-variant">{t('Réutilisable dans Mes séances', 'Reusable in My workouts')}</p>
           </div>
           <ToggleSwitch
             checked={saveAsTemplate}

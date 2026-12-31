@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import sessionmaker
 
+from .activity import ActivityCache
 from .config import Settings
 from .db import make_engine
 from .admin import router as admin_router
@@ -28,6 +29,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = sessionmaker(engine, expire_on_commit=False)
+    app.state.activity = ActivityCache()
     # SERVER_KEY, or the key set from the admin panel (stored in the database).
     load_server_key(app)
     app.state.rate_limiter = SlidingWindowRateLimiter(
@@ -47,7 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_origins,
-            allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             allow_headers=["Authorization", "Content-Type", SERVER_KEY_HEADER, ADMIN_TOKEN_HEADER],
             expose_headers=["Retry-After"],  # the app shows how long to wait after a 429
         )

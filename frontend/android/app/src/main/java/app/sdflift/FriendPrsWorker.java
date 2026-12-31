@@ -66,7 +66,8 @@ public class FriendPrsWorker extends Worker {
         JSONObject body;
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(baseUrl + "/friends/prs?since=" + since).openConnection();
+            String cleanBase = baseUrl.replaceAll("/+$", "");
+            conn = (HttpURLConnection) new URL(cleanBase + "/friends/prs?since=" + since).openConnection();
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(15_000);
             conn.setReadTimeout(20_000);
@@ -122,6 +123,7 @@ public class FriendPrsWorker extends Worker {
         boolean en = "en".equals(prefs.getString("lang", "fr"));
         JSONObject names = parseObject(prefs.getString("names", "{}"));
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
                 CHANNEL,

@@ -16,6 +16,7 @@ import {
 import { toast } from 'sonner'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { useOverlayDismiss } from '@/components/ui/useOverlayDismiss'
 import {
   getAllExercises,
   getMuscleLabel,
@@ -23,6 +24,7 @@ import {
   MUSCLE_LABELS_FR,
 } from '@/data/exerciseCatalog'
 import { useI18n } from '@/lib/i18n'
+import { GrowingList } from '../../../../src/lib/growingList'
 import {
   ExerciseDetailView,
   type ExerciseDetailTab,
@@ -171,6 +173,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
   const [sortMode, setSortMode] = useState<'most-used' | 'alpha'>('most-used')
 
   const [menuExercise, setMenuExercise] = useState<ExerciseDefinition | null>(null)
+  useOverlayDismiss(Boolean(menuExercise), () => setMenuExercise(null))
   const [inspectTarget, setInspectTarget] = useState<{
     exerciseId: string
     tab: ExerciseDetailTab
@@ -542,7 +545,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
         </BentoBox>
       ) : (
         <BentoBox span={2} className="divide-y divide-white/[0.06] p-0">
-          {list.map((ex) => {
+          <GrowingList items={list} render={(ex) => {
             const loggedCount = usageMap.get(ex.id) ?? 0
             return (
               <div
@@ -613,7 +616,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
                 </div>
               </div>
             )
-          })}
+          }} />
         </BentoBox>
       )}
 
@@ -624,6 +627,9 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 backdrop-blur-xs"
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={menuExercise.name}
             onClick={(e) => e.stopPropagation()}
             className="bento-surface w-full max-w-md divide-y divide-white/[0.06] overflow-hidden rounded-[24px]"
           >
@@ -708,6 +714,7 @@ export function MyExercisesView({ onBack }: MyExercisesViewProps) {
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            aria-label={t("Nom de l'exercice", 'Exercise name')}
             placeholder={t('Nom (ex: Belt Squat, Pendulum Squat…)', 'Name (e.g. Belt Squat, Pendulum Squat…)')}
             className="w-full rounded-2xl border border-white/[0.08] bg-black/45 px-3.5 py-3 text-sm font-semibold text-white outline-none"
           />

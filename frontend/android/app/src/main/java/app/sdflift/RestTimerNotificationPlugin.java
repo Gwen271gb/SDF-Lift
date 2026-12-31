@@ -113,7 +113,7 @@ public class RestTimerNotificationPlugin extends Plugin {
                 if (action == null || !action.startsWith(ACTION_PREFIX)) return;
                 String name = action.substring(ACTION_PREFIX.length());
                 // The "rest is over" alert has done its job once the set is logged.
-                if ("validate".equals(name)) manager().cancel(ID_DONE);
+                if ("validate".equals(name)) cancelNotification(ID_DONE);
                 JSObject data = new JSObject();
                 data.put("action", name);
                 notifyListeners("action", data, true);
@@ -127,7 +127,7 @@ public class RestTimerNotificationPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         handler.removeCallbacks(tick);
-        manager().cancel(ID_TIMER);
+        cancelNotification(ID_TIMER);
         if (receiver != null) {
             try {
                 getContext().unregisterReceiver(receiver);
@@ -145,7 +145,7 @@ public class RestTimerNotificationPlugin extends Plugin {
     @Override
     protected void handleOnResume() {
         foreground = true;
-        manager().cancel(ID_DONE);
+        cancelNotification(ID_DONE);
     }
 
     // ---- Permission ----
@@ -211,7 +211,7 @@ public class RestTimerNotificationPlugin extends Plugin {
 
         handler.removeCallbacks(tick);
         if ("running".equals(state)) {
-            manager().cancel(ID_DONE);
+            cancelNotification(ID_DONE);
             post();
             handler.postDelayed(tick, 1000);
         } else if ("paused".equals(state)) {
@@ -221,7 +221,7 @@ public class RestTimerNotificationPlugin extends Plugin {
             boolean endedNow = "running".equals(previous) && !countUp
                 && System.currentTimeMillis() >= previousEnd - 1500;
             if ("ready".equals(state)) postReady();
-            else manager().cancel(ID_TIMER);
+            else cancelNotification(ID_TIMER);
             if (endedNow) postDone();
         }
         call.resolve();
@@ -233,7 +233,7 @@ public class RestTimerNotificationPlugin extends Plugin {
             postReady();
         } else {
             state = "idle";
-            manager().cancel(ID_TIMER);
+            cancelNotification(ID_TIMER);
         }
         postDone();
     }
@@ -244,9 +244,15 @@ public class RestTimerNotificationPlugin extends Plugin {
         return (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
     }
 
+    private void cancelNotification(int id) {
+        NotificationManager nm = manager();
+        if (nm != null) nm.cancel(id);
+    }
+
     private void createChannels() {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = manager();
+        if (nm == null) return;
         NotificationChannel timer = new NotificationChannel(
             CHANNEL_TIMER,
             "Minuteur de repos",
@@ -331,6 +337,7 @@ public class RestTimerNotificationPlugin extends Plugin {
             progress = countUp ? Math.min(durationSeconds, remainingSeconds) : durationSeconds - remainingSeconds;
             b.setContentText(label("paused", "En pause") + " · " + formatTime(remainingSeconds));
         }
+        progress = Math.max(0, Math.min(durationSeconds, progress));
 
         // At most 3 buttons: "Validate set" (when the next set can be logged)
         // takes the place of -15 s.
@@ -367,13 +374,14 @@ public class RestTimerNotificationPlugin extends Plugin {
             b.setProgress(durationSeconds, progress, false);
         }
 
-        manager().notify(ID_TIMER, b.build());
+        NotificationManager nm = manager();
+        if (nm != null) nm.notify(ID_TIMER, b.build());
     }
 
     /** Between two rests: the next set, the workout time and "Validate set". */
     private void postReady() {
         if (!granted() || nextTitle == null) {
-            manager().cancel(ID_TIMER);
+            cancelNotification(ID_TIMER);
             return;
         }
         boolean material = !"classic".equals(variant);
@@ -396,7 +404,8 @@ public class RestTimerNotificationPlugin extends Plugin {
         if (canValidate) b.addAction(0, label("validate", "Valider la série"), actionIntent("validate", 5));
         if (material && accentColor != null) b.setColor(accentColor);
         if (!material) b.setColor(Color.WHITE);
-        manager().notify(ID_TIMER, b.build());
+        NotificationManager nm = manager();
+        if (nm != null) nm.notify(ID_TIMER, b.build());
     }
 
     private void postDone() {
@@ -420,7 +429,8 @@ public class RestTimerNotificationPlugin extends Plugin {
         if (canValidate) b.addAction(0, label("validate", "Valider la série"), actionIntent("validate", 5));
         if (material && accentColor != null) b.setColor(accentColor);
         if (!material) b.setColor(Color.WHITE);
-        manager().notify(ID_DONE, b.build());
+        NotificationManager nm = manager();
+        if (nm != null) nm.notify(ID_DONE, b.build());
     }
 
     private static String formatTime(int seconds) {

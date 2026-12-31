@@ -13,8 +13,8 @@ import { useI18n } from '@/lib/i18n'
 import { switchUiVariant, type UiVariant } from '@/lib/uiVariant'
 import { useAppData } from '@/store/AppDataContext'
 import { chartColors, MUSCLE_HEAT } from '@/theme/dataColors'
+import { buildColorScheme } from '@/theme/color'
 import {
-  buildColorScheme,
   DEFAULT_THEME,
   isHexColor,
   normalizePaletteStyle,

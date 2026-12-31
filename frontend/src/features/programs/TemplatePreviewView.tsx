@@ -96,7 +96,7 @@ export function TemplatePreviewView({ template, onBack, onStart, onEdit }: Props
               label={t('Basculer favori', 'Toggle favorite')}
               onClick={() => toggleFavoriteTemplate(template.id)}
             />
-            <IconButton icon={Pencil} label={t('Modifier le workout', 'Edit workout')} onClick={() => onEdit(template)} />
+            <IconButton icon={Pencil} label={t('Modifier la séance', 'Edit workout')} onClick={() => onEdit(template)} />
           </>
         }
       />

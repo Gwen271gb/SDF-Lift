@@ -9,6 +9,8 @@ import { useI18n } from '@/lib/i18n'
 import { computeExerciseStats } from '@/lib/statsEngine'
 import { useAppData } from '@/store/AppDataContext'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { IconButton } from '@/components/ui/IconButton'
 import { SearchField } from '@/components/ui/SearchField'
 import { NumberInput } from '@/components/ui/NumberInput'
@@ -70,9 +72,32 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
       />
 
       {rows.length === 0 ? (
-        <BentoBox span={2} className="p-6 text-center text-body-medium text-outline">
-          {t('Aucun 1RM enregistré pour le moment.', 'No 1RM recorded yet.')}
-        </BentoBox>
+        <EmptyState
+          icon={Trophy}
+          title={
+            search.trim()
+              ? t('Aucun exercice trouvé', 'No exercise found')
+              : t('Aucun 1RM enregistré', 'No 1RM recorded yet')
+          }
+          description={
+            search.trim()
+              ? t(
+                  `Aucun 1RM trouvé pour « ${search.trim()} ».`,
+                  `No 1RM found for "${search.trim()}".`,
+                )
+              : t(
+                  'Valide des séries en séance pour estimer automatiquement tes 1RM.',
+                  'Log sets during a workout to automatically estimate your 1RMs.',
+                )
+          }
+          actions={
+            search.trim() ? (
+              <Button size="sm" variant="tonal" onClick={() => setSearch('')}>
+                {t('Effacer la recherche', 'Clear search')}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="space-y-2.5">
           {rows.map((row) => {
@@ -82,6 +107,7 @@ export function My1RMsView({ onBack, onOpenExercise }: My1RMsViewProps) {
                 <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() =>
                       setExpandedId(isOpen ? null : row.ex.id)
                     }

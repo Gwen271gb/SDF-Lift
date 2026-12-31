@@ -278,7 +278,7 @@ async function copyText(text: string, done: string) {
 }
 
 function UsersTab({ onError }: { onError: (err: unknown) => void }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const relative = useRelativeTime()
   const [users, setUsers] = useState<AdminUser[] | null>(null)
   const [openId, setOpenId] = useState<number | null>(null)
@@ -389,7 +389,7 @@ function UsersTab({ onError }: { onError: (err: unknown) => void }) {
               {expanded && (
                 <div className="space-y-2 border-t border-outline-variant/40 px-4 py-3">
                   <p className="text-body-small text-on-surface-variant">
-                    {t('Créé le', 'Created on')} {new Date(u.created_at).toLocaleDateString()}
+                    {t('Créé le', 'Created on')} {new Date(u.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR')}
                   </p>
                   {u.is_you ? (
                     <p className="text-body-medium text-on-surface-variant">

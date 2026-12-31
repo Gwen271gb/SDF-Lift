@@ -392,6 +392,7 @@ export function SettingsView({
             <div className="flex items-center justify-between gap-2 px-4 py-3.5">
               <button
                 type="button"
+                aria-expanded={soundPickerOpen}
                 onClick={() => setSoundPickerOpen((v) => !v)}
                 className="flex-1 text-left"
               >
@@ -400,7 +401,7 @@ export function SettingsView({
                 </p>
                 <p className="text-zinc-500">{currentSoundLabel}</p>
               </button>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
                 {currentSound !== 'silent' && (
                   <IconButton
                     variant="subtle"
@@ -413,9 +414,10 @@ export function SettingsView({
                 )}
                 <button
                   type="button"
+                  aria-expanded={soundPickerOpen}
                   onClick={() => setSoundPickerOpen((v) => !v)}
                   aria-label={t('Choisir le son de notification', 'Choose notification sound')}
-                  className="flex h-7 w-6 items-center justify-center text-zinc-500"
+                  className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-zinc-500"
                 >
                   <ChevronRight
                     className={cn(
@@ -820,7 +822,7 @@ export function SettingsView({
               className="flex items-center justify-between gap-2 px-3.5 py-2.5"
             >
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-[11px] font-semibold text-zinc-200 tabular-nums">
-                W{idx + 1}
+                {t('É', 'W')}{idx + 1}
               </span>
 
               {/* Pourcentage */}
@@ -841,6 +843,7 @@ export function SettingsView({
                     min={5}
                     max={100}
                     value={s.percent}
+                    aria-label={t(`Pourcentage série ${idx + 1}`, `Percentage for set ${idx + 1}`)}
                     onValueChange={(v) =>
                       updateStep(idx, {
                         percent: v,
@@ -1273,7 +1276,7 @@ export function SettingsView({
   if (subPage === 'colors') {
     return (
       <div className="space-y-4">
-        {renderSubHeader(t('Couleurs des workouts', 'Workout colors'), t('Étiquettes visuelles libres', 'Free visual labels'))}
+        {renderSubHeader(t('Couleurs des séances', 'Workout colors'), t('Étiquettes visuelles libres', 'Free visual labels'))}
 
         <BentoBox span={2} className="space-y-3 p-4 text-xs">
           <p className="text-zinc-400">
@@ -1460,7 +1463,7 @@ export function SettingsView({
 
           <ListRow
             icon={Palette}
-            label={t('Couleurs des workouts', 'Workout colors')}
+            label={t('Couleurs des séances', 'Workout colors')}
             onClick={() => setSubPage('colors')}
           />
         </BentoBox>

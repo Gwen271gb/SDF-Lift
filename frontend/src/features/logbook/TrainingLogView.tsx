@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import {
   ArrowUpDown,
+  BookOpen,
   ChevronDown,
-  X,
 } from 'lucide-react'
 import { BentoBox } from '@/components/ui/BentoBox'
 import { getExerciseById } from '@/data/exerciseCatalog'
@@ -11,11 +11,14 @@ import { WorkoutDetailView } from '@/features/logbook/WorkoutDetailView'
 import { computeWorkoutTotals, type WorkoutTotals } from '@/lib/statsEngine'
 import { toLocalIso } from '@/lib/clock'
 import { useI18n } from '@/lib/i18n'
+import { useGrowingLimit } from '@/lib/growingList'
+import { formatDate, workoutTimeMs } from '@/lib/logsOrder'
 import { cn, formatFrenchNumber } from '@/lib/utils'
 import { useAppData } from '@/store/AppDataContext'
 import type { LoggedWorkout, WorkoutColorToken } from '@/types/workout'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { IconButton } from '@/components/ui/IconButton'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Sheet, SheetHeader } from '@/components/ui/Sheet'
 import { SearchField } from '@/components/ui/SearchField'
 import { Chip } from '@/components/ui/Chip'
 import { Button } from '@/components/ui/Button'
@@ -102,13 +105,13 @@ export function TrainingLogView({
   const enrichedLogs = useMemo<EnrichedWorkout[]>(() => {
     return logs.map((w) => {
       const d = new Date(w.startedAt)
-      const dateRaw = d.toLocaleDateString(locale, {
+      const dateRaw = formatDate(d, locale, {
         weekday: 'long',
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
       })
-      const monthRaw = d.toLocaleDateString(locale, { month: 'long' })
+      const monthRaw = formatDate(d, locale, { month: 'long' })
       return {
         workout: w,
         totals: computeWorkoutTotals(w),
@@ -158,8 +161,8 @@ export function TrainingLogView({
     })
 
     return [...list].sort((a, b) => {
-      const ta = new Date(a.workout.startedAt).getTime()
-      const tb = new Date(b.workout.startedAt).getTime()
+      const ta = workoutTimeMs(a.workout)
+      const tb = workoutTimeMs(b.workout)
       if (sortMode === 'oldest') return ta - tb
       if (sortMode === 'volume') return b.totals.liftedKg - a.totals.liftedKg
       if (sortMode === 'heaviest')
@@ -167,6 +170,16 @@ export function TrainingLogView({
       return tb - ta
     })
   }, [enrichedLogs, selectedColors, normalizedQuery, sortMode])
+
+  // Cards are drawn a part at a time: `take` hands out what is left of the budget, in reading order.
+  const { limit, sentinel } = useGrowingLimit(filteredLogs, { first: 12, step: 24 })
+  const budget = { left: limit, cut: false }
+  const take = (items: EnrichedWorkout[]) => {
+    const part = items.slice(0, budget.left)
+    budget.left -= part.length
+    if (part.length < items.length) budget.cut = true
+    return part
+  }
 
   const groupedByYear = useMemo(() => {
     const yearMap = new Map<
@@ -512,17 +525,39 @@ export function TrainingLogView({
 
       {/* Résultats */}
       {filteredLogs.length === 0 ? (
-        <BentoBox span={2} className="p-6 text-center text-body-medium text-outline">
-          {logs.length === 0
-            ? t(
-                'Aucune séance pour l’instant. Tes séances terminées apparaîtront ici.',
-                'No workouts yet. Finished workouts will show up here.',
-              )
-            : t(
-                'Aucune séance ne correspond aux filtres actifs.',
-                'No workout matches the active filters.',
-              )}
-        </BentoBox>
+        <EmptyState
+          icon={BookOpen}
+          title={
+            logs.length === 0
+              ? t('Aucune séance enregistrée', 'No workouts logged yet')
+              : t('Aucun résultat', 'No matching workouts')
+          }
+          description={
+            logs.length === 0
+              ? t(
+                  'Tes séances terminées apparaîtront ici.',
+                  'Finished workouts will show up here.',
+                )
+              : t(
+                  'Aucune séance ne correspond aux filtres actifs.',
+                  'No workout matches the active filters.',
+                )
+          }
+          actions={
+            logs.length > 0 && (query.trim() !== '' || selectedColors.length > 0) ? (
+              <Button
+                size="sm"
+                variant="tonal"
+                onClick={() => {
+                  setQuery('')
+                  setSelectedColors([])
+                }}
+              >
+                {t('Réinitialiser les filtres', 'Reset filters')}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : sortMode === 'group-color' ? (
         <div className="space-y-4">
           {groupedByColor.map((group) => (
@@ -549,16 +584,20 @@ export function TrainingLogView({
                 </p>
               </div>
               <div className="space-y-3">
-                {group.items.map(renderWorkoutCard)}
+                {take(group.items).map(renderWorkoutCard)}
               </div>
             </div>
           ))}
         </div>
       ) : sortMode === 'volume' || sortMode === 'heaviest' ? (
-        <div className="space-y-3">{filteredLogs.map(renderWorkoutCard)}</div>
+        <div className="space-y-3">{take(filteredLogs).map(renderWorkoutCard)}</div>
       ) : (
         <div className="space-y-4">
           {groupedByYear.map((yearGroup) => {
+            if (hasFilter && budget.left === 0) {
+              budget.cut = true
+              return null
+            }
             const yearOpen = hasFilter
               ? true
               : (openYears[yearGroup.year] ?? true)
@@ -604,6 +643,10 @@ export function TrainingLogView({
                 {yearOpen && (
                   <div className="space-y-3">
                     {yearGroup.months.map((month) => {
+                      if (hasFilter && budget.left === 0) {
+                        budget.cut = true
+                        return null
+                      }
                       const monthOpen = hasFilter
                         ? true
                         : (openMonths[month.id] ?? false)
@@ -646,7 +689,7 @@ export function TrainingLogView({
 
                           {monthOpen && (
                             <div className="space-y-3">
-                              {month.items.map(renderWorkoutCard)}
+                              {take(month.items).map(renderWorkoutCard)}
                             </div>
                           )}
                         </div>
@@ -659,27 +702,20 @@ export function TrainingLogView({
           })}
         </div>
       )}
-      {colorPopup && (
-        <div
-          onClick={() => setColorPopup(null)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-surface-container-lowest/75 p-4 backdrop-blur-xs"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md space-y-4 rounded-[28px] bg-surface-container-high p-5"
-          >
-            <div className="flex items-center justify-between">
-              <p className="text-title-large-emphasized text-on-surface">
-                {colorPopup.title}
-              </p>
-              <IconButton
-                size="sm"
-                icon={X}
-                label={t('Fermer', 'Close')}
-                onClick={() => setColorPopup(null)}
-              />
-            </div>
-            <div className="space-y-2.5">
+      {budget.cut && sentinel}
+      <Sheet
+        open={Boolean(colorPopup)}
+        onOpenChange={(open) => {
+          if (!open) setColorPopup(null)
+        }}
+      >
+        {colorPopup && (
+          <>
+            <SheetHeader
+              title={colorPopup.title}
+              description={t('Répartition des séances par couleur', 'Workout breakdown by color')}
+            />
+            <div className="space-y-2.5 pb-4">
               {colorPopup.rows.map((row) => (
                 <div
                   key={row.colorId}
@@ -700,9 +736,9 @@ export function TrainingLogView({
                 </div>
               ))}
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Sheet>
     </div>
   )
 }
